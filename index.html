@@ -19,7 +19,8 @@ button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;line-height:1.05}
 .wrap{max-width:480px;margin:0 auto;padding:12px 12px 28px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}
+ .fig.hw svg,.fig.hr svg{animation:fl .3s!important}.fig.hr svg{animation-name:flr!important}.ski.on{animation:glow .5s!important}.fx>span{animation:fxfade .9s forwards!important}}
 </style>
 </head>
 <body>
@@ -52,6 +53,14 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
   <symbol id="h-shako" viewBox="0 0 64 80"><path d="M25 4h14l-1 11H26z" fill="#1c2433"/><path d="M24 14h16v2.5H24z" fill="#0b0f17"/><circle cx="32" cy="8" r="2" fill="#c7ccd4"/></symbol>
   <symbol id="h-bicorne" viewBox="0 0 64 80"><path d="M14 16q18-18 36 0q-18-4-36 0z" fill="#0d1422"/><path d="M15 15.5q17-4 34 0" stroke="#c9a24a" stroke-width="1.6" fill="none"/><circle cx="32" cy="9" r="2.2" fill="#c9a24a"/><path d="M38 34l4 3M38 38l4 3" stroke="#c9a24a" stroke-width="1.6"/></symbol>
   <symbol id="h-skull" viewBox="0 0 64 80"><circle cx="29" cy="19" r="2.4" fill="#120d0a"/><circle cx="35.5" cy="19" r="2.4" fill="#120d0a"/><path d="M28 25h8M30 24v2.5M32 24v2.5M34 24v2.5" stroke="#120d0a" stroke-width="1"/><path d="M22 40h20M22 44h20M23 48h18" stroke="#d9d2bf" stroke-width="1.6" opacity=".6"/><path d="M22 13q10-9 21 0l-2 2q-8-4-17 0z" fill="#3a2a22"/></symbol>
+  <symbol id="s-cutlass" viewBox="0 0 24 24"><path d="M20 3L8 15M6 13l5 5M4 20l3-3"/></symbol>
+  <symbol id="s-parry" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></symbol>
+  <symbol id="s-bleed" viewBox="0 0 24 24"><path d="M12 3c3 5 6 8 6 12a6 6 0 01-12 0c0-4 3-7 6-12z"/></symbol>
+  <symbol id="s-rum" viewBox="0 0 24 24"><path d="M10 3h4v4l3 3v11H7V10l3-3zM7 14h10"/></symbol>
+  <symbol id="s-plate" viewBox="0 0 24 24"><path d="M6 4l6 2 6-2 2 5-2 11H6L4 9zM12 6v14"/></symbol>
+  <symbol id="s-eye" viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/></symbol>
+  <symbol id="s-flint" viewBox="0 0 24 24"><path d="M3 8h15l2 2v2h-9l-2 3v5H5l1-6-3-2z"/></symbol>
+  <symbol id="s-exec" viewBox="0 0 24 24"><path d="M12 3a7 7 0 00-7 7c0 2.4 1.2 4 3 5v4h8v-4c1.8-1 3-2.6 3-5a7 7 0 00-7-7z"/><path d="M9.5 10.5h.01M14.5 10.5h.01M11 19v-2M13 19v-2"/></symbol>
   <symbol id="ship" viewBox="0 0 64 48">
    <path d="M33 5c11 3 13 13 11 22H33z" fill="var(--sl,#fdf6e6)"/>
    <path d="M30 10c-8 3-10 10-9 17h9z" fill="var(--sl,#fdf6e6)" opacity=".85"/>
@@ -142,15 +151,35 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .go{width:100%;background:#3aa17e;color:#fff;font-weight:900;font-size:18px;margin-top:6px;box-shadow:0 4px 0 #1f6b51}
 .bat{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;position:relative}
 .side{text-align:center;position:relative}
-.side svg{width:100%;max-width:120px;aspect-ratio:4/5;display:block;margin:0 auto;filter:drop-shadow(0 4px 2px #0009)}
+.side .fig{--dir:1;width:100%;max-width:120px;margin:0 auto}
+.side.e .fig{--dir:-1}
+.side svg{width:100%;aspect-ratio:4/5;display:block;filter:drop-shadow(0 4px 2px #0009)}
+.fig.lunge{animation:lunge calc(.3s*var(--t,1)) ease-out}
+@keyframes lunge{40%{transform:translateX(calc(26px*var(--dir))) rotate(calc(4deg*var(--dir)))}}
+.fig.recoil{animation:recoil calc(.26s*var(--t,1)) ease-out}
+@keyframes recoil{30%{transform:translateX(calc(-9px*var(--dir))) rotate(calc(-3deg*var(--dir)))}}
+.fig.hw svg{animation:fl .26s}
+.fig.hr svg{animation:flr .3s}
+@keyframes fl{35%{filter:brightness(2.6) drop-shadow(0 0 8px #fff)}}
+@keyframes flr{35%{filter:brightness(1.3) sepia(1) saturate(7) hue-rotate(-35deg) drop-shadow(0 0 10px #ff2a2a)}}
+.fx{position:absolute;left:0;right:0;top:0;aspect-ratio:4/5;max-width:120px;margin:0 auto;pointer-events:none;z-index:4}
+.fx>span{position:absolute;left:50%;top:2%;font-weight:900;font-size:clamp(14px,4.6vw,19px);white-space:nowrap;text-shadow:0 2px 0 #000,0 0 5px #000;animation:fxup .9s ease-out forwards}
+.fx>span.big{font-size:clamp(17px,5.6vw,24px)}
+@keyframes fxup{0%{transform:translate(-50%,6px) scale(.6);opacity:0}15%{transform:translate(-50%,0) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-30px) scale(1);opacity:0}}
+@keyframes fxfade{0%,70%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,0);opacity:0}}
+.skr{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;margin-top:5px;min-height:24px}
+.ski{width:24px;height:24px;border-radius:6px;background:#00000070;border:1px solid #ffffff22;display:grid;place-items:center;opacity:.55}
+.ski svg{width:16px;height:16px;fill:none;stroke:#e9dcc0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:none;aspect-ratio:1}
+.ski.on{animation:glow .5s}
+@keyframes glow{0%,60%{opacity:1;background:#c9a24a;border-color:#fff3c4;box-shadow:0 0 10px #f5c84a}}
+.md.shake{animation:mshk .3s}
+@keyframes mshk{20%{transform:translate(-5px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,1px)}80%{transform:translate(2px,0)}}
 .side .nm{font-size:12px;font-weight:900;color:#f3e7cc;text-shadow:0 1px 2px #000;margin:2px 0 3px}
-.stage{border-radius:12px;padding:12px 10px 10px;border:2px solid #2b1d10;box-shadow:inset 0 0 24px #000a}
+.stage{position:relative;overflow:hidden;border-radius:12px;padding:30px 10px 10px;border:2px solid #2b1d10;box-shadow:inset 0 0 24px #000a}
 .stage.deck{background:linear-gradient(#1a2230 0 34%,#3b2a1c 34% 37%,#2b1d12 37% 39%,transparent 39%),repeating-linear-gradient(90deg,#5b4128 0 26px,#4b3420 26px 28px),#4b3420}
 .stage.cove{background:radial-gradient(80% 50% at 50% 20%,#3a4a46,transparent 70%),linear-gradient(#141c1c 0 40%,#2e2a22 40%),#2e2a22}
 .side.e svg{transform:scaleX(-1)}
 .side .bar{height:20px}.side .bar b{line-height:20px;font-size:13px}
-.flash{animation:fl .25s}
-@keyframes fl{50%{filter:brightness(2.2) drop-shadow(0 0 8px #fff)}}
 .blog{text-align:center;font-weight:700;min-height:1.5em;margin-top:10px}
 .pdie{font-size:44px;font-weight:900;text-align:center;font-family:"Pirata One",serif}
 .big{font-size:22px;font-weight:900;text-align:center}
@@ -283,34 +312,53 @@ const FOES={
  navy:{n:'Navy marine',hp:66,atk:8,ar:2,g:30,xp:24,st:'deck',hat:'h-shako',v:'--coat:#7d2222;--pants:#d9d2bf;--skin:#c99a72;--belt:#e7e2d4;--trim:#c7ccd4'},
  boss:{n:'Navy Admiral',hp:420,atk:18,ar:3,g:150,xp:0,st:'deck',hat:'h-bicorne',v:'--coat:#1b2a4a;--pants:#e7e2d4;--skin:#d1a582;--belt:#111;--trim:#c9a24a'}};
 const CAPT='--coat:#6b1f1f;--pants:#2a2320;--skin:#c99a72;--trim:#b08d3c';
-const figure=(hat,v)=>`<svg viewBox="0 0 64 80" style="${v}"><use href="#fig"/>${hat?`<use href="#${hat}"/>`:''}</svg>`;
+const figure=(hat,v)=>`<div class="fig"><svg viewBox="0 0 64 80" style="${v}"><use href="#fig"/>${hat?`<use href="#${hat}"/>`:''}</svg></div>`;
+const FIGHT_SK=['cutlass','eye','flint','bleed','exec','parry','plate','rum']; // skills with a combat trigger get an icon under the Captain
+const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function fight(kind,done){
  const b=FOES[kind],f=kind=='boss'?1:F();
  const E={n:b.n,max:Math.round(b.hp*f),atk:b.atk*f,ar:Math.round(b.ar*f),g:b.g*f,xp:Math.round(b.xp*f)};E.hp=E.max;
  let round=0,bleed=0,endd=false;
- const o=modal(`<h2>${E.n}</h2><div class="stage ${b.st}"><div class="bat"><div class="side" id="ps">${figure('h-tricorn',CAPT)}<div class="nm">Captain</div><div class="bar"><i id="pb"></i><b id="pt"></b></div></div>
-  <div class="side e" id="es">${figure(b.hat,b.v)}<div class="nm">${E.n}</div><div class="bar"><i id="eb"></i><b id="et"></b></div></div></div></div><div class="blog" id="bl">Steel drawn...</div>`,[]);
- const q=s=>o.querySelector(s), ps=q('#ps svg'), es=q('#es svg');
+ const icons=FIGHT_SK.filter(k=>sk(k)).map(k=>`<span class="ski" data-sk="${k}" title="${SK.find(s=>s.id==k).n}"><svg><use href="#s-${k}"/></svg></span>`).join('');
+ const o=modal(`<h2>${E.n}</h2><div class="stage ${b.st}" style="--t:${1/SPEED}"><div class="bat"><div class="side" id="ps"><div class="fx"></div>${figure('h-tricorn',CAPT)}<div class="nm">Captain</div><div class="bar"><i id="pb"></i><b id="pt"></b></div><div class="skr">${icons}</div></div>
+  <div class="side e" id="es"><div class="fx"></div>${figure(b.hat,b.v)}<div class="nm">${E.n}</div><div class="bar"><i id="eb"></i><b id="et"></b></div><div class="skr"></div></div></div></div><div class="blog" id="bl">Steel drawn...</div>`,[]);
+ const q=s=>o.querySelector(s), md=q('.md'), P=q('#ps'), N=q('#es');
  const upd=()=>{q('#pb').style.width=Math.max(0,G.hp)/G.maxHp*100+'%';q('#pt').textContent=Math.max(0,G.hp)+' / '+G.maxHp;q('#eb').style.width=Math.max(0,E.hp)/E.max*100+'%';q('#et').textContent=Math.max(0,Math.round(E.hp))+' / '+E.max};
- const fl=el=>{el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')};
+ const re=(el,c)=>{el.classList.remove(c);void el.offsetWidth;el.classList.add(c)};
+ const fx=(side,text,col,big)=>{const sp=document.createElement('span');sp.textContent=text;sp.style.color=col;if(big)sp.className='big';
+  const n=side.querySelector('.fx').childElementCount;sp.style.top=(2+(n%3)*13)+'%';side.querySelector('.fx').appendChild(sp);setTimeout(()=>sp.remove(),900)};
+ const fig=side=>side.querySelector('.fig');
+ const lunge=side=>{if(RM())return;const g=fig(side);g.classList.remove('lunge','recoil');void g.offsetWidth;g.classList.add('lunge')};
+ const hit=(side,red)=>{const g=fig(side);g.classList.remove('hw','hr','recoil','lunge');void g.offsetWidth;g.classList.add(red?'hr':'hw');if(!RM())g.classList.add('recoil')};
+ const shake=()=>{if(!RM())re(md,'shake')};
+ const light=k=>{const el=q(`.ski[data-sk="${k}"]`);if(el)re(el,'on')};
+ const wait=ms=>new Promise(r=>setTimeout(r,ms/SPEED));
+ const stop=ms=>RM()?null:new Promise(r=>setTimeout(r,ms)); // hit-stop is real time, not scaled by speed
  upd();
  const finish=(win,exec)=>{endd=true;setTimeout(()=>{o.remove();hud();
   if(!win){G.hp=Math.min(G.hp,0);return done()}
   if(kind=='boss'){G.cleared=true;G.gold+=gold(E.g);return done()}
   const g=addGold(E.g*(exec?1.6:1));log(`${exec?'Executed':'Defeated'}: ${E.n}. +${g} gold.`);gainXP(E.xp,done)},700)};
- const tick=()=>{if(endd)return;round++;
-  let d=G.atk*(1+.2*sk('cutlass'))*rnd(.85,1.15),cr=Math.random()<G.crit;if(cr)d*=2;d=Math.max(1,Math.round(d-E.ar));E.hp-=d;fl(es);pop(es,(cr?'CRIT -':'-')+d,cr?'#f5b82e':'#fff');
-  if(sk('flint')&&round%3==0){const d2=Math.round(G.atk*.6*sk('flint'));E.hp-=d2;setTimeout(()=>pop(es,'Flintlocks -'+d2,'#ffd27a'),180)}
-  if(sk('bleed')){bleed+=sk('bleed');const bd=bleed*2;E.hp-=bd;setTimeout(()=>pop(es,'Bleed -'+bd,'#ff6b6b'),320)}
-  if(sk('exec')&&E.hp>0&&E.hp<E.max*.35&&kind!='boss'&&Math.random()<.12*sk('exec')){q('#bl').textContent='Execute! One clean stroke ends it.';upd();return finish(true,true)}
-  if(E.hp<=0){upd();q('#bl').textContent=E.n+' falls!';return finish(true)}
-  let ed=Math.max(1,Math.round(E.atk*(1-.12*sk('parry'))*rnd(.85,1.15)-G.armor));G.hp-=ed;setTimeout(()=>{fl(ps);pop(ps,'-'+ed,'#ff8a73')},160);
-  if(sk('rum')&&G.hp>0){const h=Math.min(G.maxHp-G.hp,Math.round(G.maxHp*.03*sk('rum')));if(h>0){G.hp+=h;setTimeout(()=>pop(ps,'+'+h,'#7fe0b0'),360)}}
-  upd();q('#bl').textContent='Round '+round;
+ /* one round at 1x is about 760 ms: Captain strikes at 0, procs follow, enemy strikes at 380 */
+ const roundFx=async()=>{round++;q('#bl').textContent='Round '+round;
+  lunge(P);await wait(100);
+  let d=G.atk*(1+.2*sk('cutlass'))*rnd(.85,1.15),cr=Math.random()<G.crit;if(cr)d*=2;d=Math.max(1,Math.round(d-E.ar));E.hp-=d;upd();
+  hit(N,cr||d>=E.max*.2);fx(N,(cr?'CRIT -':'-')+d,cr?'#f5c84a':'#fff',cr);if(sk('cutlass'))light('cutlass');
+  if(cr){light('eye');shake();await stop(100)}
+  if(sk('flint')&&round%3==0){await wait(130);const d2=Math.round(G.atk*.6*sk('flint'));E.hp-=d2;upd();hit(N,false);fx(N,'PISTOLS -'+d2,'#ffd27a');light('flint')}
+  if(sk('bleed')){await wait(110);bleed+=sk('bleed');const bd=bleed*2;E.hp-=bd;upd();fx(N,'BLEED -'+bd,'#ff6b6b');light('bleed')}
+  if(sk('exec')&&E.hp>0&&E.hp<E.max*.35&&kind!='boss'&&Math.random()<.12*sk('exec')){light('exec');hit(N,true);fx(N,'EXECUTE','#ff4a3a',true);shake();q('#bl').textContent='Execute! One clean stroke ends it.';E.hp=0;upd();return finish(true,true)}
+  if(E.hp<=0){q('#bl').textContent=E.n+' falls!';return finish(true)}
+  await wait(380-100-(sk('flint')&&round%3==0?130:0)-(sk('bleed')?110:0));
+  lunge(N);await wait(100);
+  const ed=Math.max(1,Math.round(E.atk*(1-.12*sk('parry'))*rnd(.85,1.15)-G.armor));G.hp-=ed;upd();
+  const heavy=ed>=G.maxHp*.12;hit(P,heavy);fx(P,'-'+ed,'#ff8a73',heavy);if(heavy)shake();light('parry');light('plate');
   if(G.hp<=0){q('#bl').textContent='Your Captain falls!';return finish(false)}
+  if(sk('rum')){await wait(120);const h=Math.min(G.maxHp-G.hp,Math.round(G.maxHp*.03*sk('rum')));if(h>0){G.hp+=h;upd();fx(P,'RUM +'+h,'#7fe0b0');light('rum')}}
   if(round>=60){q('#bl').textContent='Both fighters stagger apart.';endd=true;return setTimeout(()=>{o.remove();hud();done()},700)}
-  setTimeout(tick,520/SPEED)};
- setTimeout(tick,600/SPEED);
+  await wait(sk('rum')?160:280);
+  roundFx()};
+ setTimeout(roundFx,600/SPEED);
 }
 
 /* port shop */
