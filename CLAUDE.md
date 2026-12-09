@@ -41,9 +41,10 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 ## How to work
 
 - Make one change at a time and keep the game playable after each one.
-- After every change, run the autoplay smoke test: `python3 tools/autoplay.py index.html 5`. It plays full runs headlessly and reports page errors and how runs ended. Update its selectors if the markup changes. It requires `pip install playwright` and `playwright install chromium`.
+- After every change, run the autoplay smoke test: `python tools/autoplay.py index.html 5`. It plays full runs headlessly and reports page errors and how runs ended. Update its selectors if the markup changes. Playwright and Chromium are already installed on this machine.
 - Zero page errors is the bar. If the bot wins every run, the game is too easy. If it never reaches roll 30, it is too hard.
-- This machine is Windows with PowerShell 5. Use `python`, not `python3` (for example `python tools/autoplay.py index.html 5`), and run commands one per line, since PowerShell 5 has no `&&`.
+- This machine is Windows with PowerShell 5. Use `python`, not `python3`, and run commands one per line, since PowerShell 5 has no `&&`.
+- Always use `git --no-pager` for log, diff, and show. Never run commands that open an interactive viewer or editor.
 - Keep it one file unless it grows past roughly 1,500 lines. Then split into `index.html`, `styles.css`, and `game.js` with no build step.
 
 ## Success test
