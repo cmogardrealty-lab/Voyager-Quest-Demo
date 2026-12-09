@@ -1,6 +1,6 @@
 # Pirate Dice (prototype)
 
-A semi-idle pirate roguelite for mobile browsers. The player rolls two dice to sail a ship token around a 24-tile ring, lands on events (fights, storms, ports, a tavern dice game, mystery events), drafts 1 of 3 upgrades on level-up, and faces a boss after 30 rolls. Leftover gold converts to doubloons for permanent upgrades between runs.
+A semi-idle pirate roguelite for mobile browsers. The player rolls two dice to sail a ship token around a 24-tile ring, lands on events (fights, storms, ports, a tavern dice game, mystery events), drafts 1 of 3 upgrades on level-up, and duels the Navy Admiral after 30 rolls. Combat is the Pirate Captain dueling enemies face to face on a ship deck or in a cove. Leftover gold converts to doubloons for permanent upgrades between runs.
 
 Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-resolve, choose a build, beat the boss timer.
 
@@ -8,7 +8,7 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 
 - Single self-contained file: `index.html` (HTML, CSS, JS inline, no build step, no dependencies).
 - Only external load: Google Fonts (Pirata One, Nunito). The game must still work if fonts fail.
-- Meta progress saved in `localStorage` key `pdl-meta-v1` as `{d, hull, can, purse}`. Always wrap storage in try/catch. If keys are renamed, migrate old saves so nobody loses doubloons.
+- Meta progress saved in `localStorage` key `pdl-meta-v1` as `{d, hp, atk, purse}`. Older saves used `hull` and `can`; the loader migrates them. Always wrap storage in try/catch. If keys are renamed, migrate old saves so nobody loses doubloons.
 - Phone-first: designed for a 390px wide portrait screen, max width 480px.
 
 ## Code map (inside the single script block)
@@ -24,7 +24,7 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 ## Balance (first pass, change freely but keep a free player able to win)
 
 - Start: 120 HP, 12 attack, 2 armor, 5% crit. XP to next level: `14 + level * 10`. Level-up heals 30%.
-- Foes (base, before scaling): merchant 36 HP / 4 atk, rival 55 / 7, navy 66 / 8, boss 420 / 18 / 3 armor.
+- Foes (base, before scaling): merchant deck guard 36 HP / 4 atk, rival pirate 55 / 7, cursed skeleton (cove tile) 48 / 6, Navy marine 66 / 8, Navy Admiral boss 420 / 18 / 3 armor.
 
 ## Product rules (the owner set these, do not change without asking)
 

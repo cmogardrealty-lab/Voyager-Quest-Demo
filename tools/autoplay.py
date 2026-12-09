@@ -1,6 +1,6 @@
 """Headless smoke test for Pirate Dice.
 
-Usage: python3 tools/autoplay.py index.html [runs]
+Usage: python tools/autoplay.py index.html [runs]
 Plays full runs by clicking the roll button and the first sensible option
 in every overlay. Prints how each run ended and any page errors.
 Requires: pip install playwright && playwright install chromium
@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 ROLL = "#roll"          # roll button
 OVERLAY_TITLE = ".ov h2"  # title of the open overlay
 OVERLAY_BTNS = ".ov button:not([disabled])"
-END_TITLES = ("Lost at sea", "Flagship sunk!")  # update if end screens are renamed
+END_TITLES = ("Lost at sea", "Admiral defeated!")  # update if end screens are renamed
 
 
 def play(browser, url):

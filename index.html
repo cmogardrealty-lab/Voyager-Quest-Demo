@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pirate Dice Prototype</title>
-<meta name="claude:search" content="A playable browser prototype of a semi-idle pirate roguelite. Roll two dice to sail a ring of sea tiles around an island, auto-battle merchants, rivals and navy patrols, pick 1 of 3 upgrades on level-up, shop at ports, gamble in taverns, and face a flagship boss after 30 rolls. Board-game style, like a dice roguelite or a Monopoly-style auto battler.">
+<meta name="claude:search" content="A playable browser prototype of a semi-idle pirate roguelite. Roll two dice to sail a ring of sea tiles, board enemy ships and raid coves where your Pirate Captain auto-duels rival pirates, Navy marines and cursed skeletons, pick 1 of 3 upgrades on level-up, shop at ports, gamble in taverns, and duel the Navy Admiral after 30 rolls. Board-game style, like a dice roguelite or a Monopoly-style auto battler.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
 /* VOICE: playful, punchy, a mobile game's toybox
@@ -32,8 +32,26 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
   <symbol id="i-myst" viewBox="0 0 24 24"><path d="M9 9a3 3 0 116 0c0 2-3 2.5-3 5"/><circle cx="12" cy="18.5" r=".9"/></symbol>
   <symbol id="i-tavern" viewBox="0 0 24 24"><path d="M6 7h9v12H6zM15 10h2a2 2 0 010 4h-2M8 7V5h5v2"/></symbol>
   <symbol id="i-navy" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M5 14a7 7 0 0014 0"/></symbol>
+  <symbol id="i-cove" viewBox="0 0 24 24"><path d="M12 3a6 6 0 00-6 6c0 2 1 3.3 2 4v3h8v-3c1-.7 2-2 2-4a6 6 0 00-6-6z"/><path d="M9.5 9.5h.01M14.5 9.5h.01M10 16v2M14 16v2M5 21h14"/></symbol>
   <symbol id="i-calm" viewBox="0 0 24 24"><path d="M3 10c3-3 6 3 9 0s6 3 9 0M3 15c3-3 6 3 9 0s6 3 9 0"/></symbol>
   <symbol id="i-wind" viewBox="0 0 24 24"><path d="M4 9h11a3 3 0 10-3-3M4 15h14a3 3 0 11-3 3"/></symbol>
+  <symbol id="fig" viewBox="0 0 64 80">
+   <path d="M24 56l-3 19h7l4-13 4 13h7l-3-19z" fill="var(--pants,#2a2320)"/>
+   <path d="M20 74h9v4h-10zM35 74h9v4h-10z" fill="#120d0a"/>
+   <path d="M20 31q12-7 24 0l3 27H17z" fill="var(--coat,#6b1f1f)"/>
+   <path d="M30 29h4v27h-4z" fill="var(--shirt,#d9cfb8)"/>
+   <path d="M17 51h30v3H17z" fill="var(--belt,#2a1a10)"/><rect x="30" y="50.5" width="4" height="4" fill="var(--trim,#b08d3c)"/>
+   <path d="M20 32l-5 15 3 1 5-12z" fill="var(--coat,#6b1f1f)"/>
+   <path d="M42 33l10 7-2 3-11-6z" fill="var(--coat,#6b1f1f)"/>
+   <path d="M60.5 17.5l2 1.2-11 22.5-2.2-1.2z" fill="#cfd5db"/><path d="M46 39.5h8v2.6h-8z" fill="var(--trim,#b08d3c)"/>
+   <circle cx="50.5" cy="41" r="2.4" fill="var(--skin,#c99a72)"/>
+   <circle cx="32" cy="20" r="8.5" fill="var(--skin,#c99a72)"/>
+   <circle cx="35.5" cy="19" r="1.3" fill="var(--eye,#111)"/>
+  </symbol>
+  <symbol id="h-tricorn" viewBox="0 0 64 80"><path d="M19 15q13-13 26 0l-3 2q-10-5-20 0z" fill="#17110c"/><path d="M22 15q10-4 20 0" stroke="var(--trim,#b08d3c)" stroke-width="1.2" fill="none"/></symbol>
+  <symbol id="h-shako" viewBox="0 0 64 80"><path d="M25 4h14l-1 11H26z" fill="#1c2433"/><path d="M24 14h16v2.5H24z" fill="#0b0f17"/><circle cx="32" cy="8" r="2" fill="#c7ccd4"/></symbol>
+  <symbol id="h-bicorne" viewBox="0 0 64 80"><path d="M14 16q18-18 36 0q-18-4-36 0z" fill="#0d1422"/><path d="M15 15.5q17-4 34 0" stroke="#c9a24a" stroke-width="1.6" fill="none"/><circle cx="32" cy="9" r="2.2" fill="#c9a24a"/><path d="M38 34l4 3M38 38l4 3" stroke="#c9a24a" stroke-width="1.6"/></symbol>
+  <symbol id="h-skull" viewBox="0 0 64 80"><circle cx="29" cy="19" r="2.4" fill="#120d0a"/><circle cx="35.5" cy="19" r="2.4" fill="#120d0a"/><path d="M28 25h8M30 24v2.5M32 24v2.5M34 24v2.5" stroke="#120d0a" stroke-width="1"/><path d="M22 40h20M22 44h20M23 48h18" stroke="#d9d2bf" stroke-width="1.6" opacity=".6"/><path d="M22 13q10-9 21 0l-2 2q-8-4-17 0z" fill="#3a2a22"/></symbol>
   <symbol id="ship" viewBox="0 0 64 48">
    <path d="M33 5c11 3 13 13 11 22H33z" fill="var(--sl,#fdf6e6)"/>
    <path d="M30 10c-8 3-10 10-9 17h9z" fill="var(--sl,#fdf6e6)" opacity=".85"/>
@@ -118,13 +136,17 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .md p{margin:6px 0 12px}
 .opt{display:block;width:100%;text-align:left;background:#fff;color:var(--cardink);border:2px solid #e6cfa3;padding:10px 12px;margin:8px 0;box-shadow:0 3px 0 #d9bd85}
 .opt:disabled{opacity:.45}
-.opt b{display:block;font-size:17px}
+.opt>b{display:block;font-size:17px}
 .opt small{font-size:14px;opacity:.8}
 .opt .r{float:right;font-weight:900;color:#a8740a;white-space:nowrap}
 .go{width:100%;background:#3aa17e;color:#fff;font-weight:900;font-size:18px;margin-top:6px;box-shadow:0 4px 0 #1f6b51}
 .bat{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;position:relative}
 .side{text-align:center;position:relative}
-.side svg{width:100%;max-width:150px;aspect-ratio:4/3}
+.side svg{width:100%;max-width:120px;aspect-ratio:4/5;display:block;margin:0 auto;filter:drop-shadow(0 4px 2px #0009)}
+.side .nm{font-size:12px;font-weight:900;color:#f3e7cc;text-shadow:0 1px 2px #000;margin:2px 0 3px}
+.stage{border-radius:12px;padding:12px 10px 10px;border:2px solid #2b1d10;box-shadow:inset 0 0 24px #000a}
+.stage.deck{background:linear-gradient(#1a2230 0 34%,#3b2a1c 34% 37%,#2b1d12 37% 39%,transparent 39%),repeating-linear-gradient(90deg,#5b4128 0 26px,#4b3420 26px 28px),#4b3420}
+.stage.cove{background:radial-gradient(80% 50% at 50% 20%,#3a4a46,transparent 70%),linear-gradient(#141c1c 0 40%,#2e2a22 40%),#2e2a22}
 .side.e svg{transform:scaleX(-1)}
 .side .bar{height:20px}.side .bar b{line-height:20px;font-size:13px}
 .flash{animation:fl .25s}
@@ -139,24 +161,28 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 {
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.random()*(b-a), d6=()=>1+Math.floor(Math.random()*6);
-const TY={port:['Port','#3aa17e'],merchant:['Merchant','#c9952f'],rival:['Rival pirate','#b84a3a'],storm:['Storm','#56627f'],myst:['Mystery','#8a6bb8'],tavern:['Tavern','#c46d33'],navy:['Navy patrol','#2f5d9e'],calm:['Calm seas','#3f97bb'],wind:['Trade wind','#4fb38a']};
-const BOARD=['port','merchant','calm','myst','rival','storm','wind','merchant','tavern','myst','navy','merchant','port','calm','rival','myst','storm','merchant','wind','tavern','navy','myst','rival','merchant'];
+const TY={port:['Port','#3aa17e'],merchant:['Merchant ship','#c9952f'],rival:['Rival pirate','#b84a3a'],storm:['Storm','#56627f'],myst:['Mystery','#8a6bb8'],tavern:['Tavern','#c46d33'],navy:['Navy patrol','#2f5d9e'],cove:['Cursed cove','#5b6b52'],calm:['Calm seas','#3f97bb'],wind:['Trade wind','#4fb38a']};
+const BOARD=['port','merchant','calm','myst','rival','storm','wind','cove','tavern','myst','navy','merchant','port','calm','rival','myst','storm','cove','wind','tavern','navy','myst','rival','merchant'];
 const CELLS=[];for(let c=0;c<7;c++)CELLS.push([0,c]);for(let r=1;r<7;r++)CELLS.push([r,6]);for(let c=5;c>=0;c--)CELLS.push([6,c]);for(let r=5;r>0;r--)CELLS.push([r,0]);
 const SK=[
- {id:'grape',n:'Grapeshot',d:'+20% cannon damage'},
- {id:'chain',n:'Chain Shot',d:'Enemies deal 12% less damage'},
- {id:'fire',n:'Hot Shot',d:'Each volley sets fires that burn every round'},
- {id:'surgeon',n:"Ship's Surgeon",d:'Heal 3% hull every battle round'},
- {id:'planks',n:'Oak Planks',d:'+25 max hull, repaired now'},
- {id:'iron',n:'Iron Banding',d:'+2 armor'},
- {id:'eye',n:'Keen Gunner',d:'+10% chance of a double-damage hit'},
- {id:'broad',n:'Broadside',d:'Every 3rd round, fire an extra volley'},
- {id:'plunder',n:'Plunderers',d:'+25% gold from every source'},
- {id:'board',n:'Boarding Party',d:'Chance to board weakened ships for bonus loot'},
- {id:'luck',n:'Weathered Crew',d:'Storms hurt 30% less'}];
-let META={d:0,hull:0,can:0,purse:0};
-try{Object.assign(META,JSON.parse(localStorage.getItem('pdl-meta-v1')||'{}'))}catch(e){}
+ {id:'cutlass',n:'Heavy Cutlass',d:'Your strikes deal <b>+20% Attack</b> damage per level.'},
+ {id:'parry',n:'Parry',d:'Enemies deal <b>12% less damage</b> per level.'},
+ {id:'bleed',n:'Serrated Blade',d:'Each round, apply <b>1 Bleed</b> per level. Each <b>Bleed</b> stack deals 2 damage every round.'},
+ {id:'rum',n:'Rum Flask',d:'Heal <b>3% max HP</b> per level at the end of each round.'},
+ {id:'tough',n:'Tough as Nails',d:'<b>+25 max HP</b>, and heal 25 now.'},
+ {id:'plate',n:'Iron Breastplate',d:'<b>+2 Armor</b>.'},
+ {id:'eye',n:'Keen Eye',d:'<b>+10% Crit</b> chance. A crit deals double damage.'},
+ {id:'flint',n:'Twin Flintlocks',d:'Every 3rd round, fire <b>Twin Flintlocks</b> for 60% Attack per level.'},
+ {id:'plunder',n:'Plunderers',d:'<b>+25% gold</b> from every source per level.'},
+ {id:'exec',n:'Execute',d:'When a non-boss enemy drops below 35% HP, <b>12% chance</b> per level each round to <b>Execute</b> it for 60% bonus gold.'},
+ {id:'sea',n:'Sea Legs',d:'<b>Storms</b> deal 30% less damage per level.'}];
+let META={d:0,hp:0,atk:0,purse:0};
+try{const old=JSON.parse(localStorage.getItem('pdl-meta-v1')||'{}');
+ if('hull'in old){old.hp=(old.hp||0)+old.hull;delete old.hull}
+ if('can'in old){old.atk=(old.atk||0)+old.can;delete old.can}
+ Object.assign(META,old)}catch(e){}
 const save=()=>{try{localStorage.setItem('pdl-meta-v1',JSON.stringify(META))}catch(e){}};
+save();
 let G,busy=false,SPEED=1;
 const sk=id=>G.skills[id]||0, F=()=>1+G.used*0.04, gold=v=>Math.round(v*(1+.25*sk('plunder')));
 
@@ -175,11 +201,11 @@ const PIPS={1:[[15,15]],2:[[8,8],[22,22]],3:[[8,8],[15,15],[22,22]],4:[[8,8],[22
 const die=(el,n,red)=>{el.innerHTML=PIPS[n].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="${red?'#e8553d':'#2b1d10'}"/>`).join('')};
 
 function hud(){
- const hp=Math.max(0,G.hull);
- $('#hud').innerHTML=`<div class="lv">Lv ${G.lvl}</div><div class="bar"><i style="width:${hp/G.maxHull*100}%"></i><b>${hp} / ${G.maxHull} hull</b></div>
+ const hp=Math.max(0,G.hp);
+ $('#hud').innerHTML=`<div class="lv">Lv ${G.lvl}</div><div class="bar"><i style="width:${hp/G.maxHp*100}%"></i><b>${hp} / ${G.maxHp} HP</b></div>
  <div class="xpb"><i style="width:${G.xp/xpNext()*100}%"></i></div>
- <div class="stats"><span class="chip">Cannons ${G.atk}</span><span class="chip">Armor ${G.armor}</span><span class="chip">Crit ${Math.round(G.crit*100)}%</span><span class="chip g">${G.gold} gold</span></div>`;
- $('#boss').innerHTML=G.rolls>0?`Flagship in <em>${G.rolls}</em> rolls`:'The flagship approaches';
+ <div class="stats"><span class="chip">Attack ${G.atk}</span><span class="chip">Armor ${G.armor}</span><span class="chip">Crit ${Math.round(G.crit*100)}%</span><span class="chip g">${G.gold} gold</span></div>`;
+ $('#boss').innerHTML=G.rolls>0?`The Admiral boards in <em>${G.rolls}</em> rolls`:'The Admiral is here';
  $('#sks').innerHTML=Object.keys(G.skills).map(k=>`<span class="sk">${SK.find(s=>s.id==k).n} ${'I'.repeat(G.skills[k])}</span>`).join('');
 }
 const xpNext=()=>14+G.lvl*10;
@@ -196,16 +222,16 @@ const opt=(t,s,r)=>`<b>${r?`<span class="r">${r}</span>`:''}${t}</b>${s?`<small>
 
 /* run flow */
 function newRun(){
- const mh=120+META.hull*15;
- G={hull:mh,maxHull:mh,atk:12+META.can*2,armor:2,crit:.05,gold:META.purse*20,xp:0,lvl:1,pos:0,rolls:30,used:0,skills:{},buys:{},cleared:false};
+ const mh=120+META.hp*15;
+ G={hp:mh,maxHp:mh,atk:12+META.atk*2,armor:2,crit:.05,gold:META.purse*20,xp:0,lvl:1,pos:0,rolls:30,used:0,skills:{},buys:{},cleared:false};
  hud();place();log('Roll the dice to set sail.');busy=false;$('#roll').disabled=false;
 }
 function addGold(v){v=gold(v);G.gold+=v;pop(tok,'+'+v+' gold','#f5b82e');return v}
 function gainXP(v,next){G.xp+=v;lvlCheck(next)}
 function lvlCheck(next){
  if(G.xp<xpNext()){hud();return next()}
- G.xp-=xpNext();G.lvl++;G.hull=Math.min(G.maxHull,G.hull+Math.round(G.maxHull*.3));hud();
- pickSkill('Level up!','Your crew grows bolder. Choose one:',()=>lvlCheck(next));
+ G.xp-=xpNext();G.lvl++;G.hp=Math.min(G.maxHp,G.hp+Math.round(G.maxHp*.3));hud();
+ pickSkill('Level up!','Your blade arm grows surer. Choose one:',()=>lvlCheck(next));
 }
 function pickSkill(title,sub,next){
  const pool=SK.filter(s=>sk(s.id)<3).sort(()=>Math.random()-.5).slice(0,3);
@@ -214,8 +240,8 @@ function pickSkill(title,sub,next){
 }
 function learn(id){
  G.skills[id]=sk(id)+1;
- if(id=='planks'){G.maxHull+=25;G.hull+=25}
- if(id=='iron')G.armor+=2;
+ if(id=='tough'){G.maxHp+=25;G.hp+=25}
+ if(id=='plate')G.armor+=2;
  if(id=='eye')G.crit+=.1;
  hud();
 }
@@ -229,19 +255,20 @@ $('#roll').onclick=()=>{
 function move(n,done){let s=0;const st=()=>{G.pos=(G.pos+1)%24;place();if(++s<n)setTimeout(st,170);else setTimeout(done,220)};st()}
 function endTurn(){
  hud();
- if(G.hull<=0)return over(false);
- if(G.rolls<=0)return setTimeout(()=>{log('Sails on the horizon. The Navy flagship has found you!');fight('boss',()=>over(G.hull>0))},500);
+ if(G.hp<=0)return over(false);
+ if(G.rolls<=0)return setTimeout(()=>{log('The Navy flagship draws alongside. The Admiral boards!');fight('boss',()=>over(G.hp>0))},500);
  busy=false;$('#roll').disabled=false;
 }
 function land(done,noWind){
  const t=BOARD[G.pos],el=$('#t'+G.pos);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');
  const f=F();
  if(t=='calm'){log('Calm seas. Your crew fishes up some coin.');addGold(8*f);return done()}
- if(t=='storm'){const dmg=Math.round(G.maxHull*.1*(1-.3*sk('luck')));G.hull-=dmg;bw.classList.remove('shake');void bw.offsetWidth;bw.classList.add('shake');pop(tok,'-'+dmg,'#ff8a73');log('A storm batters your hull!');return done()}
+ if(t=='storm'){const dmg=Math.round(G.maxHp*.1*(1-.3*sk('sea')));G.hp-=dmg;bw.classList.remove('shake');void bw.offsetWidth;bw.classList.add('shake');pop(tok,'-'+dmg,'#ff8a73');log('A storm throws you across the deck!');return done()}
  if(t=='wind'){if(noWind){log('The wind dies down.');return done()}log('Trade wind! You sail 3 more.');return setTimeout(()=>move(3,()=>land(done,true)),300)}
- if(t=='merchant'){log('A fat merchant ship. Attack!');return fight('merchant',done)}
- if(t=='rival'){log('A rival pirate crosses your bow!');return fight('rival',done)}
- if(t=='navy'){log('A Navy patrol gives chase!');return fight('navy',done)}
+ if(t=='merchant'){log('A fat merchant ship. Board her!');return fight('merchant',done)}
+ if(t=='rival'){log('A rival pirate ship. Grapples away!');return fight('rival',done)}
+ if(t=='cove'){log('A fog-bound cove. Something rattles in the dark.');return fight('cove',done)}
+ if(t=='navy'){log('A Navy patrol. Marines on deck!');return fight('navy',done)}
  if(t=='port'){log('You make port.');return shop(done)}
  if(t=='tavern'){log('A dockside tavern. The bones are rolling.');return tavern(done)}
  if(t=='myst')return mystery(done);
@@ -250,35 +277,38 @@ function land(done,noWind){
 
 /* combat */
 const FOES={
- merchant:{n:'Merchant brig',hp:36,atk:4,ar:0,g:22,xp:10,c:['#c9952f','#fdf6e6','#2b6cb0']},
- rival:{n:'Rival sloop',hp:55,atk:7,ar:1,g:40,xp:17,c:['#3b2a24','#2b2b2b','#111']},
- navy:{n:'Navy frigate',hp:66,atk:8,ar:2,g:30,xp:24,c:['#2f4f7f','#fdf6e6','#c0392b']},
- boss:{n:'Navy flagship',hp:420,atk:18,ar:3,g:150,xp:0,c:['#1f3354','#fdf6e6','#f5b82e']}};
+ merchant:{n:'Merchant deck guard',hp:36,atk:4,ar:0,g:22,xp:10,st:'deck',hat:'',v:'--coat:#6a5a3a;--pants:#3a3326;--skin:#c99a72;--trim:#8a7a5a'},
+ rival:{n:'Rival pirate',hp:55,atk:7,ar:1,g:40,xp:17,st:'deck',hat:'h-tricorn',v:'--coat:#2b2b2b;--pants:#1a1a1a;--skin:#b58663;--trim:#7a2b2b'},
+ cove:{n:'Cursed skeleton',hp:48,atk:6,ar:1,g:34,xp:14,st:'cove',hat:'h-skull',v:'--coat:#2f3a2c;--pants:#232a21;--skin:#d9d2bf;--shirt:#d9d2bf;--eye:#d9d2bf;--trim:#5b6b52'},
+ navy:{n:'Navy marine',hp:66,atk:8,ar:2,g:30,xp:24,st:'deck',hat:'h-shako',v:'--coat:#7d2222;--pants:#d9d2bf;--skin:#c99a72;--belt:#e7e2d4;--trim:#c7ccd4'},
+ boss:{n:'Navy Admiral',hp:420,atk:18,ar:3,g:150,xp:0,st:'deck',hat:'h-bicorne',v:'--coat:#1b2a4a;--pants:#e7e2d4;--skin:#d1a582;--belt:#111;--trim:#c9a24a'}};
+const CAPT='--coat:#6b1f1f;--pants:#2a2320;--skin:#c99a72;--trim:#b08d3c';
+const figure=(hat,v)=>`<svg viewBox="0 0 64 80" style="${v}"><use href="#fig"/>${hat?`<use href="#${hat}"/>`:''}</svg>`;
 function fight(kind,done){
  const b=FOES[kind],f=kind=='boss'?1:F();
  const E={n:b.n,max:Math.round(b.hp*f),atk:b.atk*f,ar:Math.round(b.ar*f),g:b.g*f,xp:Math.round(b.xp*f)};E.hp=E.max;
- let round=0,burn=0,endd=false;
- const o=modal(`<h2>${E.n}</h2><div class="bat"><div class="side" id="ps"><svg><use href="#ship"/></svg><div class="bar"><i id="pb"></i><b id="pt"></b></div></div>
-  <div class="side e" id="es" style="--hl:${b.c[0]};--sl:${b.c[1]};--fl:${b.c[2]}"><svg><use href="#ship"/></svg><div class="bar"><i id="eb"></i><b id="et"></b></div></div></div><div class="blog" id="bl">Guns run out...</div>`,[]);
+ let round=0,bleed=0,endd=false;
+ const o=modal(`<h2>${E.n}</h2><div class="stage ${b.st}"><div class="bat"><div class="side" id="ps">${figure('h-tricorn',CAPT)}<div class="nm">Captain</div><div class="bar"><i id="pb"></i><b id="pt"></b></div></div>
+  <div class="side e" id="es">${figure(b.hat,b.v)}<div class="nm">${E.n}</div><div class="bar"><i id="eb"></i><b id="et"></b></div></div></div></div><div class="blog" id="bl">Steel drawn...</div>`,[]);
  const q=s=>o.querySelector(s), ps=q('#ps svg'), es=q('#es svg');
- const upd=()=>{q('#pb').style.width=Math.max(0,G.hull)/G.maxHull*100+'%';q('#pt').textContent=Math.max(0,G.hull)+' / '+G.maxHull;q('#eb').style.width=Math.max(0,E.hp)/E.max*100+'%';q('#et').textContent=Math.max(0,Math.round(E.hp))+' / '+E.max};
+ const upd=()=>{q('#pb').style.width=Math.max(0,G.hp)/G.maxHp*100+'%';q('#pt').textContent=Math.max(0,G.hp)+' / '+G.maxHp;q('#eb').style.width=Math.max(0,E.hp)/E.max*100+'%';q('#et').textContent=Math.max(0,Math.round(E.hp))+' / '+E.max};
  const fl=el=>{el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')};
  upd();
- const finish=(win,boarded)=>{endd=true;setTimeout(()=>{o.remove();hud();
-  if(!win){G.hull=Math.min(G.hull,0);return done()}
+ const finish=(win,exec)=>{endd=true;setTimeout(()=>{o.remove();hud();
+  if(!win){G.hp=Math.min(G.hp,0);return done()}
   if(kind=='boss'){G.cleared=true;G.gold+=gold(E.g);return done()}
-  const g=addGold(E.g*(boarded?1.6:1));log(`${boarded?'Boarded and looted':'Sunk'}: ${E.n}. +${g} gold.`);gainXP(E.xp,done)},700)};
+  const g=addGold(E.g*(exec?1.6:1));log(`${exec?'Executed':'Defeated'}: ${E.n}. +${g} gold.`);gainXP(E.xp,done)},700)};
  const tick=()=>{if(endd)return;round++;
-  let d=G.atk*(1+.2*sk('grape'))*rnd(.85,1.15),cr=Math.random()<G.crit;if(cr)d*=2;d=Math.max(1,Math.round(d-E.ar));E.hp-=d;fl(es);pop(es,(cr?'CRIT -':'-')+d,cr?'#f5b82e':'#fff');
-  if(sk('broad')&&round%3==0){const d2=Math.round(G.atk*.6*sk('broad'));E.hp-=d2;setTimeout(()=>pop(es,'Broadside -'+d2,'#ffd27a'),180)}
-  if(sk('fire')){burn+=sk('fire');const bd=burn*2;E.hp-=bd;setTimeout(()=>pop(es,'Fire -'+bd,'#ff9a3c'),320)}
-  if(sk('board')&&E.hp>0&&E.hp<E.max*.35&&kind!='boss'&&Math.random()<.12*sk('board')){q('#bl').textContent='Grappling hooks! Your crew boards her!';upd();return finish(true,true)}
-  if(E.hp<=0){upd();q('#bl').textContent=E.n+' is sinking!';return finish(true)}
-  let ed=Math.max(1,Math.round(E.atk*(1-.12*sk('chain'))*rnd(.85,1.15)-G.armor));G.hull-=ed;setTimeout(()=>{fl(ps);pop(ps,'-'+ed,'#ff8a73')},160);
-  if(sk('surgeon')&&G.hull>0){const h=Math.min(G.maxHull-G.hull,Math.round(G.maxHull*.03*sk('surgeon')));if(h>0){G.hull+=h;setTimeout(()=>pop(ps,'+'+h,'#7fe0b0'),360)}}
+  let d=G.atk*(1+.2*sk('cutlass'))*rnd(.85,1.15),cr=Math.random()<G.crit;if(cr)d*=2;d=Math.max(1,Math.round(d-E.ar));E.hp-=d;fl(es);pop(es,(cr?'CRIT -':'-')+d,cr?'#f5b82e':'#fff');
+  if(sk('flint')&&round%3==0){const d2=Math.round(G.atk*.6*sk('flint'));E.hp-=d2;setTimeout(()=>pop(es,'Flintlocks -'+d2,'#ffd27a'),180)}
+  if(sk('bleed')){bleed+=sk('bleed');const bd=bleed*2;E.hp-=bd;setTimeout(()=>pop(es,'Bleed -'+bd,'#ff6b6b'),320)}
+  if(sk('exec')&&E.hp>0&&E.hp<E.max*.35&&kind!='boss'&&Math.random()<.12*sk('exec')){q('#bl').textContent='Execute! One clean stroke ends it.';upd();return finish(true,true)}
+  if(E.hp<=0){upd();q('#bl').textContent=E.n+' falls!';return finish(true)}
+  let ed=Math.max(1,Math.round(E.atk*(1-.12*sk('parry'))*rnd(.85,1.15)-G.armor));G.hp-=ed;setTimeout(()=>{fl(ps);pop(ps,'-'+ed,'#ff8a73')},160);
+  if(sk('rum')&&G.hp>0){const h=Math.min(G.maxHp-G.hp,Math.round(G.maxHp*.03*sk('rum')));if(h>0){G.hp+=h;setTimeout(()=>pop(ps,'+'+h,'#7fe0b0'),360)}}
   upd();q('#bl').textContent='Round '+round;
-  if(G.hull<=0){q('#bl').textContent='Your ship is going down!';return finish(false)}
-  if(round>=60){q('#bl').textContent='Both ships limp away.';endd=true;return setTimeout(()=>{o.remove();hud();done()},700)}
+  if(G.hp<=0){q('#bl').textContent='Your Captain falls!';return finish(false)}
+  if(round>=60){q('#bl').textContent='Both fighters stagger apart.';endd=true;return setTimeout(()=>{o.remove();hud();done()},700)}
   setTimeout(tick,520/SPEED)};
  setTimeout(tick,600/SPEED);
 }
@@ -287,12 +317,12 @@ function fight(kind,done){
 function shop(done){
  const n=k=>G.buys[k]||0, f=F();
  const items=[
-  {k:'rep',t:'Repair 35% hull',s:'Patch her up',c:()=>Math.round((22+n('rep')*8)*f),fn:()=>{G.hull=Math.min(G.maxHull,G.hull+Math.round(G.maxHull*.35))}},
-  {k:'can',t:'Heavier cannons',s:'+3 cannons',c:()=>Math.round((35+n('can')*18)*f),fn:()=>{G.atk+=3}},
-  {k:'arm',t:'Iron plating',s:'+1 armor',c:()=>Math.round((30+n('arm')*18)*f),fn:()=>{G.armor+=1}},
-  {k:'off',t:'Hire an officer',s:'Choose 1 of 3 skills',c:()=>Math.round((55+n('off')*25)*f),fn:null}];
- const render=()=>modal(`<h2>Port</h2><p class="big">${G.gold} gold</p><p style="text-align:center">Hull ${G.hull} / ${G.maxHull}</p>`,
-  items.map(it=>({label:opt(it.t,it.s,it.c()+' gold'),off:G.gold<it.c(),fn:()=>{G.gold-=it.c();G.buys[it.k]=n(it.k)+1;hud();if(it.fn){it.fn();hud();render()}else pickSkill('New officer','Who signs on?',render)}})).concat([{label:'Weigh anchor',cls:'go',fn:()=>{hud();done()}}]));
+  {k:'rep',t:'Ship surgeon',s:'Heal <b>35% max HP</b>',c:()=>Math.round((22+n('rep')*8)*f),fn:()=>{G.hp=Math.min(G.maxHp,G.hp+Math.round(G.maxHp*.35))}},
+  {k:'can',t:'Whetstone and steel',s:'<b>+3 Attack</b>',c:()=>Math.round((35+n('can')*18)*f),fn:()=>{G.atk+=3}},
+  {k:'arm',t:'Leather jerkin',s:'<b>+1 Armor</b>',c:()=>Math.round((30+n('arm')*18)*f),fn:()=>{G.armor+=1}},
+  {k:'off',t:'Hire a fencing master',s:'Choose <b>1 of 3 upgrades</b>',c:()=>Math.round((55+n('off')*25)*f),fn:null}];
+ const render=()=>modal(`<h2>Port</h2><p class="big">${G.gold} gold</p><p style="text-align:center">HP ${G.hp} / ${G.maxHp}</p>`,
+  items.map(it=>({label:opt(it.t,it.s,it.c()+' gold'),off:G.gold<it.c(),fn:()=>{G.gold-=it.c();G.buys[it.k]=n(it.k)+1;hud();if(it.fn){it.fn();hud();render()}else pickSkill('Fencing master','What will you learn?',render)}})).concat([{label:'Weigh anchor',cls:'go',fn:()=>{hud();done()}}]));
  render();
 }
 
@@ -310,25 +340,25 @@ function tavern(done){
 function mystery(done){
  const f=F(), ev=[
   ()=>['A floating wreck','Barrels bob among the timbers. Something could be lashed below.',[
-    [opt('Search the wreck','60% loot, 40% a hidden reef'),()=>{if(Math.random()<.6){addGold(40*f);log('Gold in the hold!')}else{const d=Math.round(12*f);G.hull-=d;pop(tok,'-'+d,'#ff8a73');log('You scrape a reef.')}}],
+    [opt('Search the wreck','60%: gain gold. 40%: a hidden reef hurts you'),()=>{if(Math.random()<.6){addGold(40*f);log('Gold in the hold!')}else{const d=Math.round(12*f);G.hp-=d;pop(tok,'-'+d,'#ff8a73');log('You slip on the reef and gash your leg.')}}],
     [opt('Sail on','Play it safe'),()=>log('You leave the wreck to the gulls.')]]],
   ()=>['Message in a bottle','A treasure map, if you take the long way round.',[
-    [opt('Follow the map','Choose a skill, but the flagship arrives 2 rolls sooner'),null,'map'],
+    [opt('Follow the map','Choose <b>1 of 3 upgrades</b>, but the Admiral arrives <b>2 rolls</b> sooner'),null,'map'],
     [opt('Toss it back','Keep your schedule'),()=>log('Back into the sea it goes.')]]],
   ()=>['A cursed idol','Jade eyes, warm to the touch. Your crew mutters.',[
-    [opt('Take it','+6 cannons, -20 max hull'),()=>{G.atk+=6;G.maxHull=Math.max(30,G.maxHull-20);G.hull=Math.min(G.hull,G.maxHull);log('The idol hums. Your guns feel hungry.')}],
+    [opt('Take it','<b>+6 Attack</b>, <b>-20 max HP</b>'),()=>{G.atk+=6;G.maxHp=Math.max(30,G.maxHp-20);G.hp=Math.min(G.hp,G.maxHp);log('The idol hums. Your blade feels hungry.')}],
     [opt('Leave it','Some things stay buried'),()=>log('You row away quickly.')]]],
-  ()=>['Smugglers’ cove','Black powder, no questions asked.',[
-    [opt('Buy powder','+4 cannons',Math.round(30*f)+' gold'),()=>{const c=Math.round(30*f);if(G.gold>=c){G.gold-=c;G.atk+=4;log('Fresh powder in the magazine.')}else log('Not enough gold. They laugh you off.')}],
+  ()=>['Smugglers’ cove','Fine steel, no questions asked.',[
+    [opt('Buy a blade','<b>+4 Attack</b>',Math.round(30*f)+' gold'),()=>{const c=Math.round(30*f);if(G.gold>=c){G.gold-=c;G.atk+=4;log('A keen new edge.')}else log('Not enough gold. They laugh you off.')}],
     [opt('Decline','Keep your gold'),()=>log('You slip past the cove.')]]],
   ()=>['Marooned sailor','A ragged sailor waves from a sandbar.',[
-    [opt('Take him aboard','+15 max hull and some experience'),null,'sail'],
+    [opt('Take him aboard','<b>+15 max HP</b> and some experience'),null,'sail'],
     [opt('Leave him','No room on deck'),()=>log('His shouts fade behind you.')]]]];
  const [t,txt,os]=ev[Math.floor(Math.random()*ev.length)]();
  log(t+'!');
  modal(`<h2>${t}</h2><p style="text-align:center">${txt}</p>`,os.map(([l,fn,sp])=>({label:l,fn:()=>{
   if(sp=='map'){G.rolls=Math.max(1,G.rolls-2);hud();return pickSkill('X marks the spot','You dig up a chest and a new talent:',done)}
-  if(sp=='sail'){G.maxHull+=15;G.hull+=15;log('The sailor knows these waters.');hud();return gainXP(Math.round(10*f),done)}
+  if(sp=='sail'){G.maxHp+=15;G.hp+=15;log('The sailor knows these waters.');hud();return gainXP(Math.round(10*f),done)}
   fn();hud();done()}})));
 }
 
@@ -337,18 +367,18 @@ function over(win){
  busy=true;$('#roll').disabled=true;
  const earned=Math.round(G.gold/5)+(win?60:G.used);
  META.d+=earned;save();
- modal(`<h2>${win?'Flagship sunk!':'Lost at sea'}</h2><p style="text-align:center">${win?'The Navy will remember your colors.':'Your ship slips beneath the waves after '+G.used+' rolls.'}</p><p class="big">+${earned} doubloons</p>`,[{label:"Open the captain's chest",cls:'go',fn:chest}]);
+ modal(`<h2>${win?'Admiral defeated!':'Lost at sea'}</h2><p style="text-align:center">${win?'The Navy will remember your colors.':'Your Captain falls after '+G.used+' rolls.'}</p><p class="big">+${earned} doubloons</p>`,[{label:"Open the captain's chest",cls:'go',fn:chest}]);
 }
 function chest(){
- const ups=[['hull','Sturdier keel','+15 starting hull'],['can','Bronze cannons','+2 starting cannons'],['purse','Hidden purse','+20 starting gold']];
+ const ups=[['hp','Seasoned hide','<b>+15 starting HP</b>'],['atk','Damascus steel','<b>+2 starting Attack</b>'],['purse','Hidden purse','<b>+20 starting gold</b>']];
  const cost=k=>30*(META[k]+1);
  const o=modal(`<h2>Captain's chest</h2><p class="big">${META.d} doubloons</p><p style="text-align:center">Permanent upgrades for every future run.</p>`,
   ups.map(([k,t,s])=>({label:opt(t+(META[k]?' '+META[k]:''),s,cost(k)+' dbl'),off:META.d<cost(k),fn:()=>{META.d-=cost(k);META[k]++;save();chest()}})).concat([{label:'Set sail',cls:'go',fn:newRun}]));
 }
 $('#spd').onclick=()=>{SPEED=SPEED==1?2:1;$('#spd').textContent='x'+SPEED};
 die($('#d1'),3);die($('#d2'),4,1);
-G={hull:120,maxHull:120,atk:12,armor:2,crit:.05,gold:0,xp:0,lvl:1,pos:0,rolls:30,used:0,skills:{},buys:{}};hud();place();
-modal(`<h2>Pirate Dice</h2><p>Roll to sail the ring. Plunder merchants, dodge storms, shop at ports, and gamble in taverns. Every level, pick 1 of 3 upgrades.</p><p>After <b>30 rolls</b> the Navy flagship comes for you. Sink it.</p>`,[{label:'Set sail',cls:'go',fn:newRun},{label:opt("Captain's chest",META.d+' doubloons saved'),fn:chest}]);
+G={hp:120,maxHp:120,atk:12,armor:2,crit:.05,gold:0,xp:0,lvl:1,pos:0,rolls:30,used:0,skills:{},buys:{}};hud();place();
+modal(`<h2>Pirate Dice</h2><p>Roll to sail the ring. Board ships and raid coves, where your Captain duels whoever stands on deck. Shop at ports, gamble in taverns, and pick 1 of 3 upgrades every level.</p><p>After <b>30 rolls</b> the Navy Admiral boards your ship. Defeat the Admiral.</p>`,[{label:'Set sail',cls:'go',fn:newRun},{label:opt("Captain's chest",META.d+' doubloons saved'),fn:chest}]);
 }
 </script>
 </body>
