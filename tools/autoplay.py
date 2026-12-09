@@ -28,7 +28,7 @@ def play(browser, url):
     if speed:
         speed.click()
     result = "timed out"
-    for _ in range(3000):
+    for _ in range(6000):
         page.wait_for_timeout(50)
         title_el = page.query_selector(OVERLAY_TITLE)
         if title_el:
