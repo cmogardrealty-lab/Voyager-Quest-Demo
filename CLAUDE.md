@@ -13,11 +13,13 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 
 ## Code map (inside the single script block)
 
-- `TY`, `BOARD`, `CELLS`: tile types, colors, the 24-tile layout, ring positions on a 7x7 grid.
-- `SK`: upgrade (skill) definitions. Stacks up to 3 levels. `learn()` applies stat skills.
+- `TY`, `BOARD`, `CELLS`: tile types, colors, the 24-tile layout, ring positions on a 7x7 grid. Cursed cove tiles sit at positions 7 and 17.
+- `tileInfo(t)`, `showTip(i)`: the tap or landing label for each tile, built from live numbers.
+- `RARITY`, `TIERS`: draft odds per tier (Common, Uncommon, Rare, Legendary, Mythic), rising with level and port visits. Tune odds here.
+- `SK`: upgrade definitions. `v` holds the value per tier, `d(v)` builds the card text from that value. Up to 3 picks per upgrade (`MAXPICK`), values add up. `drawCards()` rolls the 1-of-3 draft, `learn(id, tier)` applies it.
 - `newRun()`, `G`: run state.
 - Roll flow: `#roll` click, `move()`, `land()`, `endTurn()`.
-- `fight(kind, done)`: auto-battle in a modal. `FOES` holds base enemy stats. Enemies scale with `F() = 1 + rollsUsed * 0.04`. The boss does not scale.
+- `fight(kind, done)`: the Captain's auto-duel in a modal, run as a timed sequence per round. `FOES` holds base enemy stats and `foeStats(kind)` scales them with `F() = 1 + rollsUsed * 0.04`. The boss does not scale.
 - `shop()`, `tavern()`, `mystery()`, `over()`, `chest()`: the other screens.
 - `modal(html, opts)`: generic overlay with option buttons.
 
