@@ -8,6 +8,7 @@ Requires: pip install playwright && playwright install chromium
 import pathlib
 import re
 import sys
+import time
 
 from playwright.sync_api import sync_playwright
 
@@ -15,10 +16,15 @@ ROLL = "#roll"          # roll button
 OVERLAY_TITLE = ".ov h2"  # title of the open overlay
 OVERLAY_BTNS = ".ov button:not([disabled])"
 END_TITLES = ("Lost at sea", "Admiral defeated!")  # update if end screens are renamed
+TIER_LABELS = ".ov .cd .tier"  # rarity band on each draft card
+TIERS = ("Common", "Uncommon", "Rare", "Legendary", "Mythic")
+RUN_SECONDS = 600  # wall-clock cap per run so a stalled browser can never hang the test
 
 
 def play(browser, url):
     page = browser.new_page(viewport={"width": 390, "height": 844})
+    page.set_default_timeout(15000)
+    started = time.time()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
@@ -28,7 +34,10 @@ def play(browser, url):
     if speed:
         speed.click()
     result = "timed out"
+    seen = dict.fromkeys(TIERS, 0)
     for _ in range(6000):
+        if time.time() - started > RUN_SECONDS:
+            break
         page.wait_for_timeout(50)
         title_el = page.query_selector(OVERLAY_TITLE)
         if title_el:
@@ -39,6 +48,10 @@ def play(browser, url):
             btns = page.query_selector_all(OVERLAY_BTNS)
             if not btns:
                 continue
+            for label in page.query_selector_all(TIER_LABELS):
+                name = label.inner_text().strip().title()
+                if name in seen:
+                    seen[name] += 1
             if title == "Port":
                 buys = [b for b in btns if "Weigh" not in b.inner_text()]
                 (buys[0] if buys else btns[-1]).click()
@@ -54,7 +67,7 @@ def play(browser, url):
         if roll and roll.is_enabled():
             roll.click()
     page.close()
-    return result, errors
+    return result, errors, seen
 
 
 def main():
@@ -64,9 +77,10 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
         for i in range(runs):
-            result, errors = play(browser, path.as_uri())
+            result, errors, seen = play(browser, path.as_uri())
             total_errors += len(errors)
-            print(f"run {i + 1}: {result}")
+            print(f"run {i + 1}: {result}", flush=True)
+            print("  cards offered: " + ", ".join(f"{k} {v}" for k, v in seen.items()))
             for e in errors:
                 print("  ERROR:", e)
         browser.close()
