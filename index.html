@@ -509,9 +509,9 @@ function shop(done){
  const n=k=>G.buys[k]||0, f=F(), visit={}; // visit: items already bought at this stop, one of each per port visit
  const items=[
   {k:'rep',t:'Ship surgeon',s:()=>`Heal <b>${Math.min(G.maxHp-G.hp,Math.round(G.maxHp*.35))} HP</b>.`,c:()=>Math.round((22+n('rep')*8)*f),fn:()=>{G.hp=Math.min(G.maxHp,G.hp+Math.round(G.maxHp*.35))}},
-  {k:'mhp',t:'Hearty rations',s:()=>'<b>+15 max HP</b> and heal <b>15 HP</b>.',c:()=>Math.round((30+n('mhp')*15)*f),fn:()=>{G.maxHp+=15;G.hp+=15}},
-  {k:'can',t:'Whetstone and steel',s:()=>'<b>+3 Attack</b>.',c:()=>Math.round((35+n('can')*18)*f),fn:()=>{G.atk+=3}},
-  {k:'arm',t:'Leather jerkin',s:()=>'<b>+1 Armor</b>.',c:()=>Math.round((30+n('arm')*18)*f),fn:()=>{G.armor+=1}},
+  {k:'mhp',t:'Hearty rations',s:()=>'<b>+15 max HP</b> and heal <b>15 HP</b>.',c:()=>Math.round((45+n('mhp')*22)*f),fn:()=>{G.maxHp+=15;G.hp+=15}},
+  {k:'can',t:'Whetstone and steel',s:()=>'<b>+3 Attack</b>.',c:()=>Math.round((50+n('can')*25)*f),fn:()=>{G.atk+=3}},
+  {k:'arm',t:'Leather jerkin',s:()=>'<b>+1 Armor</b>.',c:()=>Math.round((45+n('arm')*25)*f),fn:()=>{G.armor+=1}},
   {k:'off',t:'Hire a fencing master',s:()=>'Choose <b>1 of 3 upgrades</b>.',c:()=>Math.round((55+n('off')*25)*f),fn:null}];
  const render=()=>modal(`<h2>Port</h2><p class="big">${G.gold} gold</p><p style="text-align:center">HP ${G.hp} / ${G.maxHp}</p><p class="rule">One of each per visit. Prices rise each time you buy.</p>`,
   items.map(it=>({label:opt(it.t,it.s(),visit[it.k]?'Bought':it.c()+' gold'),cls:visit[it.k]?'opt bought':'opt',off:visit[it.k]||G.gold<it.c()||(it.k=='rep'&&G.hp>=G.maxHp),fn:()=>{G.gold-=it.c();G.buys[it.k]=n(it.k)+1;visit[it.k]=1;hud();if(it.fn){it.fn();hud();render()}else pickSkill('Fencing master','Choose 1 upgrade:',render)}})).concat([{label:'Weigh anchor',cls:'go',fn:()=>{hud();done()}}]));
