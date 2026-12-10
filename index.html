@@ -258,14 +258,14 @@ const TY={port:['Port','#7fb08f'],merchant:['Merchant ship','#c9a24a'],rival:['R
 const BOARD=['port','merchant','calm','myst','rival','storm','wind','cove','tavern','myst','navy','merchant','port','calm','rival','myst','storm','cove','wind','tavern','navy','myst','rival','merchant'];
 /* tile info: name and what it does, with the exact numbers for the current roll */
 function tileInfo(t){
- const f=F(), foe=k=>{const e=foeStats(k);return `Duel a <b>${e.n}</b>: ${e.max} HP, ${e.atk} Attack, ${e.ar} Armor. Win <b>${gold(e.g)} gold</b> and <b>${e.xp} XP</b>. Enemies grow 4% stronger every roll.`};
- return {port:'Shop: heal, <b>+15 max HP</b>, <b>+3 Attack</b>, <b>+1 Armor</b>, or hire a fencing master for <b>1 of 3 upgrades</b>. Each port visit raises the odds of rarer upgrades.',
+ const f=F(), foe=k=>{const e=foeStats(k);return `Duel a <b>${e.n}</b>: ${e.max} HP, ${e.atk} Attack, ${e.ar} Armor. Win <b>${gold(e.g)} gold</b> and <b>${e.xp} XP</b>.`};
+ return {port:'Shop for healing, <b>max HP</b>, <b>Attack</b>, <b>Armor</b> and <b>upgrades</b>.',
   merchant:foe('merchant'),rival:foe('rival'),cove:foe('cove'),navy:foe('navy'),
-  storm:`Lose <b>${stormDmg()} HP</b> (10% of max HP, less with <b>Sea Legs</b>).`,
-  myst:'One of 5 random events. Each one lets you take a risk or walk away.',
-  tavern:'Push-your-luck dice. Each roll adds <b>3 gold x the roll</b> to the pot. A <b>1</b> loses the pot.',
+  storm:`Lose <b>${stormDmg()} HP</b>.`,
+  myst:'A random event. Take a risk or walk away.',
+  tavern:'Dice game. Each roll adds <b>3 gold x the roll</b>. A <b>1</b> loses the pot.',
   calm:`Gain <b>${gold(8*f)} gold</b>.`,
-  wind:'Sail <b>3 more tiles</b> at once. Does not chain into another Trade wind.'}[t];
+  wind:'Sail <b>3 more tiles</b>.'}[t];
 }
 const stormDmg=()=>Math.round(G.maxHp*.1*(1-Math.min(.9,sk('sea'))));
 const CELLS=[];for(let c=0;c<7;c++)CELLS.push([0,c]);for(let r=1;r<7;r++)CELLS.push([r,6]);for(let c=5;c>=0;c--)CELLS.push([6,c]);for(let r=5;r>0;r--)CELLS.push([r,0]);
@@ -287,18 +287,18 @@ const pct=v=>Math.round(v*1000)/10+'%'; // 0.015 shows as 1.5%
 const RUM_CAP=.04; // Rum Flask heals at most 4% of max HP per round, however many you stack
 /* v: the value each tier grants (only listed tiers can be offered). d(v): the card text for that value. */
 const SK=[
- {id:'cutlass',n:'Heavy Cutlass',v:{c:.15,u:.2,r:.3,l:.45,m:.6},d:v=>`Your cutlass strikes deal <b>+${pct(v)} damage</b>.`},
- {id:'parry',n:'Parry',v:{c:.08,u:.12,r:.16,l:.22},d:v=>`Enemy hits deal <b>${pct(v)} less damage</b>, before Armor. Total <b>Parry</b> caps at 60%.`},
- {id:'bleed',n:'Serrated Blade',v:{u:1,r:2,l:3},d:v=>`Every round, apply <b>${v} Bleed</b> to the enemy. Each <b>Bleed</b> stack deals <b>2 damage</b> every round until the fight ends.`},
- {id:'rum',n:'Rum Flask',v:{u:.01,r:.015,l:.025},d:v=>`At the end of every round, heal <b>${pct(v)} of max HP</b>. Caps at ${pct(RUM_CAP)}.`},
- {id:'tough',n:'Tough as Nails',v:{c:20,u:30,r:45,l:70},d:v=>`<b>+${v} max HP</b>, and heal <b>${v} HP</b> now.`},
- {id:'plate',n:'Iron Breastplate',v:{c:1,u:2,r:3,l:5},d:v=>`<b>+${v} Armor</b>. Each point of <b>Armor</b> blocks 1 damage from every enemy hit (a hit always deals at least 1).`},
- {id:'eye',n:'Keen Eye',v:{c:.05,u:.08,r:.12,l:.18},d:v=>`<b>+${pct(v)} Crit</b> chance. A <b>Crit</b> makes a cutlass strike deal double damage.`},
- {id:'flint',n:'Twin Flintlocks',v:{r:.6,l:1,m:1.6},d:v=>`Every 3rd round, fire <b>Twin Flintlocks</b> for <b>${pct(v)} of your Attack</b> as extra damage. Ignores Armor.`},
- {id:'plunder',n:'Plunderers',v:{c:.15,u:.25,r:.4},d:v=>`<b>+${pct(v)} gold</b> from every source: duels, events, calm seas and the tavern.`},
- {id:'exec',n:'Execute',v:{r:.12,l:.2,m:.3},d:v=>`Each round a non-boss enemy is below <b>35% HP</b>, <b>${pct(v)} chance</b> to <b>Execute</b> it at once for <b>+60% gold</b>.`},
- {id:'sea',n:'Sea Legs',v:{c:.25,u:.4,r:.6},d:v=>`<b>Storms</b> deal <b>${pct(v)} less damage</b>. Total <b>Sea Legs</b> caps at 90%.`},
- {id:'last',n:'Last Stand',max:1,v:{m:.3},d:v=>`Once per fight, when a hit would drop you to 0 HP, <b>Last Stand</b>: survive at <b>${pct(v)} of max HP</b>.`}];
+ {id:'cutlass',n:'Heavy Cutlass',v:{c:.15,u:.2,r:.3,l:.45,m:.6},d:v=>`Cutlass strikes deal <b>+${pct(v)} damage</b>.`},
+ {id:'parry',n:'Parry',v:{c:.08,u:.12,r:.16,l:.22},d:v=>`Enemy hits deal <b>${pct(v)} less damage</b>. Caps at 60%.`},
+ {id:'bleed',n:'Serrated Blade',v:{u:1,r:2,l:3},d:v=>`Every round, apply <b>${v} Bleed</b>. Each <b>Bleed</b> deals <b>2 damage</b> per round.`},
+ {id:'rum',n:'Rum Flask',v:{u:.01,r:.015,l:.025},d:v=>`Heal <b>${pct(v)} max HP</b> every round. Caps at ${pct(RUM_CAP)}.`},
+ {id:'tough',n:'Tough as Nails',v:{c:20,u:30,r:45,l:70},d:v=>`<b>+${v} max HP</b> and heal <b>${v} HP</b>.`},
+ {id:'plate',n:'Iron Breastplate',v:{c:1,u:2,r:3,l:5},d:v=>`<b>+${v} Armor</b>. Blocks ${v} damage per enemy hit.`},
+ {id:'eye',n:'Keen Eye',v:{c:.05,u:.08,r:.12,l:.18},d:v=>`<b>+${pct(v)} Crit</b> chance. <b>Crits</b> deal double damage.`},
+ {id:'flint',n:'Twin Flintlocks',v:{r:.6,l:1,m:1.6},d:v=>`Every 3rd round, <b>Twin Flintlocks</b> deal <b>${pct(v)} of your Attack</b>.`},
+ {id:'plunder',n:'Plunderers',v:{c:.15,u:.25,r:.4},d:v=>`<b>+${pct(v)} gold</b> from every source.`},
+ {id:'exec',n:'Execute',v:{r:.12,l:.2,m:.3},d:v=>`<b>${pct(v)} chance</b> each round to <b>Execute</b> a non-boss enemy below 35% HP for <b>+60% gold</b>.`},
+ {id:'sea',n:'Sea Legs',v:{c:.25,u:.4,r:.6},d:v=>`<b>Storms</b> deal <b>${pct(v)} less damage</b>. Caps at 90%.`},
+ {id:'last',n:'Last Stand',max:1,v:{m:.3},d:v=>`Once per fight, survive a killing blow at <b>${pct(v)} max HP</b>.`}];
 let META={d:0,hp:0,atk:0,purse:0};
 try{const old=JSON.parse(localStorage.getItem('pdl-meta-v1')||'{}');
  if('hull'in old){old.hp=(old.hp||0)+old.hull;delete old.hull}
@@ -369,7 +369,7 @@ function gainXP(v,next){G.xp+=v;lvlCheck(next)}
 function lvlCheck(next){
  if(G.xp<xpNext()){hud();return next()}
  G.xp-=xpNext();G.lvl++;const before=G.hp;G.hp=Math.min(G.maxHp,G.hp+Math.round(G.maxHp*.3));const healed=G.hp-before;hud();
- pickSkill('Level up!',`You heal <b>${healed} HP</b> (30% of max HP). Choose 1 upgrade:`,()=>lvlCheck(next));
+ pickSkill('Level up!',`You heal <b>${healed} HP</b>. Choose 1 upgrade:`,()=>lvlCheck(next));
 }
 function tierWeights(){
  const w={};for(const[t]of TIERS)w[t]=Math.max(RARITY.min[t],RARITY.base[t]+RARITY.perLevel[t]*(G.lvl-1)+RARITY.perPort[t]*G.ports);
@@ -508,10 +508,10 @@ function shop(done){
  G.ports++;
  const n=k=>G.buys[k]||0, f=F(), visit={}; // visit: items already bought at this stop, one of each per port visit
  const items=[
-  {k:'rep',t:'Ship surgeon',s:()=>`Heal <b>${Math.min(G.maxHp-G.hp,Math.round(G.maxHp*.35))} HP</b> (35% of max HP).`,c:()=>Math.round((22+n('rep')*8)*f),fn:()=>{G.hp=Math.min(G.maxHp,G.hp+Math.round(G.maxHp*.35))}},
-  {k:'mhp',t:'Hearty rations',s:()=>'<b>+15 max HP</b> and heal 15 HP for this run.',c:()=>Math.round((30+n('mhp')*15)*f),fn:()=>{G.maxHp+=15;G.hp+=15}},
-  {k:'can',t:'Whetstone and steel',s:()=>'<b>+3 Attack</b> for this run.',c:()=>Math.round((35+n('can')*18)*f),fn:()=>{G.atk+=3}},
-  {k:'arm',t:'Leather jerkin',s:()=>'<b>+1 Armor</b> for this run.',c:()=>Math.round((30+n('arm')*18)*f),fn:()=>{G.armor+=1}},
+  {k:'rep',t:'Ship surgeon',s:()=>`Heal <b>${Math.min(G.maxHp-G.hp,Math.round(G.maxHp*.35))} HP</b>.`,c:()=>Math.round((22+n('rep')*8)*f),fn:()=>{G.hp=Math.min(G.maxHp,G.hp+Math.round(G.maxHp*.35))}},
+  {k:'mhp',t:'Hearty rations',s:()=>'<b>+15 max HP</b> and heal <b>15 HP</b>.',c:()=>Math.round((30+n('mhp')*15)*f),fn:()=>{G.maxHp+=15;G.hp+=15}},
+  {k:'can',t:'Whetstone and steel',s:()=>'<b>+3 Attack</b>.',c:()=>Math.round((35+n('can')*18)*f),fn:()=>{G.atk+=3}},
+  {k:'arm',t:'Leather jerkin',s:()=>'<b>+1 Armor</b>.',c:()=>Math.round((30+n('arm')*18)*f),fn:()=>{G.armor+=1}},
   {k:'off',t:'Hire a fencing master',s:()=>'Choose <b>1 of 3 upgrades</b>.',c:()=>Math.round((55+n('off')*25)*f),fn:null}];
  const render=()=>modal(`<h2>Port</h2><p class="big">${G.gold} gold</p><p style="text-align:center">HP ${G.hp} / ${G.maxHp}</p><p class="rule">One of each per visit. Prices rise each time you buy.</p>`,
   items.map(it=>({label:opt(it.t,it.s(),visit[it.k]?'Bought':it.c()+' gold'),cls:visit[it.k]?'opt bought':'opt',off:visit[it.k]||G.gold<it.c()||(it.k=='rep'&&G.hp>=G.maxHp),fn:()=>{G.gold-=it.c();G.buys[it.k]=n(it.k)+1;visit[it.k]=1;hud();if(it.fn){it.fn();hud();render()}else pickSkill('Fencing master','Choose 1 upgrade:',render)}})).concat([{label:'Weigh anchor',cls:'go',fn:()=>{hud();done()}}]));
@@ -535,13 +535,13 @@ function mystery(done){
     [opt('Search the wreck',`<b>60%</b>: find <b>${gold(40*f)} gold</b>. <b>40%</b>: a hidden reef deals <b>${Math.round(12*f)} damage</b>.`),()=>{if(Math.random()<.6){const g=addGold(40*f);log(`Gold in the hold! +${g} gold.`)}else{const d=Math.round(12*f);G.hp-=d;pop(tok,'-'+d,'#ff8a73');log(`You slip on the reef and lose ${d} HP.`)}}],
     [opt('Sail on','Nothing happens.'),()=>log('You leave the wreck to the gulls.')]]],
   ()=>['Message in a bottle','A treasure map, if you take the long way round.',[
-    [opt('Follow the map','Choose <b>1 of 3 upgrades</b>. The Admiral arrives <b>2 rolls sooner</b> (never below 1 roll left).'),null,'map'],
+    [opt('Follow the map','Choose <b>1 of 3 upgrades</b>. The Admiral arrives <b>2 rolls sooner</b>.'),null,'map'],
     [opt('Toss it back','Nothing happens.'),()=>log('Back into the sea it goes.')]]],
   ()=>['A cursed idol','Jade eyes, warm to the touch. Your crew mutters.',[
-    [opt('Take it','<b>+6 Attack</b> and <b>-20 max HP</b> (max HP never drops below 30).'),()=>{G.atk+=6;G.maxHp=Math.max(30,G.maxHp-20);G.hp=Math.min(G.hp,G.maxHp);log('The idol hums. Your blade feels hungry.')}],
+    [opt('Take it','<b>+6 Attack</b> and <b>-20 max HP</b>.'),()=>{G.atk+=6;G.maxHp=Math.max(30,G.maxHp-20);G.hp=Math.min(G.hp,G.maxHp);log('The idol hums. Your blade feels hungry.')}],
     [opt('Leave it','Nothing happens.'),()=>log('You row away quickly.')]]],
   ()=>['Smugglers’ cove','Fine steel, no questions asked.',[
-    [opt('Buy a blade','<b>+4 Attack</b> for this run.',Math.round(30*f)+' gold'),()=>{const c=Math.round(30*f);G.gold-=c;G.atk+=4;log('A keen new edge. +4 Attack.')},null,G.gold<Math.round(30*f)],
+    [opt('Buy a blade','<b>+4 Attack</b>.',Math.round(30*f)+' gold'),()=>{const c=Math.round(30*f);G.gold-=c;G.atk+=4;log('A keen new edge. +4 Attack.')},null,G.gold<Math.round(30*f)],
     [opt('Decline','Keep your gold.'),()=>log('You slip past the cove.')]]],
   ()=>['Marooned sailor','A ragged sailor waves from a sandbar.',[
     [opt('Take him aboard',`<b>+15 max HP</b>, heal <b>15 HP</b>, and gain <b>${Math.round(10*f)} XP</b>.`),null,'sail'],
