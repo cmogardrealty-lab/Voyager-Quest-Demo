@@ -20,7 +20,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;line-height:1.05}
 .wrap{max-width:480px;margin:0 auto;padding:12px 12px 28px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}
- .fig.hw svg,.fig.hr svg{animation:fl .3s!important}.fig.hr svg{animation-name:flr!important}.ski.on{animation:glow .5s!important}.fx>span{animation:fxfade .9s forwards!important}}
+ .fig.hw svg,.fig.hr svg{animation:fl .3s!important}.fig.hr svg{animation-name:flr!important}.ski.on{animation:glow .5s!important}.fx>span{animation:fxfade 1s forwards!important}}
 </style>
 </head>
 <body>
@@ -195,9 +195,9 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 @keyframes fl{35%{filter:brightness(2.6) drop-shadow(0 0 8px #fff)}}
 @keyframes flr{35%{filter:brightness(1.3) sepia(1) saturate(7) hue-rotate(-35deg) drop-shadow(0 0 10px #ff2a2a)}}
 .fx{position:absolute;left:0;right:0;top:0;aspect-ratio:4/5;max-width:120px;margin:0 auto;pointer-events:none;z-index:4}
-.fx>span{position:absolute;left:50%;top:2%;font-weight:900;font-size:clamp(14px,4.6vw,19px);white-space:nowrap;text-shadow:0 2px 0 #000,0 0 5px #000;animation:fxup .9s ease-out forwards}
+.fx>span{position:absolute;left:50%;top:2%;font-weight:900;font-size:clamp(14px,4.6vw,19px);white-space:nowrap;text-shadow:0 2px 0 #000,0 0 5px #000;animation:fxup 1s ease-out forwards}
 .fx>span.big{font-size:clamp(17px,5.6vw,24px)}
-@keyframes fxup{0%{transform:translate(-50%,6px) scale(.6);opacity:0}15%{transform:translate(-50%,0) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-30px) scale(1);opacity:0}}
+@keyframes fxup{0%{transform:translate(-50%,6px) scale(.6);opacity:0}15%{transform:translate(-50%,0) scale(1.1);opacity:1}75%{opacity:1}100%{transform:translate(-50%,-10px) scale(1);opacity:0}}
 @keyframes fxfade{0%,70%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,0);opacity:0}}
 .skr{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;margin-top:5px;min-height:24px}
 .ski{width:24px;height:24px;border-radius:6px;background:#00000070;border:1px solid #ffffff22;display:grid;place-items:center;opacity:.55}
@@ -428,8 +428,12 @@ function fight(kind,done){
  const q=s=>o.querySelector(s), md=q('.md'), P=q('#ps'), N=q('#es');
  const upd=()=>{q('#pb').style.width=Math.max(0,G.hp)/G.maxHp*100+'%';q('#pt').textContent=Math.max(0,G.hp)+' / '+G.maxHp;q('#eb').style.width=Math.max(0,E.hp)/E.max*100+'%';q('#et').textContent=Math.max(0,Math.round(E.hp))+' / '+E.max};
  const re=(el,c)=>{el.classList.remove(c);void el.offsetWidth;el.classList.add(c)};
- const fx=(side,text,col,big)=>{const sp=document.createElement('span');sp.textContent=text;sp.style.color=col;if(big)sp.className='big';
-  const n=side.querySelector('.fx').childElementCount;sp.style.top=(2+(n%3)*13)+'%';side.querySelector('.fx').appendChild(sp);setTimeout(()=>sp.remove(),900)};
+ /* floating labels: each one takes the first free row above that fighter, so labels shown together never overlap */
+ const LANES=4, LIFE=1000;
+ const fx=(side,text,col,big)=>{const box=side.querySelector('.fx'),now=performance.now();box.lanes=box.lanes||Array(LANES).fill(0);
+  let lane=box.lanes.findIndex(t=>t<=now);if(lane<0)lane=box.lanes.indexOf(Math.min(...box.lanes));box.lanes[lane]=now+LIFE;
+  const sp=document.createElement('span');sp.textContent=text;sp.style.color=col;if(big)sp.className='big';sp.style.top=(lane*24-6)+'px';
+  box.appendChild(sp);setTimeout(()=>sp.remove(),LIFE)};
  const fig=side=>side.querySelector('.fig');
  const lunge=side=>{if(RM())return;const g=fig(side);g.classList.remove('lunge','recoil');void g.offsetWidth;g.classList.add('lunge')};
  const hit=(side,red)=>{const g=fig(side);g.classList.remove('hw','hr','recoil','lunge');void g.offsetWidth;g.classList.add(red?'hr':'hw');if(!RM())g.classList.add('recoil')};
@@ -442,25 +446,25 @@ function fight(kind,done){
   if(!win){G.hp=Math.min(G.hp,0);return done()}
   if(kind=='boss'){G.cleared=true;G.gold+=gold(E.g);return done()}
   const g=addGold(E.g*(exec?1.6:1));log(`${exec?'Executed':'Defeated'}: ${E.n}. +${g} gold.`);gainXP(E.xp,done)},700)};
- /* one round at 1x is about 760 ms: Captain strikes at 0, procs follow, enemy strikes at 380 */
+ /* one round at 1x is about 1100 ms: Captain strikes at 0, each proc gets its own 220 ms beat, enemy strikes at 560, Rum heals 240 ms later */
  const roundFx=async()=>{round++;q('#bl').textContent='Round '+round;
-  lunge(P);await wait(100);
+  lunge(P);await wait(120);
   let d=G.atk*(1+sk('cutlass'))*rnd(.85,1.15),cr=Math.random()<G.crit;if(cr)d*=2;d=Math.max(1,Math.round(d-E.ar));E.hp-=d;upd();
   hit(N,cr||d>=E.max*.2);fx(N,(cr?'CRIT -':'-')+d,cr?'#f5c84a':'#fff',cr);if(sk('cutlass'))light('cutlass');
   if(cr){light('eye');shake();await stop(100)}
-  if(sk('flint')&&round%3==0){await wait(130);const d2=Math.round(G.atk*sk('flint'));E.hp-=d2;upd();hit(N,false);fx(N,'PISTOLS -'+d2,'#ffd27a');light('flint')}
-  if(sk('bleed')){await wait(110);bleed+=sk('bleed');const bd=bleed*2;E.hp-=bd;upd();fx(N,'BLEED -'+bd,'#ff6b6b');light('bleed')}
+  if(sk('flint')&&round%3==0){await wait(220);const d2=Math.round(G.atk*sk('flint'));E.hp-=d2;upd();hit(N,false);fx(N,'PISTOLS -'+d2,'#ffd27a');light('flint')}
+  if(sk('bleed')){await wait(220);bleed+=sk('bleed');const bd=bleed*2;E.hp-=bd;upd();fx(N,'BLEED -'+bd,'#ff6b6b');light('bleed')}
   if(sk('exec')&&E.hp>0&&E.hp<E.max*.35&&kind!='boss'&&Math.random()<sk('exec')){light('exec');hit(N,true);fx(N,'EXECUTE','#ff4a3a',true);shake();q('#bl').textContent='Execute! One clean stroke ends it.';E.hp=0;upd();return finish(true,true)}
   if(E.hp<=0){q('#bl').textContent=E.n+' falls!';return finish(true)}
-  await wait(380-100-(sk('flint')&&round%3==0?130:0)-(sk('bleed')?110:0));
-  lunge(N);await wait(100);
+  await wait(Math.max(200,560-120-(sk('flint')&&round%3==0?220:0)-(sk('bleed')?220:0)));
+  lunge(N);await wait(120);
   const ed=Math.max(1,Math.round(E.atk*(1-Math.min(.6,sk('parry')))*rnd(.85,1.15)-G.armor));G.hp-=ed;upd();
   const heavy=ed>=G.maxHp*.12;hit(P,heavy);fx(P,'-'+ed,'#ff8a73',heavy);if(heavy)shake();light('parry');light('plate');
   if(G.hp<=0&&sk('last')&&!stood){stood=true;G.hp=Math.max(1,Math.round(G.maxHp*sk('last')));upd();light('last');fx(P,'LAST STAND','#ff4a3a',true);shake();q('#bl').textContent='Last Stand! The Captain refuses to fall.'}
   if(G.hp<=0){q('#bl').textContent='Your Captain falls!';return finish(false)}
-  if(sk('rum')){await wait(120);const h=Math.min(G.maxHp-G.hp,Math.round(G.maxHp*sk('rum')));if(h>0){G.hp+=h;upd();fx(P,'RUM +'+h,'#7fe0b0');light('rum')}}
+  if(sk('rum')){await wait(240);const h=Math.min(G.maxHp-G.hp,Math.round(G.maxHp*sk('rum')));if(h>0){G.hp+=h;upd();fx(P,'RUM +'+h,'#7fe0b0');light('rum')}}
   if(round>=60){q('#bl').textContent='Both fighters stagger apart.';endd=true;return setTimeout(()=>{o.remove();hud();done()},700)}
-  await wait(sk('rum')?160:280);
+  await wait(sk('rum')?200:420);
   roundFx()};
  setTimeout(roundFx,600/SPEED);
 }
