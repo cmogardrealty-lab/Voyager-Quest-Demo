@@ -215,6 +215,21 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .blog{text-align:center;font-weight:700;min-height:1.5em;margin-top:10px}
 .pdie{font-size:44px;font-weight:900;text-align:center;font-family:"Pirata One",serif;color:#6e1d1d}
 .big{font-size:22px;font-weight:900;text-align:center}
+.md.endlog{--fr:#9b2c2c;border:4px double var(--fr);outline:2px solid var(--brass);outline-offset:-10px;padding-top:0;background:radial-gradient(120% 90% at 50% 30%,#ece2cc 50%,#cdb995 100%)}
+.md.endlog.won{--fr:var(--brass)}
+.ribbon{margin:0 -18px 6px;padding:6px 0 5px;text-align:center;background:linear-gradient(#7a2121,#5e1818);color:#f3ead8;font-family:"Pirata One",serif;font-size:20px;letter-spacing:2px;border-bottom:2px solid var(--brass);text-shadow:0 2px 0 #0007}
+.won .ribbon{background:linear-gradient(#a6822e,#7a5f1e)}
+.crest{display:block;width:54px;height:54px;margin:8px auto 0;fill:none;stroke:var(--fr);stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
+.endlog h2{font-size:42px;border:0;margin-bottom:2px}
+.verdict{text-align:center;font-style:italic;color:#3a3127;margin:0 0 10px}
+.ledger{list-style:none;margin:0 0 10px;padding:8px 10px;border-top:1.5px solid #2a211866;border-bottom:1.5px solid #2a211866}
+.ledger li{display:flex;align-items:baseline;gap:6px;padding:2px 0}
+.ledger i{flex:1;border-bottom:2px dotted #2a211855;transform:translateY(-4px)}
+.ledger b{font-variant-numeric:tabular-nums}
+.ledger.sum{border:2px solid var(--fr);border-radius:4px;background:#2a21180d}
+.ledger.sum li:last-child{border-top:1.5px solid #2a211866;margin-top:4px;padding-top:6px;font-size:19px}
+.ledger.sum li:last-child b{color:#6e1d1d}
+.won .ledger.sum li:last-child b{color:#7a5a12}
 </style>
 <div id="ovs"></div>
 
@@ -328,10 +343,10 @@ const opt=(t,s,r)=>`<b>${r?`<span class="r">${r}</span>`:''}${t}</b>${s?`<small>
 /* run flow */
 function newRun(){
  const mh=120+META.hp*15;
- G={hp:mh,maxHp:mh,atk:12+META.atk*2,armor:2,crit:.05,gold:META.purse*20,xp:0,lvl:1,pos:0,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{},cleared:false};
+ G={hp:mh,maxHp:mh,atk:12+META.atk*2,armor:2,crit:.05,gold:META.purse*20,xp:0,lvl:1,pos:0,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{},cleared:false,kills:0,loot:0};
  hud();place();log('Roll the dice to set sail.');busy=false;$('#roll').disabled=false;
 }
-function addGold(v){v=gold(v);G.gold+=v;pop(tok,'+'+v+' gold','#e0bb5c');return v}
+function addGold(v){v=gold(v);G.gold+=v;G.loot+=v;pop(tok,'+'+v+' gold','#e0bb5c');return v}
 function gainXP(v,next){G.xp+=v;lvlCheck(next)}
 function lvlCheck(next){
  if(G.xp<xpNext()){hud();return next()}
@@ -444,7 +459,8 @@ function fight(kind,done){
  upd();
  const finish=(win,exec)=>{endd=true;setTimeout(()=>{o.remove();hud();
   if(!win){G.hp=Math.min(G.hp,0);return done()}
-  if(kind=='boss'){G.cleared=true;G.gold+=gold(E.g);return done()}
+  G.kills++;
+  if(kind=='boss'){G.cleared=true;const g=gold(E.g);G.gold+=g;G.loot+=g;return done()}
   const g=addGold(E.g*(exec?1.6:1));log(`${exec?'Executed':'Defeated'}: ${E.n}. +${g} gold.`);gainXP(E.xp,done)},700)};
  /* one round at 1x is about 1100 ms: Captain strikes at 0, each proc gets its own 220 ms beat, enemy strikes at 560, Rum heals 240 ms later */
  const roundFx=async()=>{round++;q('#bl').textContent='Round '+round;
@@ -522,9 +538,17 @@ function mystery(done){
 /* run end and meta */
 function over(win){
  busy=true;$('#roll').disabled=true;
- const earned=Math.round(G.gold/5)+(win?60:G.used);
+ const banked=Math.round(G.gold/5), bonus=win?60:G.used, earned=banked+bonus;
  META.d+=earned;save();
- modal(`<h2>${win?'Admiral defeated!':'Lost at sea'}</h2><p style="text-align:center">${win?'The Navy will remember your colors.':'Your Captain falls after '+G.used+' rolls.'}</p><p class="big">+${earned} doubloons</p>`,[{label:"Open the captain's chest",cls:'go',fn:chest}]);
+ const ups=Object.values(G.picks).reduce((a,b)=>a+b,0);
+ const row=(k,v)=>`<li><span>${k}</span><i></i><b>${v}</b></li>`;
+ modal(`<div class="ribbon">Captain's Log</div>
+  <svg class="crest" aria-hidden="true"><use href="#${win?'i-rival':'i-cove'}"/></svg>
+  <h2>${win?'Admiral defeated!':'Lost at sea'}</h2>
+  <p class="verdict">${win?"The Admiral's colors hit the deck. Every port on the chart will know your name.":`Your Captain went down fighting on roll ${G.used}. The crew will drink to your name tonight.`}</p>
+  <ul class="ledger">${row('Rolls sailed',G.used+' of 30')}${row('Rank reached','Level '+G.lvl)}${row('Foes defeated',G.kills)}${row('Gold plundered',G.loot)}${row('Upgrades drafted',ups)}</ul>
+  <ul class="ledger sum">${row('Gold in the hold, '+G.gold+' / 5',banked)}${row(win?'Victory bounty':'Rolls survived',bonus)}${row('Doubloons earned','+'+earned)}</ul>`,
+  [{label:"Open the Captain's chest",cls:'go',fn:()=>chest(earned)}],o=>o.querySelector('.md').classList.add('endlog',win?'won':'lost'));
 }
 function chest(){
  const ups=[['hp','Seasoned hide','<b>+15 starting HP</b>'],['atk','Damascus steel','<b>+2 starting Attack</b>'],['purse','Hidden purse','<b>+20 starting gold</b>']];
