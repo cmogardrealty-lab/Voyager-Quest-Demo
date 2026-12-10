@@ -111,6 +111,12 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(7,minmax(0,1fr));gap:4px;width:100%;height:100%}
 .t{--c:#94a3b8;border-radius:5px;display:grid;place-items:center;position:relative;background:linear-gradient(#1e293b,#111a2b);border:1.5px solid color-mix(in srgb,var(--c) 70%,#0000);box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--c) 45%,#0000),0 2px 3px #0009}
 .t svg{width:60%;height:60%;fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:square;stroke-linejoin:miter;filter:drop-shadow(0 1px 1px #000)}
+.t{cursor:pointer}
+.t:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.tip{position:absolute;z-index:6;left:0;top:0;width:min(78%,300px);background:var(--card);color:var(--cardink);border:2px solid var(--line);border-left:5px solid var(--c,#64748b);border-radius:5px;padding:7px 10px;font-size:13px;line-height:1.35;box-shadow:0 6px 16px #000c;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .15s}
+.tip.on{visibility:visible;opacity:1}
+.t.sel{outline:2px solid #f3ead8;outline-offset:1px;z-index:2}
+.tip>b:first-child{display:block;font-family:"Pirata One",serif;font-weight:400;font-size:19px;line-height:1.1;filter:brightness(.55) saturate(1.4)}
 .t.hit{animation:hit .4s}
 @keyframes hit{50%{transform:scale(1.12)}}
 .mid{grid-area:2/2/7/7;border-radius:6px;border:1px solid #64748b40;background:linear-gradient(#94a3b80f 1px,transparent 1px) 0 0/20% 20%,linear-gradient(90deg,#94a3b80f 1px,transparent 1px) 0 0/20% 20%,radial-gradient(circle at 50% 42%,#1e293b,#0f172a 75%);box-shadow:inset 0 0 30px #000a;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:8px;text-align:center}
@@ -218,6 +224,18 @@ const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.random()*(b-a), d6=()=>1+Math.floor(Math.random()*6);
 const TY={port:['Port','#7fb08f'],merchant:['Merchant ship','#c9a24a'],rival:['Rival pirate','#d0564f'],storm:['Storm','#9aa6b6'],myst:['Mystery','#a993cf'],tavern:['Tavern','#d08a4a'],navy:['Navy patrol','#6f95d1'],cove:['Cursed cove','#a8bb93'],calm:['Calm seas','#6aa3bf'],wind:['Trade wind','#79bfa4']};
 const BOARD=['port','merchant','calm','myst','rival','storm','wind','cove','tavern','myst','navy','merchant','port','calm','rival','myst','storm','cove','wind','tavern','navy','myst','rival','merchant'];
+/* tile info: name and what it does, with the exact numbers for the current roll */
+function tileInfo(t){
+ const f=F(), foe=k=>{const e=foeStats(k);return `Duel a <b>${e.n}</b>: ${e.max} HP, ${e.atk} Attack, ${e.ar} Armor. Win <b>${gold(e.g)} gold</b> and <b>${e.xp} XP</b>. Enemies grow 4% stronger every roll.`};
+ return {port:'Shop: heal, <b>+3 Attack</b>, <b>+1 Armor</b>, or hire a fencing master for <b>1 of 3 upgrades</b>. Each port visit raises the odds of rarer upgrades.',
+  merchant:foe('merchant'),rival:foe('rival'),cove:foe('cove'),navy:foe('navy'),
+  storm:`Lose <b>${stormDmg()} HP</b> (10% of max HP, less with <b>Sea Legs</b>).`,
+  myst:'One of 5 random events. Each one lets you take a risk or walk away.',
+  tavern:'Push-your-luck dice. Each roll adds <b>3 gold x the roll</b> to the pot. A <b>1</b> loses the pot.',
+  calm:`Gain <b>${gold(8*f)} gold</b>.`,
+  wind:'Sail <b>3 more tiles</b> at once. Does not chain into another Trade wind.'}[t];
+}
+const stormDmg=()=>Math.round(G.maxHp*.1*(1-Math.min(.9,sk('sea'))));
 const CELLS=[];for(let c=0;c<7;c++)CELLS.push([0,c]);for(let r=1;r<7;r++)CELLS.push([r,6]);for(let c=5;c>=0;c--)CELLS.push([6,c]);for(let r=5;r>0;r--)CELLS.push([r,0]);
 /* RARITY: draft odds for every 1-of-3 pick (level-up, fencing master, treasure map).
    Each card rolls its tier from these weights, then a random upgrade offered at that tier.
@@ -236,18 +254,18 @@ const MAXPICK=3; // each upgrade can be drafted up to 3 times; values add up
 const pct=v=>Math.round(v*100)+'%';
 /* v: the value each tier grants (only listed tiers can be offered). d(v): the card text for that value. */
 const SK=[
- {id:'cutlass',n:'Heavy Cutlass',v:{c:.15,u:.2,r:.3,l:.45,m:.6},d:v=>`Your strikes deal <b>+${pct(v)} damage</b>.`},
- {id:'parry',n:'Parry',v:{c:.08,u:.12,r:.16,l:.22},d:v=>`Enemies deal <b>${pct(v)} less damage</b> to you. Total caps at 60%.`},
- {id:'bleed',n:'Serrated Blade',v:{u:1,r:2,l:3},d:v=>`Each round, apply <b>${v} Bleed</b>. Each <b>Bleed</b> stack deals 2 damage every round until the fight ends.`},
- {id:'rum',n:'Rum Flask',v:{u:.02,r:.03,l:.05},d:v=>`Heal <b>${pct(v)} max HP</b> at the end of each round.`},
- {id:'tough',n:'Tough as Nails',v:{c:20,u:30,r:45,l:70},d:v=>`<b>+${v} max HP</b>, and heal ${v} now.`},
- {id:'plate',n:'Iron Breastplate',v:{c:1,u:2,r:3,l:5},d:v=>`<b>+${v} Armor</b>. Each point of Armor blocks 1 damage from every enemy hit.`},
- {id:'eye',n:'Keen Eye',v:{c:.05,u:.08,r:.12,l:.18},d:v=>`<b>+${pct(v)} Crit</b> chance. A crit deals double damage.`},
- {id:'flint',n:'Twin Flintlocks',v:{r:.6,l:1,m:1.6},d:v=>`Every 3rd round, fire <b>Twin Flintlocks</b> for ${pct(v)} of your Attack.`},
- {id:'plunder',n:'Plunderers',v:{c:.15,u:.25,r:.4},d:v=>`<b>+${pct(v)} gold</b> from every source.`},
- {id:'exec',n:'Execute',v:{r:.12,l:.2,m:.3},d:v=>`Each round a non-boss enemy is below 35% HP, <b>${pct(v)} chance</b> to <b>Execute</b> it for 60% bonus gold.`},
- {id:'sea',n:'Sea Legs',v:{c:.25,u:.4,r:.6},d:v=>`<b>Storms</b> deal ${pct(v)} less damage. Total caps at 90%.`},
- {id:'last',n:'Last Stand',max:1,v:{m:.3},d:v=>`Once per fight, when a hit would drop you to 0 HP, <b>Last Stand</b>: survive at ${pct(v)} max HP.`}];
+ {id:'cutlass',n:'Heavy Cutlass',v:{c:.15,u:.2,r:.3,l:.45,m:.6},d:v=>`Your cutlass strikes deal <b>+${pct(v)} damage</b>.`},
+ {id:'parry',n:'Parry',v:{c:.08,u:.12,r:.16,l:.22},d:v=>`Enemy hits deal <b>${pct(v)} less damage</b>, before Armor. Total <b>Parry</b> caps at 60%.`},
+ {id:'bleed',n:'Serrated Blade',v:{u:1,r:2,l:3},d:v=>`Every round, apply <b>${v} Bleed</b> to the enemy. Each <b>Bleed</b> stack deals <b>2 damage</b> every round until the fight ends.`},
+ {id:'rum',n:'Rum Flask',v:{u:.02,r:.03,l:.05},d:v=>`At the end of every round, heal <b>${pct(v)} of max HP</b>.`},
+ {id:'tough',n:'Tough as Nails',v:{c:20,u:30,r:45,l:70},d:v=>`<b>+${v} max HP</b>, and heal <b>${v} HP</b> now.`},
+ {id:'plate',n:'Iron Breastplate',v:{c:1,u:2,r:3,l:5},d:v=>`<b>+${v} Armor</b>. Each point of <b>Armor</b> blocks 1 damage from every enemy hit (a hit always deals at least 1).`},
+ {id:'eye',n:'Keen Eye',v:{c:.05,u:.08,r:.12,l:.18},d:v=>`<b>+${pct(v)} Crit</b> chance. A <b>Crit</b> makes a cutlass strike deal double damage.`},
+ {id:'flint',n:'Twin Flintlocks',v:{r:.6,l:1,m:1.6},d:v=>`Every 3rd round, fire <b>Twin Flintlocks</b> for <b>${pct(v)} of your Attack</b> as extra damage. Ignores Armor.`},
+ {id:'plunder',n:'Plunderers',v:{c:.15,u:.25,r:.4},d:v=>`<b>+${pct(v)} gold</b> from every source: duels, events, calm seas and the tavern.`},
+ {id:'exec',n:'Execute',v:{r:.12,l:.2,m:.3},d:v=>`Each round a non-boss enemy is below <b>35% HP</b>, <b>${pct(v)} chance</b> to <b>Execute</b> it at once for <b>+60% gold</b>.`},
+ {id:'sea',n:'Sea Legs',v:{c:.25,u:.4,r:.6},d:v=>`<b>Storms</b> deal <b>${pct(v)} less damage</b>. Total <b>Sea Legs</b> caps at 90%.`},
+ {id:'last',n:'Last Stand',max:1,v:{m:.3},d:v=>`Once per fight, when a hit would drop you to 0 HP, <b>Last Stand</b>: survive at <b>${pct(v)} of max HP</b>.`}];
 let META={d:0,hp:0,atk:0,purse:0};
 try{const old=JSON.parse(localStorage.getItem('pdl-meta-v1')||'{}');
  if('hull'in old){old.hp=(old.hp||0)+old.hull;delete old.hull}
@@ -260,12 +278,27 @@ const sk=id=>G.skills[id]||0, picks=id=>G.picks[id]||0, F=()=>1+G.used*0.04, gol
 
 /* board */
 const board=$('#board');
-board.innerHTML=BOARD.map((t,i)=>{const[r,c]=CELLS[i];return `<div class="t" id="t${i}" style="grid-area:${r+1}/${c+1};--c:${TY[t][1]}" title="${TY[t][0]}"><svg><use href="#i-${t}"/></svg></div>`}).join('')+
+board.innerHTML=BOARD.map((t,i)=>{const[r,c]=CELLS[i];return `<div class="t" id="t${i}" data-i="${i}" role="button" tabindex="0" aria-label="${TY[t][0]}" style="grid-area:${r+1}/${c+1};--c:${TY[t][1]}"><svg><use href="#i-${t}"/></svg></div>`}).join('')+
  `<div class="mid"><svg class="cmp" aria-hidden="true"><use href="#compass"/></svg><div class="boss" id="boss"></div><div class="log" id="log">Roll the dice to set sail.</div></div>`;
 const tok=$('#tok'), bw=$('#bw');
 function place(){const el=$('#t'+G.pos);tok.style.left=(el.offsetLeft+el.offsetWidth/2-tok.offsetWidth/2)+'px';tok.style.top=(el.offsetTop+el.offsetHeight/2-tok.offsetHeight*.62)+'px'}
 const ro=new ResizeObserver(()=>G&&place());ro.observe(bw);
 const log=t=>{$('#log').textContent=t};
+/* tile label: tap or focus a tile, or land on one, to see its name and effect */
+const tip=document.createElement('div');tip.className='tip';tip.setAttribute('role','status');bw.appendChild(tip);
+let tipT=0,tipAt=-1;
+function showTip(i,ms){
+ const t=BOARD[i],el=$('#t'+i);hideTip();tipAt=i;el.classList.add('sel');
+ tip.innerHTML=`<b style="color:${TY[t][1]}">${TY[t][0]}</b>${tileInfo(t)}`;tip.style.setProperty('--c',TY[t][1]);tip.classList.add('on');
+ const W=bw.clientWidth,w=tip.offsetWidth,h=tip.offsetHeight,cx=el.offsetLeft+el.offsetWidth/2;
+ tip.style.left=Math.max(4,Math.min(W-w-4,cx-w/2))+'px';
+ tip.style.top=(CELLS[i][0]<3?el.offsetTop+el.offsetHeight+4:el.offsetTop-h-4)+'px';
+ clearTimeout(tipT);tipT=setTimeout(hideTip,ms||3500);
+}
+function hideTip(){tip.classList.remove('on');if(tipAt>=0)$('#t'+tipAt).classList.remove('sel');tipAt=-1}
+board.addEventListener('click',e=>{const el=e.target.closest('.t');if(!el)return;const i=+el.dataset.i;if(tipAt==i)hideTip();else showTip(i)});
+board.addEventListener('keydown',e=>{const el=e.target.closest('.t');if(el&&(e.key=='Enter'||e.key==' ')){e.preventDefault();showTip(+el.dataset.i)}});
+document.addEventListener('click',e=>{if(!e.target.closest('.t'))hideTip()});
 function pop(host,text,col){const p=document.createElement('div');p.className='pop';p.textContent=text;p.style.color=col||'#fff';
  const hb=host.getBoundingClientRect(),pb=(host.closest('.md')||bw).getBoundingClientRect();
  p.style.left=(hb.left-pb.left+hb.width/2)+'px';p.style.top=(hb.top-pb.top+hb.height*.3)+'px';(host.closest('.md')||bw).appendChild(p);setTimeout(()=>p.remove(),1000)}
@@ -302,8 +335,8 @@ function addGold(v){v=gold(v);G.gold+=v;pop(tok,'+'+v+' gold','#e0bb5c');return 
 function gainXP(v,next){G.xp+=v;lvlCheck(next)}
 function lvlCheck(next){
  if(G.xp<xpNext()){hud();return next()}
- G.xp-=xpNext();G.lvl++;G.hp=Math.min(G.maxHp,G.hp+Math.round(G.maxHp*.3));hud();
- pickSkill('Level up!','Your blade arm grows surer. Choose one:',()=>lvlCheck(next));
+ G.xp-=xpNext();G.lvl++;const before=G.hp;G.hp=Math.min(G.maxHp,G.hp+Math.round(G.maxHp*.3));const healed=G.hp-before;hud();
+ pickSkill('Level up!',`You heal <b>${healed} HP</b> (30% of max HP). Choose 1 upgrade:`,()=>lvlCheck(next));
 }
 function tierWeights(){
  const w={};for(const[t]of TIERS)w[t]=Math.max(RARITY.min[t],RARITY.base[t]+RARITY.perLevel[t]*(G.lvl-1)+RARITY.perPort[t]*G.ports);
@@ -357,11 +390,11 @@ function endTurn(){
  busy=false;$('#roll').disabled=false;
 }
 function land(done,noWind){
- const t=BOARD[G.pos],el=$('#t'+G.pos);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');
+ const t=BOARD[G.pos],el=$('#t'+G.pos);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');showTip(G.pos,2200);
  const f=F();
- if(t=='calm'){log('Calm seas. Your crew fishes up some coin.');addGold(8*f);return done()}
- if(t=='storm'){const dmg=Math.round(G.maxHp*.1*(1-Math.min(.9,sk('sea'))));G.hp-=dmg;bw.classList.remove('shake');void bw.offsetWidth;bw.classList.add('shake');pop(tok,'-'+dmg,'#ff8a73');log('A storm throws you across the deck!');return done()}
- if(t=='wind'){if(noWind){log('The wind dies down.');return done()}log('Trade wind! You sail 3 more.');return setTimeout(()=>move(3,()=>land(done,true)),300)}
+ if(t=='calm'){const g=addGold(8*f);log(`Calm seas. Your crew fishes up ${g} gold.`);return done()}
+ if(t=='storm'){const dmg=stormDmg();G.hp-=dmg;bw.classList.remove('shake');void bw.offsetWidth;bw.classList.add('shake');pop(tok,'-'+dmg,'#ff8a73');log(`A storm throws you across the deck. You lose ${dmg} HP.`);return done()}
+ if(t=='wind'){if(noWind){log('The wind dies down.');return done()}log('Trade wind! You sail 3 more tiles.');return setTimeout(()=>move(3,()=>land(done,true)),300)}
  if(t=='merchant'){log('A fat merchant ship. Board her!');return fight('merchant',done)}
  if(t=='rival'){log('A rival pirate ship. Grapples away!');return fight('rival',done)}
  if(t=='cove'){log('A fog-bound cove. Something rattles in the dark.');return fight('cove',done)}
@@ -383,9 +416,11 @@ const CAPT='--coat:#6b1f1f;--pants:#2a2320;--skin:#c99a72;--trim:#b08d3c';
 const figure=(hat,v)=>`<div class="fig"><svg viewBox="0 0 64 80" style="${v}"><use href="#fig"/>${hat?`<use href="#${hat}"/>`:''}</svg></div>`;
 const FIGHT_SK=['cutlass','eye','flint','bleed','exec','parry','plate','rum','last']; // skills with a combat trigger get an icon under the Captain
 const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* enemy stats right now: non-boss foes grow 4% per roll used */
+function foeStats(kind){const b=FOES[kind],f=kind=='boss'?1:F();return {n:b.n,max:Math.round(b.hp*f),atk:Math.round(b.atk*f),ar:Math.round(b.ar*f),g:b.g*f,xp:Math.round(b.xp*f)}}
 function fight(kind,done){
- const b=FOES[kind],f=kind=='boss'?1:F();
- const E={n:b.n,max:Math.round(b.hp*f),atk:b.atk*f,ar:Math.round(b.ar*f),g:b.g*f,xp:Math.round(b.xp*f)};E.hp=E.max;
+ const b=FOES[kind];
+ const E=foeStats(kind);E.hp=E.max;
  let round=0,bleed=0,endd=false,stood=false;
  const icons=FIGHT_SK.filter(k=>sk(k)).map(k=>`<span class="ski" data-sk="${k}" title="${SK.find(s=>s.id==k).n}"><svg><use href="#s-${k}"/></svg></span>`).join('');
  const o=modal(`<h2>${E.n}</h2><div class="stage ${b.st}" style="--t:${1/SPEED}"><div class="bat"><div class="side" id="ps"><div class="fx"></div>${figure('h-tricorn',CAPT)}<div class="nm">Captain</div><div class="bar"><i id="pb"></i><b id="pt"></b></div><div class="skr">${icons}</div></div>
@@ -435,46 +470,46 @@ function shop(done){
  G.ports++;
  const n=k=>G.buys[k]||0, f=F();
  const items=[
-  {k:'rep',t:'Ship surgeon',s:'Heal <b>35% max HP</b>',c:()=>Math.round((22+n('rep')*8)*f),fn:()=>{G.hp=Math.min(G.maxHp,G.hp+Math.round(G.maxHp*.35))}},
-  {k:'can',t:'Whetstone and steel',s:'<b>+3 Attack</b>',c:()=>Math.round((35+n('can')*18)*f),fn:()=>{G.atk+=3}},
-  {k:'arm',t:'Leather jerkin',s:'<b>+1 Armor</b>',c:()=>Math.round((30+n('arm')*18)*f),fn:()=>{G.armor+=1}},
-  {k:'off',t:'Hire a fencing master',s:'Choose <b>1 of 3 upgrades</b>',c:()=>Math.round((55+n('off')*25)*f),fn:null}];
+  {k:'rep',t:'Ship surgeon',s:()=>`Heal <b>${Math.min(G.maxHp-G.hp,Math.round(G.maxHp*.35))} HP</b> (35% of max HP).`,c:()=>Math.round((22+n('rep')*8)*f),fn:()=>{G.hp=Math.min(G.maxHp,G.hp+Math.round(G.maxHp*.35))}},
+  {k:'can',t:'Whetstone and steel',s:()=>'<b>+3 Attack</b> for this run.',c:()=>Math.round((35+n('can')*18)*f),fn:()=>{G.atk+=3}},
+  {k:'arm',t:'Leather jerkin',s:()=>'<b>+1 Armor</b> for this run.',c:()=>Math.round((30+n('arm')*18)*f),fn:()=>{G.armor+=1}},
+  {k:'off',t:'Hire a fencing master',s:()=>'Choose <b>1 of 3 upgrades</b>. Each item costs more every time you buy it.',c:()=>Math.round((55+n('off')*25)*f),fn:null}];
  const render=()=>modal(`<h2>Port</h2><p class="big">${G.gold} gold</p><p style="text-align:center">HP ${G.hp} / ${G.maxHp}</p>`,
-  items.map(it=>({label:opt(it.t,it.s,it.c()+' gold'),off:G.gold<it.c(),fn:()=>{G.gold-=it.c();G.buys[it.k]=n(it.k)+1;hud();if(it.fn){it.fn();hud();render()}else pickSkill('Fencing master','What will you learn?',render)}})).concat([{label:'Weigh anchor',cls:'go',fn:()=>{hud();done()}}]));
+  items.map(it=>({label:opt(it.t,it.s(),it.c()+' gold'),off:G.gold<it.c(),fn:()=>{G.gold-=it.c();G.buys[it.k]=n(it.k)+1;hud();if(it.fn){it.fn();hud();render()}else pickSkill('Fencing master','Choose 1 upgrade:',render)}})).concat([{label:'Weigh anchor',cls:'go',fn:()=>{hud();done()}}]));
  render();
 }
 
 /* tavern: push your luck */
 function tavern(done){
  let pot=0,last='-',bust=false;
- const o=modal(`<h2>The Bones</h2><p style="text-align:center">Roll as often as you dare. Each roll adds to the pot. A <b>1</b> loses it all.</p><div class="pdie" id="pd">-</div><p class="big" id="pp">Pot: 0 gold</p>`,
-  [{label:opt('Roll the bones','Push your luck'),keep:true,fn:o=>{if(bust)return;const r=d6();last=r;const pd=o.querySelector('#pd');pd.textContent=r;
+ const o=modal(`<h2>The Bones</h2><p style="text-align:center">Roll one die as often as you dare. Each roll adds <b>3 gold x the roll</b> to the pot. Roll a <b>1</b> and you <b>lose the pot</b>.</p><div class="pdie" id="pd">-</div><p class="big" id="pp">Pot: 0 gold</p>`,
+  [{label:opt('Roll the bones','2 to 6: add 6 to 18 gold. 1: lose the pot.'),keep:true,fn:o=>{if(bust)return;const r=d6();last=r;const pd=o.querySelector('#pd');pd.textContent=r;
      if(r==1){bust=true;pot=0;o.querySelector('#pp').textContent='Busted! The pot is gone.';o.querySelectorAll('.opt')[0].disabled=true;o.querySelector('.go').textContent='Leave, poorer and wiser'}
-     else{pot+=r*3;o.querySelector('#pp').textContent='Pot: '+pot+' gold'}}},
-   {label:'Bank the pot and leave',cls:'go',fn:()=>{if(pot>0){addGold(pot);log('You leave the tavern with a heavier purse.')}else log('You leave the tavern empty-handed.');hud();done()}}]);
+     else{pot+=r*3;o.querySelector('#pp').textContent='Pot: '+pot+' gold';o.querySelector('.go').textContent=`Bank ${gold(pot)} gold and leave`}}},
+   {label:'Bank the pot and leave',cls:'go',fn:()=>{if(pot>0){const g=addGold(pot);log(`You leave the tavern ${g} gold richer.`)}else log('You leave the tavern empty-handed.');hud();done()}}]);
 }
 
 /* mystery events */
 function mystery(done){
  const f=F(), ev=[
   ()=>['A floating wreck','Barrels bob among the timbers. Something could be lashed below.',[
-    [opt('Search the wreck','60%: gain gold. 40%: a hidden reef hurts you'),()=>{if(Math.random()<.6){addGold(40*f);log('Gold in the hold!')}else{const d=Math.round(12*f);G.hp-=d;pop(tok,'-'+d,'#ff8a73');log('You slip on the reef and gash your leg.')}}],
-    [opt('Sail on','Play it safe'),()=>log('You leave the wreck to the gulls.')]]],
+    [opt('Search the wreck',`<b>60%</b>: find <b>${gold(40*f)} gold</b>. <b>40%</b>: a hidden reef deals <b>${Math.round(12*f)} damage</b>.`),()=>{if(Math.random()<.6){const g=addGold(40*f);log(`Gold in the hold! +${g} gold.`)}else{const d=Math.round(12*f);G.hp-=d;pop(tok,'-'+d,'#ff8a73');log(`You slip on the reef and lose ${d} HP.`)}}],
+    [opt('Sail on','Nothing happens.'),()=>log('You leave the wreck to the gulls.')]]],
   ()=>['Message in a bottle','A treasure map, if you take the long way round.',[
-    [opt('Follow the map','Choose <b>1 of 3 upgrades</b>, but the Admiral arrives <b>2 rolls</b> sooner'),null,'map'],
-    [opt('Toss it back','Keep your schedule'),()=>log('Back into the sea it goes.')]]],
+    [opt('Follow the map','Choose <b>1 of 3 upgrades</b>. The Admiral arrives <b>2 rolls sooner</b> (never below 1 roll left).'),null,'map'],
+    [opt('Toss it back','Nothing happens.'),()=>log('Back into the sea it goes.')]]],
   ()=>['A cursed idol','Jade eyes, warm to the touch. Your crew mutters.',[
-    [opt('Take it','<b>+6 Attack</b>, <b>-20 max HP</b>'),()=>{G.atk+=6;G.maxHp=Math.max(30,G.maxHp-20);G.hp=Math.min(G.hp,G.maxHp);log('The idol hums. Your blade feels hungry.')}],
-    [opt('Leave it','Some things stay buried'),()=>log('You row away quickly.')]]],
+    [opt('Take it','<b>+6 Attack</b> and <b>-20 max HP</b> (max HP never drops below 30).'),()=>{G.atk+=6;G.maxHp=Math.max(30,G.maxHp-20);G.hp=Math.min(G.hp,G.maxHp);log('The idol hums. Your blade feels hungry.')}],
+    [opt('Leave it','Nothing happens.'),()=>log('You row away quickly.')]]],
   ()=>['Smugglers’ cove','Fine steel, no questions asked.',[
-    [opt('Buy a blade','<b>+4 Attack</b>',Math.round(30*f)+' gold'),()=>{const c=Math.round(30*f);if(G.gold>=c){G.gold-=c;G.atk+=4;log('A keen new edge.')}else log('Not enough gold. They laugh you off.')}],
-    [opt('Decline','Keep your gold'),()=>log('You slip past the cove.')]]],
+    [opt('Buy a blade','<b>+4 Attack</b> for this run.',Math.round(30*f)+' gold'),()=>{const c=Math.round(30*f);G.gold-=c;G.atk+=4;log('A keen new edge. +4 Attack.')},null,G.gold<Math.round(30*f)],
+    [opt('Decline','Keep your gold.'),()=>log('You slip past the cove.')]]],
   ()=>['Marooned sailor','A ragged sailor waves from a sandbar.',[
-    [opt('Take him aboard','<b>+15 max HP</b> and some experience'),null,'sail'],
-    [opt('Leave him','No room on deck'),()=>log('His shouts fade behind you.')]]]];
+    [opt('Take him aboard',`<b>+15 max HP</b>, heal <b>15 HP</b>, and gain <b>${Math.round(10*f)} XP</b>.`),null,'sail'],
+    [opt('Leave him','Nothing happens.'),()=>log('His shouts fade behind you.')]]]];
  const [t,txt,os]=ev[Math.floor(Math.random()*ev.length)]();
  log(t+'!');
- modal(`<h2>${t}</h2><p style="text-align:center">${txt}</p>`,os.map(([l,fn,sp])=>({label:l,fn:()=>{
+ modal(`<h2>${t}</h2><p style="text-align:center">${txt}</p>`,os.map(([l,fn,sp,off])=>({label:l,off,fn:()=>{
   if(sp=='map'){G.rolls=Math.max(1,G.rolls-2);hud();return pickSkill('X marks the spot','You dig up a chest and a new talent:',done)}
   if(sp=='sail'){G.maxHp+=15;G.hp+=15;log('The sailor knows these waters.');hud();return gainXP(Math.round(10*f),done)}
   fn();hud();done()}})));
