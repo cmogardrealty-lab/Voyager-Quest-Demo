@@ -259,7 +259,7 @@ const BOARD=['port','merchant','calm','myst','rival','storm','wind','cove','tave
 /* tile info: name and what it does, with the exact numbers for the current roll */
 function tileInfo(t){
  const f=F(), foe=k=>{const e=foeStats(k);return `Duel a <b>${e.n}</b>: ${e.max} HP, ${e.atk} Attack, ${e.ar} Armor. Win <b>${gold(e.g)} gold</b> and <b>${e.xp} XP</b>. Enemies grow 4% stronger every roll.`};
- return {port:'Shop: heal, <b>+3 Attack</b>, <b>+1 Armor</b>, or hire a fencing master for <b>1 of 3 upgrades</b>. Each port visit raises the odds of rarer upgrades.',
+ return {port:'Shop: heal, <b>+15 max HP</b>, <b>+3 Attack</b>, <b>+1 Armor</b>, or hire a fencing master for <b>1 of 3 upgrades</b>. Each port visit raises the odds of rarer upgrades.',
   merchant:foe('merchant'),rival:foe('rival'),cove:foe('cove'),navy:foe('navy'),
   storm:`Lose <b>${stormDmg()} HP</b> (10% of max HP, less with <b>Sea Legs</b>).`,
   myst:'One of 5 random events. Each one lets you take a risk or walk away.',
@@ -509,6 +509,7 @@ function shop(done){
  const n=k=>G.buys[k]||0, f=F(), visit={}; // visit: items already bought at this stop, one of each per port visit
  const items=[
   {k:'rep',t:'Ship surgeon',s:()=>`Heal <b>${Math.min(G.maxHp-G.hp,Math.round(G.maxHp*.35))} HP</b> (35% of max HP).`,c:()=>Math.round((22+n('rep')*8)*f),fn:()=>{G.hp=Math.min(G.maxHp,G.hp+Math.round(G.maxHp*.35))}},
+  {k:'mhp',t:'Hearty rations',s:()=>'<b>+15 max HP</b> and heal 15 HP for this run.',c:()=>Math.round((30+n('mhp')*15)*f),fn:()=>{G.maxHp+=15;G.hp+=15}},
   {k:'can',t:'Whetstone and steel',s:()=>'<b>+3 Attack</b> for this run.',c:()=>Math.round((35+n('can')*18)*f),fn:()=>{G.atk+=3}},
   {k:'arm',t:'Leather jerkin',s:()=>'<b>+1 Armor</b> for this run.',c:()=>Math.round((30+n('arm')*18)*f),fn:()=>{G.armor+=1}},
   {k:'off',t:'Hire a fencing master',s:()=>'Choose <b>1 of 3 upgrades</b>.',c:()=>Math.round((55+n('off')*25)*f),fn:null}];
