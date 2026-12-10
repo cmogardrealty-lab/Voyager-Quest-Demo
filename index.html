@@ -215,6 +215,20 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .blog{text-align:center;font-weight:700;min-height:1.5em;margin-top:10px}
 .pdie{font-size:44px;font-weight:900;text-align:center;font-family:"Pirata One",serif;color:#6e1d1d}
 .big{font-size:22px;font-weight:900;text-align:center}
+.chestw{display:flex;justify-content:center;margin:2px 0 0}
+.chest{width:150px;height:115px;overflow:visible}
+.chest .lid{transform-box:view-box;transform-origin:18px 44px;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.chest .glow,.chest .coins{opacity:0;transition:opacity .3s .15s}
+.chest .spill{opacity:0}
+.chestw.open .lid{transform:rotate(-24deg) translate(-6px,-10px)}
+.chestw.open .glow{opacity:.55}.chestw.open .coins{opacity:1}
+.chestw.open .spill{animation:spill .9s .2s ease-out forwards}
+@keyframes spill{0%{opacity:0;transform:translateY(10px)}30%{opacity:1}100%{opacity:1;transform:translateY(-6px)}}
+.hoard{text-align:center;font-size:20px;margin:0!important}
+.hoard b{font-family:"Pirata One",serif;font-weight:400;font-size:40px;color:#7a5a12;font-variant-numeric:tabular-nums;vertical-align:-3px}
+.gain{text-align:center;font-weight:900;color:#2f7d62;margin:0 0 6px!important}
+.sect{margin:10px 0 2px;padding-top:8px;border-top:1.5px solid #2a211855;text-align:center;font-size:13px;font-weight:900;letter-spacing:.5px;color:#5a4e3e;text-transform:uppercase}
+.opt.loot{border-color:#7a5a12;background:linear-gradient(#f4ead4,#eadcbc)}
 .md.endlog{--fr:#9b2c2c;border:4px double var(--fr);outline:2px solid var(--brass);outline-offset:-10px;padding-top:0;background:radial-gradient(120% 90% at 50% 30%,#ece2cc 50%,#cdb995 100%)}
 .md.endlog.won{--fr:var(--brass)}
 .ribbon{margin:0 -18px 6px;padding:6px 0 5px;text-align:center;background:linear-gradient(#7a2121,#5e1818);color:#f3ead8;font-family:"Pirata One",serif;font-size:20px;letter-spacing:2px;border-bottom:2px solid var(--brass);text-shadow:0 2px 0 #0007}
@@ -550,16 +564,38 @@ function over(win){
   <ul class="ledger sum">${row('Gold in the hold, '+G.gold+' / 5',banked)}${row(win?'Victory bounty':'Rolls survived',bonus)}${row('Doubloons earned','+'+earned)}</ul>`,
   [{label:"Open the Captain's chest",cls:'go',fn:()=>chest(earned)}],o=>o.querySelector('.md').classList.add('endlog',win?'won':'lost'));
 }
-function chest(){
+/* Captain's chest: opens on this voyage's doubloons, then lets you spend the hoard on lasting upgrades */
+const CHEST_SVG=`<svg class="chest" viewBox="0 0 120 92" aria-hidden="true">
+ <ellipse cx="60" cy="86" rx="46" ry="5" fill="#0003"/>
+ <ellipse class="glow" cx="60" cy="44" rx="34" ry="9" fill="#f5c84a"/>
+ <g class="coins" fill="#d9b24c" stroke="#7a5a12" stroke-width="1.2"><circle cx="46" cy="42" r="5"/><circle cx="58" cy="40" r="5"/><circle cx="70" cy="42" r="5"/><circle cx="52" cy="38" r="4.5"/><circle cx="64" cy="37" r="4.5"/></g>
+ <g class="spill" fill="#e0bb5c" stroke="#7a5a12" stroke-width="1"><circle cx="40" cy="36" r="3.5"/><circle cx="60" cy="30" r="3.5"/><circle cx="80" cy="36" r="3.5"/><circle cx="50" cy="28" r="3"/><circle cx="72" cy="28" r="3"/></g>
+ <rect x="18" y="44" width="84" height="40" rx="3" fill="#5a3a22" stroke="#1f140b" stroke-width="2"/>
+ <path d="M18 52h84M18 74h84" stroke="#b08d3c" stroke-width="5"/><path d="M30 44v40M90 44v40" stroke="#3e2816" stroke-width="2"/>
+ <rect x="54" y="47" width="12" height="14" rx="1.5" fill="#c9a24a" stroke="#1f140b" stroke-width="1.5"/><path d="M60 52v4" stroke="#1f140b" stroke-width="2"/>
+ <g class="lid"><path d="M18 44C18 24 102 24 102 44z" fill="#6b4529" stroke="#1f140b" stroke-width="2"/><path d="M18 40c4-14 80-14 84 0" stroke="#b08d3c" stroke-width="4" fill="none"/></g>
+</svg>`;
+function chest(earned){
+ earned=+earned||0;
  const ups=[['hp','Seasoned hide','<b>+15 starting HP</b>'],['atk','Damascus steel','<b>+2 starting Attack</b>'],['purse','Hidden purse','<b>+20 starting gold</b>']];
  const cost=k=>30*(META[k]+1);
- const o=modal(`<h2>Captain's chest</h2><p class="big">${META.d} doubloons</p><p style="text-align:center">Permanent upgrades for every future run.</p>`,
-  ups.map(([k,t,s])=>({label:opt(t+(META[k]?' '+META[k]:''),s,cost(k)+' dbl'),off:META.d<cost(k),fn:()=>{META.d-=cost(k);META[k]++;save();chest()}})).concat([{label:'Set sail',cls:'go',fn:newRun}]));
+ const o=modal(`<h2>Captain's chest</h2><div class="chestw${earned?'':' open'}">${CHEST_SVG}</div>
+  <p class="hoard"><b id="dbl">${META.d-earned}</b> doubloons</p>${earned?`<p class="gain">+${earned} from this voyage</p>`:''}
+  <div class="sect">Spend your plunder on upgrades for every future run</div>`,
+  ups.map(([k,t,s])=>({label:opt(t+(META[k]?' '+'I'.repeat(Math.min(META[k],5))+(META[k]>5?'+':''):''),s,cost(k)+' doubloons'),cls:'opt loot',off:META.d<cost(k),fn:()=>{META.d-=cost(k);META[k]++;save();chest()}})).concat([{label:'Set sail',cls:'go',fn:newRun}]));
+ if(!earned)return;
+ // open the lid, then count the hoard up to its new total
+ const w=o.querySelector('.chestw'),n=o.querySelector('#dbl'),from=META.d-earned,to=META.d;
+ setTimeout(()=>w.classList.add('open'),250);
+ if(RM()){n.textContent=to;return}
+ const t0=performance.now()+450,dur=900;
+ const step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/dur));n.textContent=Math.round(from+(to-from)*(1-(1-k)*(1-k)));if(k<1&&o.isConnected)requestAnimationFrame(step)};
+ requestAnimationFrame(step);
 }
 $('#spd').onclick=()=>{SPEED=SPEED==1?2:1;$('#spd').textContent='x'+SPEED};
 die($('#d1'),3);die($('#d2'),4,1);
 G={hp:120,maxHp:120,atk:12,armor:2,crit:.05,gold:0,xp:0,lvl:1,pos:0,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{}};hud();place();
-modal(`<h2>Pirate Dice</h2><p>Roll to sail the ring. Board ships and raid coves, where your Captain duels whoever stands on deck. Shop at ports, gamble in taverns, and pick 1 of 3 upgrades every level.</p><p>After <b>30 rolls</b> the Navy Admiral boards your ship. Defeat the Admiral.</p>`,[{label:'Set sail',cls:'go',fn:newRun},{label:opt("Captain's chest",META.d+' doubloons saved'),fn:chest}]);
+modal(`<h2>Pirate Dice</h2><p>Roll to sail the ring. Board ships and raid coves, where your Captain duels whoever stands on deck. Shop at ports, gamble in taverns, and pick 1 of 3 upgrades every level.</p><p>After <b>30 rolls</b> the Navy Admiral boards your ship. Defeat the Admiral.</p>`,[{label:'Set sail',cls:'go',fn:newRun},{label:opt("Captain's chest",META.d+' doubloons in your hoard'),fn:()=>chest(0)}]);
 }
 </script>
 </body>
