@@ -269,24 +269,25 @@ const CELLS=[];for(let c=0;c<7;c++)CELLS.push([0,c]);for(let r=1;r<7;r++)CELLS.p
 /* RARITY: draft odds for every 1-of-3 pick (level-up, fencing master, treasure map).
    Each card rolls its tier from these weights, then a random upgrade offered at that tier.
    weight = base + perLevel * (level - 1) + perPort * (ports visited), never below min.
-   Starting values: base     Common 58, Uncommon 30, Rare 10, Legendary 2,   Mythic 0.3
+   Starting values: base     Common 58, Uncommon 30, Rare 10, Legendary 3,   Mythic 0.3
                     perLevel Common -3, Uncommon 0,  Rare 2.5, Legendary 1,  Mythic 0.15
                     perPort  Common -2, Uncommon 0,  Rare 2,  Legendary 0.8, Mythic 0.1
                     min      Common 20 (the others only grow) */
 const RARITY={
- base:    {c:58,u:30,r:10, l:2,  m:0.3},
+ base:    {c:58,u:30,r:10, l:3,  m:0.3},
  perLevel:{c:-3,u:0, r:2.5,l:1,  m:0.15},
  perPort: {c:-2,u:0, r:2,  l:0.8,m:0.1},
  min:     {c:20,u:0, r:0,  l:0,  m:0}};
 const TIERS=[['c','Common'],['u','Uncommon'],['r','Rare'],['l','Legendary'],['m','Mythic']];
 const MAXPICK=3; // each upgrade can be drafted up to 3 times; values add up
-const pct=v=>Math.round(v*100)+'%';
+const pct=v=>Math.round(v*1000)/10+'%'; // 0.015 shows as 1.5%
+const RUM_CAP=.04; // Rum Flask heals at most 4% of max HP per round, however many you stack
 /* v: the value each tier grants (only listed tiers can be offered). d(v): the card text for that value. */
 const SK=[
  {id:'cutlass',n:'Heavy Cutlass',v:{c:.15,u:.2,r:.3,l:.45,m:.6},d:v=>`Your cutlass strikes deal <b>+${pct(v)} damage</b>.`},
  {id:'parry',n:'Parry',v:{c:.08,u:.12,r:.16,l:.22},d:v=>`Enemy hits deal <b>${pct(v)} less damage</b>, before Armor. Total <b>Parry</b> caps at 60%.`},
  {id:'bleed',n:'Serrated Blade',v:{u:1,r:2,l:3},d:v=>`Every round, apply <b>${v} Bleed</b> to the enemy. Each <b>Bleed</b> stack deals <b>2 damage</b> every round until the fight ends.`},
- {id:'rum',n:'Rum Flask',v:{u:.02,r:.03,l:.05},d:v=>`At the end of every round, heal <b>${pct(v)} of max HP</b>.`},
+ {id:'rum',n:'Rum Flask',v:{u:.01,r:.015,l:.025},d:v=>`At the end of every round, heal <b>${pct(v)} of max HP</b>. Caps at ${pct(RUM_CAP)}.`},
  {id:'tough',n:'Tough as Nails',v:{c:20,u:30,r:45,l:70},d:v=>`<b>+${v} max HP</b>, and heal <b>${v} HP</b> now.`},
  {id:'plate',n:'Iron Breastplate',v:{c:1,u:2,r:3,l:5},d:v=>`<b>+${v} Armor</b>. Each point of <b>Armor</b> blocks 1 damage from every enemy hit (a hit always deals at least 1).`},
  {id:'eye',n:'Keen Eye',v:{c:.05,u:.08,r:.12,l:.18},d:v=>`<b>+${pct(v)} Crit</b> chance. A <b>Crit</b> makes a cutlass strike deal double damage.`},
@@ -492,7 +493,7 @@ function fight(kind,done){
   const heavy=ed>=G.maxHp*.12;hit(P,heavy);fx(P,'-'+ed,'#ff8a73',heavy);if(heavy)shake();light('parry');light('plate');
   if(G.hp<=0&&sk('last')&&!stood){stood=true;G.hp=Math.max(1,Math.round(G.maxHp*sk('last')));upd();light('last');fx(P,'LAST STAND','#ff4a3a',true);shake();q('#bl').textContent='Last Stand! The Captain refuses to fall.'}
   if(G.hp<=0){q('#bl').textContent='Your Captain falls!';return finish(false)}
-  if(sk('rum')){await wait(240);const h=Math.min(G.maxHp-G.hp,Math.round(G.maxHp*sk('rum')));if(h>0){G.hp+=h;upd();fx(P,'RUM +'+h,'#7fe0b0');light('rum')}}
+  if(sk('rum')){await wait(240);const h=Math.min(G.maxHp-G.hp,Math.max(1,Math.round(G.maxHp*Math.min(RUM_CAP,sk('rum')))));if(h>0){G.hp+=h;upd();fx(P,'RUM +'+h,'#7fe0b0');light('rum')}}
   if(round>=60){q('#bl').textContent='Both fighters stagger apart.';endd=true;return setTimeout(()=>{o.remove();hud();done()},700)}
   await wait(sk('rum')?200:420);
   roundFx()};
