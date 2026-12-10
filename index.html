@@ -169,6 +169,9 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .opt{display:block;width:100%;text-align:left;background:#f1e8d6;color:var(--cardink);border:1.5px solid var(--line);border-radius:5px;padding:10px 12px;margin:8px 0;box-shadow:0 3px 0 #2a211855}
 .opt:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 #2a211855}
 .opt:disabled{opacity:.45}
+.opt.bought:disabled{opacity:.6;background:#e2d6bd;border-style:dashed}
+.opt.bought .r{color:#2f7d62}
+.rule{text-align:center;font-size:13px;font-weight:700;color:#5a4e3e;margin:-6px 0 4px!important}
 .opt>b{display:block;font-size:17px}
 .opt small{font-size:14px;color:#3a3127}
 .cd{position:relative;padding:0 12px 10px 16px;overflow:hidden;--tc:#5b6573}
@@ -503,14 +506,14 @@ function fight(kind,done){
 /* port shop */
 function shop(done){
  G.ports++;
- const n=k=>G.buys[k]||0, f=F();
+ const n=k=>G.buys[k]||0, f=F(), visit={}; // visit: items already bought at this stop, one of each per port visit
  const items=[
   {k:'rep',t:'Ship surgeon',s:()=>`Heal <b>${Math.min(G.maxHp-G.hp,Math.round(G.maxHp*.35))} HP</b> (35% of max HP).`,c:()=>Math.round((22+n('rep')*8)*f),fn:()=>{G.hp=Math.min(G.maxHp,G.hp+Math.round(G.maxHp*.35))}},
   {k:'can',t:'Whetstone and steel',s:()=>'<b>+3 Attack</b> for this run.',c:()=>Math.round((35+n('can')*18)*f),fn:()=>{G.atk+=3}},
   {k:'arm',t:'Leather jerkin',s:()=>'<b>+1 Armor</b> for this run.',c:()=>Math.round((30+n('arm')*18)*f),fn:()=>{G.armor+=1}},
-  {k:'off',t:'Hire a fencing master',s:()=>'Choose <b>1 of 3 upgrades</b>. Each item costs more every time you buy it.',c:()=>Math.round((55+n('off')*25)*f),fn:null}];
- const render=()=>modal(`<h2>Port</h2><p class="big">${G.gold} gold</p><p style="text-align:center">HP ${G.hp} / ${G.maxHp}</p>`,
-  items.map(it=>({label:opt(it.t,it.s(),it.c()+' gold'),off:G.gold<it.c(),fn:()=>{G.gold-=it.c();G.buys[it.k]=n(it.k)+1;hud();if(it.fn){it.fn();hud();render()}else pickSkill('Fencing master','Choose 1 upgrade:',render)}})).concat([{label:'Weigh anchor',cls:'go',fn:()=>{hud();done()}}]));
+  {k:'off',t:'Hire a fencing master',s:()=>'Choose <b>1 of 3 upgrades</b>.',c:()=>Math.round((55+n('off')*25)*f),fn:null}];
+ const render=()=>modal(`<h2>Port</h2><p class="big">${G.gold} gold</p><p style="text-align:center">HP ${G.hp} / ${G.maxHp}</p><p class="rule">One of each per visit. Prices rise each time you buy.</p>`,
+  items.map(it=>({label:opt(it.t,it.s(),visit[it.k]?'Bought':it.c()+' gold'),cls:visit[it.k]?'opt bought':'opt',off:visit[it.k]||G.gold<it.c()||(it.k=='rep'&&G.hp>=G.maxHp),fn:()=>{G.gold-=it.c();G.buys[it.k]=n(it.k)+1;visit[it.k]=1;hud();if(it.fn){it.fn();hud();render()}else pickSkill('Fencing master','Choose 1 upgrade:',render)}})).concat([{label:'Weigh anchor',cls:'go',fn:()=>{hud();done()}}]));
  render();
 }
 
