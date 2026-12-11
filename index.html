@@ -342,7 +342,7 @@ const SK=[
  {id:'eye',n:'Keen Eye',v:{c:.05,u:.08,r:.12,l:.18},d:v=>`<b>+${pct(v)} Crit</b> chance. <b>Crits</b> deal double damage.`},
  {id:'flint',n:'Twin Flintlocks',v:{r:.6,l:1,m:1.6},d:v=>`Every 3rd round, <b>Twin Flintlocks</b> deal <b>${pct(v)} of your Attack</b>.`},
  {id:'plunder',n:'Plunderers',v:{c:.15,u:.25,r:.4},d:v=>`<b>+${pct(v)} gold</b> from every source.`},
- {id:'exec',n:'Execute',v:{r:.12,l:.2,m:.3},d:v=>`<b>${pct(v)} chance</b> each round to <b>Execute</b> a non-boss enemy below 35% HP for <b>+60% gold</b>.`},
+ {id:'exec',n:'Execute',max:1,v:{m:.4},d:v=>`<b>${pct(v)} chance</b> each round to <b>Execute</b> a non-boss enemy below 35% HP for <b>+60% gold</b>.`},
  {id:'sea',n:'Sea Legs',v:{c:.25,u:.4,r:.6},d:v=>`<b>Storms</b> deal <b>${pct(v)} less damage</b>. Caps at 90%.`},
  {id:'last',n:'Last Stand',max:1,v:{m:.3},d:v=>`Once per fight, survive a killing blow at <b>${pct(v)} max HP</b>.`}];
 /* TRACK: the Doubloon Talent Track. Each stat rank costs base + step x (ranks already bought), up to max ranks.
