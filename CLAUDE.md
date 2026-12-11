@@ -51,7 +51,7 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 ## Balance (first pass, change freely but keep a free player able to win)
 
 - Start: 120 HP, 12 attack, 2 armor, 5% crit. XP to next level: `14 + level * 10`. Level-up heals 30%.
-- Foes (base, before scaling), with flat XP: Basic merchant deck guard 36 HP / 4 atk, 16 XP. Fighter rival pirate 55 / 7 and Navy marine 66 / 8, 28 XP. Elite cursed skeleton (cove tile) 72 / 9 / 2 armor, 40 XP. Boss Navy Admiral 560 / 21 / 3 armor, 100 XP.
+- Foes (base, before scaling), with flat XP: Basic merchant deck guard 36 HP / 4 atk, 16 XP. Fighter rival pirate 55 / 7 and Navy marine 66 / 8, 28 XP. Elite cursed skeleton (cove tile) 72 / 9 / 2 armor, 40 XP, but only 48 / 6 / 1 armor through roll 5 so an early cove cannot end a fresh run. Boss Navy Admiral 700 / 24 / 3 armor, 100 XP.
 
 ## Product rules (the owner set these, do not change without asking)
 
