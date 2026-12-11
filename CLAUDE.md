@@ -1,6 +1,6 @@
 # Pirate Dice (prototype)
 
-A semi-idle pirate roguelite for mobile browsers. The player rolls two dice to sail a ship token around a 24-tile ring, lands on events (fights, storms, ports, a tavern dice game, mystery events), drafts 1 of 3 upgrades on level-up, and duels the Navy Admiral after 30 rolls. Combat is the Pirate Captain dueling enemies face to face on a ship deck or in a cove. Leftover gold converts to doubloons for permanent upgrades between runs.
+A semi-idle pirate roguelite for mobile browsers. The player rolls a d20 to sail a ship token around a 40-tile ring, lands on events (fights, storms, ports, a tavern dice game, mystery events), drafts 1 of 3 upgrades on level-up, and duels the Navy Admiral after 30 rolls. Combat is the Pirate Captain dueling enemies face to face on a ship deck or in a cove. Leftover gold converts to doubloons, which the player invests in the Doubloon Talent Track for permanent Captain progression between runs.
 
 Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-resolve, choose a build, beat the boss timer.
 
@@ -8,7 +8,7 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 
 - Single self-contained file: `index.html` (HTML, CSS, JS inline, no build step, no dependencies).
 - Only external load: Google Fonts (Pirata One, Nunito). The game must still work if fonts fail.
-- Meta progress saved in `localStorage` key `pdl-meta-v1` as `{d, hp, atk, purse}`. Older saves used `hull` and `can`; the loader migrates them. Always wrap storage in try/catch. If keys are renamed, migrate old saves so nobody loses doubloons.
+- Meta progress saved in `localStorage` key `pdl-meta-v1`. Older saves used `{d, hull, can, purse}` and then `{d, hp, atk, purse}`; the loader migrates both so nobody loses doubloons or stat investments. Always wrap storage in try/catch. If keys are renamed, migrate old saves.
 - Phone-first: designed for a 390px wide portrait screen, max width 480px.
 
 ## Code map (inside the single script block)
@@ -22,6 +22,28 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 - `fight(kind, done)`: the Captain's auto-duel in a modal, run as a timed sequence per round. `FOES` holds base enemy stats and `foeStats(kind)` scales them with `F() = 1 + rollsUsed * 0.04`. The boss does not scale.
 - `shop()`, `tavern()`, `mystery()`, `over()`, `chest()`: the other screens.
 - `modal(html, opts)`: generic overlay with option buttons.
+
+## Progression design (roguelite, not a fresh-run roguelike)
+
+- A fresh save (Run 1, no talents) should usually reach Roll 30 and face a tough Navy Admiral, and usually lose to it. Even a lost run earns doubloons.
+- Beating the Admiral consistently comes from investing doubloons into permanent Captain progression on the Talent Track, plus good drafts in the run.
+- A free player must be able to reach that point by playing. Nothing on the track is paid-only.
+
+## Board and movement
+
+- 40-tile perimeter ring on an 11x11 grid. The board is larger than the screen: a clipped sea-chart viewport follows the ship and keeps it centered, instead of shrinking all 40 tiles to fit. Tiles stay large enough to read and tap on 360px and 390px portrait screens.
+- The board has sea-chart grid lines and a compass rose landmark in the middle. The Admiral countdown and the event log sit outside the viewport so they are always visible.
+- Movement is a single d20 roll: 1 to 20 tiles, 10.5 on average. 30 rolls per run.
+- Tile labels (tap or land) stay inside the visible viewport.
+- Once per lap (a lap starts on tile 0), sailing past a Port mid-roll stops there for a shop visit, then the rest of the roll continues tile by tile.
+- With reduced motion on, the camera snaps to the ship instead of panning.
+
+## Doubloon Talent Track
+
+- Replaces the old 3-button chest shop. The Captain's chest still opens on each run's doubloons, then shows the track.
+- Spending doubloons buys ranks in three core stats: Max HP, Attack and Armor. Each stat's next rank costs more than the last.
+- Total ranks bought is the Captain's Rank. Reaching rank thresholds unlocks milestone perks (for example starting gold, a stronger level-up heal, a free draft reroll).
+- Exact values and costs live in one constant in the script so they are easy to tune.
 
 ## Balance (first pass, change freely but keep a free player able to win)
 
@@ -44,7 +66,7 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 
 - Make one change at a time and keep the game playable after each one.
 - After every change, run the autoplay smoke test: `python tools/autoplay.py index.html 5`. It plays full runs headlessly and reports page errors and how runs ended. Update its selectors if the markup changes. Playwright and Chromium are already installed on this machine.
-- Zero page errors is the bar. If the bot wins every run, the game is too easy. If it never reaches roll 30, it is too hard.
+- Zero page errors is the bar. The bot always plays a fresh save with no talents, so it is the Run 1 benchmark: it should reach roll 30 in most runs and win only a minority. If it wins most runs, Run 1 is too easy. If it rarely reaches roll 30, it is too hard.
 - This machine is Windows with PowerShell 5. Use `python`, not `python3`, and run commands one per line, since PowerShell 5 has no `&&`.
 - Always use `git --no-pager` for log, diff, and show. Never run commands that open an interactive viewer or editor.
 - Keep it one file unless it grows past roughly 1,500 lines. Then split into `index.html`, `styles.css`, and `game.js` with no build step.
