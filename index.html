@@ -326,12 +326,15 @@ const RARITY={
  min:     {c:15,  u:0, r:0,   l:0,   m:0}};
 const TIERS=[['c','Common'],['u','Uncommon'],['r','Rare'],['l','Legendary'],['m','Mythic']];
 const MAXPICK=3; // each upgrade can be drafted up to 3 times; values add up
+/* ramp upgrades (Parry) do not stack: each pick replaces the last with a higher tier, Common up to Legendary.
+   Once you hold a tier, that tier and every lower one leave the draft for that upgrade. */
+const TI=t=>TIERS.findIndex(x=>x[0]==t), topTier=s=>Object.keys(s.v).sort((a,b)=>TI(b)-TI(a))[0];
 const pct=v=>Math.round(v*1000)/10+'%'; // 0.015 shows as 1.5%
 const RUM_CAP=.04; // Rum Flask heals at most 4% of max HP per round, however many you stack
 /* v: the value each tier grants (only listed tiers can be offered). d(v): the card text for that value. */
 const SK=[
  {id:'cutlass',n:'Heavy Cutlass',v:{c:.15,u:.2,r:.3,l:.45,m:.6},d:v=>`Cutlass strikes deal <b>+${pct(v)} damage</b>.`},
- {id:'parry',n:'Parry',v:{c:.08,u:.12,r:.16,l:.22},d:v=>`Enemy hits deal <b>${pct(v)} less damage</b>. Caps at 60%.`},
+ {id:'parry',n:'Parry',ramp:1,v:{c:.08,u:.12,r:.16,l:.22},d:v=>`Enemy hits deal <b>${pct(v)} less damage</b>.`},
  {id:'bleed',n:'Serrated Blade',v:{u:1,r:2,l:3},d:v=>`Every round, apply <b>${v} Bleed</b>. Each <b>Bleed</b> deals <b>2 damage</b> per round.`},
  {id:'rum',n:'Rum Flask',v:{u:.01,r:.015,l:.025},d:v=>`Heal <b>${pct(v)} max HP</b> every round. Caps at ${pct(RUM_CAP)}.`},
  {id:'tough',n:'Tough as Nails',v:{c:20,u:30,r:45,l:70},d:v=>`<b>+${v} max HP</b> and heal <b>${v} HP</b>.`},
@@ -460,18 +463,21 @@ function rollTier(){
  return 'c';
 }
 function drawCards(force){
- const open=s=>picks(s.id)<(s.max||MAXPICK), out=[];
+ const open=s=>s.ramp?(!G.tiers[s.id]||TI(G.tiers[s.id])<TI(topTier(s))):picks(s.id)<(s.max||MAXPICK), out=[];
+ const allowed=(s,t)=>s.v[t]!=null&&(!s.ramp||!G.tiers[s.id]||TI(t)>TI(G.tiers[s.id]));
  for(let k=0;k<3;k++){
   const rolled=force||rollTier(), want=TIERS.findIndex(([t])=>t==rolled);
   // if nothing is left at the rolled tier, try the next tier down, then up
   const order=[...TIERS.slice(0,want+1).reverse(),...TIERS.slice(want+1)].map(([t])=>t);
-  for(const t of order){const c=SK.filter(s=>open(s)&&s.v[t]!=null&&!out.some(o=>o.s==s));if(c.length){out.push({s:c[Math.floor(Math.random()*c.length)],t});break}}
+  for(const t of order){const c=SK.filter(s=>open(s)&&allowed(s,t)&&!out.some(o=>o.s==s));if(c.length){out.push({s:c[Math.floor(Math.random()*c.length)],t});break}}
  }
  return out;
 }
 function card(s,t){
  const name=TIERS.find(x=>x[0]==t)[1], p=picks(s.id);
- return `<span class="tier">${name}</span><b>${s.n}${p?` <span class="rk">rank ${'I'.repeat(p+1)}</span>`:''}</b><small>${s.d(s.v[t])}</small>`;
+ const rk=s.ramp?(p?` <span class="rk">upgrade</span>`:''):(p?` <span class="rk">rank ${'I'.repeat(p+1)}</span>`:'');
+ const was=s.ramp&&p?` Replaces your <b>${pct(sk(s.id))}</b>.`:'';
+ return `<span class="tier">${name}</span><b>${s.n}${rk}</b><small>${s.d(s.v[t])}${was}</small>`;
 }
 function pickSkill(title,sub,next,force){
  const cards=drawCards(force);
@@ -482,7 +488,7 @@ function pickSkill(title,sub,next,force){
 }
 function learn(id,t){
  const s=SK.find(x=>x.id==id), v=s.v[t];
- G.skills[id]=sk(id)+v;G.picks[id]=picks(id)+1;
+ G.skills[id]=s.ramp?v:sk(id)+v;G.picks[id]=picks(id)+1;
  if(TIERS.findIndex(x=>x[0]==t)>TIERS.findIndex(x=>x[0]==(G.tiers[id]||'c')))G.tiers[id]=t;
  if(id=='tough'){G.maxHp+=v;G.hp+=v}
  if(id=='plate')G.armor+=v;
@@ -584,7 +590,7 @@ function fight(kind,done){
   if(E.hp<=0){q('#bl').textContent=E.n+' falls!';return finish(true)}
   await wait(Math.max(200,560-120-(sk('flint')&&round%3==0?220:0)-(sk('bleed')?220:0)));
   lunge(N);await wait(120);
-  const ed=Math.max(1,Math.round(E.atk*(1-Math.min(.6,sk('parry')))*rnd(.85,1.15)-G.armor));G.hp-=ed;upd();
+  const ed=Math.max(1,Math.round(E.atk*(1-sk('parry'))*rnd(.85,1.15)-G.armor));G.hp-=ed;upd();
   const heavy=ed>=G.maxHp*.12;hit(P,heavy);fx(P,'-'+ed,'#ff8a73',heavy);if(heavy)shake();light('parry');light('plate');
   if(G.hp<=0&&sk('last')&&!stood){stood=true;G.hp=Math.max(1,Math.round(G.maxHp*sk('last')));upd();light('last');fx(P,'LAST STAND','#ff4a3a',true);shake();q('#bl').textContent='Last Stand! The Captain refuses to fall.'}
   if(G.hp<=0){q('#bl').textContent='Your Captain falls!';return finish(false)}
