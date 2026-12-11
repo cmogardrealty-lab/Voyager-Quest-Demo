@@ -209,8 +209,9 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 @keyframes fl{35%{filter:brightness(2.6) drop-shadow(0 0 8px #fff)}}
 @keyframes flr{35%{filter:brightness(1.3) sepia(1) saturate(7) hue-rotate(-35deg) drop-shadow(0 0 10px #ff2a2a)}}
 .fx{position:absolute;left:0;right:0;top:0;aspect-ratio:4/5;max-width:120px;margin:0 auto;pointer-events:none;z-index:4}
-.fx>span{position:absolute;left:50%;top:2%;font-weight:900;font-size:clamp(14px,4.6vw,19px);white-space:nowrap;text-shadow:0 2px 0 #000,0 0 5px #000;animation:fxup 1s ease-out forwards}
+.fx>span{position:absolute;left:50%;top:2%;font-weight:900;font-size:clamp(14px,4.6vw,19px);white-space:nowrap;line-height:1;text-shadow:0 2px 0 #000,0 0 5px #000;animation:fxup 1s ease-out forwards}
 .fx>span.big{font-size:clamp(17px,5.6vw,24px)}
+.fx>span small{display:block;text-align:center;font-size:11px;line-height:1;margin-top:2px;font-weight:800;color:#e7dcc6;opacity:.9}
 @keyframes fxup{0%{transform:translate(-50%,6px) scale(.6);opacity:0}15%{transform:translate(-50%,0) scale(1.1);opacity:1}75%{opacity:1}100%{transform:translate(-50%,-10px) scale(1);opacity:0}}
 @keyframes fxfade{0%,70%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,0);opacity:0}}
 .skr{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;margin-top:5px;min-height:24px}
@@ -226,7 +227,7 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .stage.cove{background:radial-gradient(80% 50% at 50% 20%,#3a4a46,transparent 70%),linear-gradient(#141c1c 0 40%,#2e2a22 40%),#2e2a22}
 .side.e svg{transform:scaleX(-1)}
 .side .bar{height:20px}.side .bar b{line-height:20px;font-size:13px}
-.blog{text-align:center;font-weight:700;min-height:1.5em;margin-top:10px}
+.blog{text-align:center;font-weight:700;font-size:14px;line-height:1.35;height:2.7em;overflow:hidden;margin-top:10px;font-variant-numeric:tabular-nums;word-spacing:1px}
 .pdie{font-size:44px;font-weight:900;text-align:center;font-family:"Pirata One",serif;color:#6e1d1d}
 .big{font-size:22px;font-weight:900;text-align:center}
 .chestw{display:flex;justify-content:center;margin:2px 0 0}
@@ -335,12 +336,12 @@ const RUM_CAP=.25; // Rum Flask heals at most 25% of max HP per battle, however 
 const SK=[
  {id:'cutlass',n:'Heavy Cutlass',v:{c:.15,u:.2,r:.3,l:.45,m:.6},d:v=>`Cutlass strikes deal <b>+${pct(v)} damage</b>.`},
  {id:'parry',n:'Parry',ramp:1,v:{c:.08,u:.12,r:.16,l:.22},d:v=>`Enemy hits deal <b>${pct(v)} less damage</b>.`},
- {id:'bleed',n:'Serrated Blade',v:{u:1,r:2,l:3},d:v=>`Every round, apply <b>${v} Bleed</b>. Each <b>Bleed</b> deals <b>2 damage</b> per round.`},
+ {id:'bleed',n:'Serrated Blade',v:{u:1,r:2,l:3},d:v=>`Every round, apply <b>${v} Bleed</b>. Each <b>Bleed</b> deals <b>1d6</b> damage per round.`},
  {id:'rum',n:'Rum Flask',v:{u:.08,r:.12,l:.18},d:v=>`After every battle you win, heal <b>${pct(v)} max HP</b>. Caps at ${pct(RUM_CAP)}.`},
  {id:'tough',n:'Tough as Nails',v:{c:20,u:30,r:45,l:70},d:v=>`Choose one: <b>+${v} max HP</b>, or heal <b>${v} HP</b>.`},
  {id:'plate',n:'Iron Breastplate',v:{c:1,u:2,r:3,l:5},d:v=>`<b>+${v} Armor</b>. Blocks ${v} damage per enemy hit.`},
  {id:'eye',n:'Keen Eye',v:{c:.05,u:.08,r:.12,l:.18},d:v=>`<b>+${pct(v)} Crit</b> chance. <b>Crits</b> deal double damage.`},
- {id:'flint',n:'Twin Flintlocks',v:{r:.6,l:1,m:1.6},d:v=>`Every 3rd round, <b>Twin Flintlocks</b> deal <b>${pct(v)} of your Attack</b>.`},
+ {id:'flint',n:'Twin Flintlocks',v:{r:.6,l:1,m:1.6},d:v=>`Every 3rd round, <b>Twin Flintlocks</b> deal <b>${pct(v)} of your Attack</b>, rolled on 2d6.`},
  {id:'plunder',n:'Plunderers',v:{c:.15,u:.25,r:.4},d:v=>`<b>+${pct(v)} gold</b> from every source.`},
  {id:'exec',n:'Execute',max:1,v:{m:.4},d:v=>`<b>${pct(v)} chance</b> each round to <b>Execute</b> a non-boss enemy below 35% HP for <b>+60% gold</b>.`},
  {id:'sea',n:'Sea Legs',v:{c:.25,u:.4,r:.6},d:v=>`<b>Storms</b> deal <b>${pct(v)} less damage</b>. Caps at 90%.`},
@@ -552,6 +553,9 @@ const CAPT='--coat:#6b1f1f;--pants:#2a2320;--skin:#c99a72;--trim:#b08d3c';
 const figure=(hat,v)=>`<div class="fig"><svg viewBox="0 0 64 80" style="${v}"><use href="#fig"/>${hat?`<use href="#${hat}"/>`:''}</svg></div>`;
 const FIGHT_SK=['cutlass','eye','flint','bleed','exec','parry','plate','rum','last']; // skills with a combat trigger get an icon under the Captain
 const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* combat dice: strikes and Flintlocks roll 2d6 for their swing (2 = 85%, 7 = 100%, 12 = 115%), Bleed rolls 1d6 per stack */
+const rollD=n=>Array.from({length:n},d6), swing=r=>.79+.03*(r[0]+r[1]);
+const diceTxt=r=>r.length<=4?r.join('+')+'='+r.reduce((a,b)=>a+b,0):r.length+'d6='+r.reduce((a,b)=>a+b,0);
 /* enemy stats right now: non-boss foes grow 4% per roll used */
 /* early: a lighter stat line used through roll `until` (cursed skeletons are 48 / 6 / 1 for the first 5 rolls) */
 function foeStats(kind){const B=FOES[kind],b=B.early&&G.used<=B.early.until?{...B,...B.early}:B,f=kind=='boss'?1:F();return {n:b.n,tier:b.tier,max:Math.round(b.hp*f),atk:Math.round(b.atk*f),ar:Math.round(b.ar*f),g:b.g*f,xp:b.xp}}
@@ -568,9 +572,9 @@ function fight(kind,done){
  const re=(el,c)=>{el.classList.remove(c);void el.offsetWidth;el.classList.add(c)};
  /* floating labels: each one takes the first free row above that fighter, so labels shown together never overlap */
  const LANES=4, LIFE=1000;
- const fx=(side,text,col,big)=>{const box=side.querySelector('.fx'),now=performance.now();box.lanes=box.lanes||Array(LANES).fill(0);
+ const fx=(side,text,col,big,dice)=>{const box=side.querySelector('.fx'),now=performance.now();box.lanes=box.lanes||Array(LANES).fill(0);
   let lane=box.lanes.findIndex(t=>t<=now);if(lane<0)lane=box.lanes.indexOf(Math.min(...box.lanes));box.lanes[lane]=now+LIFE;
-  const sp=document.createElement('span');sp.textContent=text;sp.style.color=col;if(big)sp.className='big';sp.style.top=(lane*24-6)+'px';
+  const sp=document.createElement('span');sp.textContent=text;if(dice){const sm=document.createElement('small');sm.textContent=dice;sp.appendChild(sm)}sp.style.color=col;if(big)sp.className='big';sp.style.top=(lane*36-6)+'px';
   box.appendChild(sp);setTimeout(()=>sp.remove(),LIFE)};
  const fig=side=>side.querySelector('.fig');
  const lunge=side=>{if(RM())return;const g=fig(side);g.classList.remove('lunge','recoil');void g.offsetWidth;g.classList.add('lunge')};
@@ -589,13 +593,14 @@ function fight(kind,done){
   if(kind=='boss'){G.cleared=true;const g=gold(E.g);G.gold+=g;G.loot+=g;G.xpAll+=E.xp;return done()}
   const g=addGold(E.g*(exec?1.6:1));log(`${exec?'Executed':'Defeated'}: ${E.n}. +${g} gold.${rumH>0?` Rum Flask heals ${rumH} HP.`:''}`);gainXP(E.xp,done)},rumH>0?1000:700)};
  /* one round at 1x is about 1100 ms: Captain strikes at 0, each proc gets its own 220 ms beat, enemy strikes at 560 */
- const roundFx=async()=>{round++;q('#bl').textContent='Round '+round;
+ const roundFx=async()=>{round++;
   lunge(P);await wait(120);
-  let d=G.atk*(1+sk('cutlass'))*rnd(.85,1.15),cr=Math.random()<G.crit;if(cr)d*=2;d=Math.max(1,Math.round(d*bane-E.ar));E.hp-=d;upd();
-  hit(N,cr||d>=E.max*.2);fx(N,(cr?'CRIT -':'-')+d,cr?'#f5c84a':'#fff',cr);if(sk('cutlass'))light('cutlass');
+  const sr=rollD(2);let d=G.atk*(1+sk('cutlass'))*swing(sr),cr=Math.random()<G.crit;const line=[`Strike ${sr.join('+')}`];if(cr)d*=2;d=Math.max(1,Math.round(d*bane-E.ar));E.hp-=d;upd();
+  q('#bl').textContent=`R${round}  ${line.join('  ')}`;
+  hit(N,cr||d>=E.max*.2);fx(N,(cr?'CRIT -':'-')+d,cr?'#f5c84a':'#fff',cr,'2d6 '+sr.join('+'));if(sk('cutlass'))light('cutlass');
   if(cr){light('eye');shake();await stop(100)}
-  if(sk('flint')&&round%3==0){await wait(220);const d2=Math.round(G.atk*sk('flint')*bane);E.hp-=d2;upd();hit(N,false);fx(N,'PISTOLS -'+d2,'#ffd27a');light('flint')}
-  if(sk('bleed')){await wait(220);bleed+=sk('bleed');const bd=Math.round(bleed*2*bane);E.hp-=bd;upd();fx(N,'BLEED -'+bd,'#ff6b6b');light('bleed')}
+  if(sk('flint')&&round%3==0){await wait(220);const pr=rollD(2),d2=Math.round(G.atk*sk('flint')*swing(pr)*bane);E.hp-=d2;upd();hit(N,false);fx(N,'PISTOLS -'+d2,'#ffd27a',false,'2d6 '+pr.join('+'));light('flint');line.push(`Pistols ${pr.join('+')}`);q('#bl').textContent=`R${round}  ${line.join('  ')}`}
+  if(sk('bleed')){await wait(220);bleed+=sk('bleed');const br=rollD(bleed),bd=Math.round(br.reduce((a,b)=>a+b,0)*bane);E.hp-=bd;upd();fx(N,'BLEED -'+bd,'#ff6b6b',false,bleed+'d6');light('bleed');line.push(`Bleed ${diceTxt(br)}`);q('#bl').textContent=`R${round}  ${line.join('  ')}`}
   if(sk('exec')&&E.hp>0&&E.hp<E.max*.35&&kind!='boss'&&Math.random()<sk('exec')){light('exec');hit(N,true);fx(N,'EXECUTE','#ff4a3a',true);shake();q('#bl').textContent='Execute! One clean stroke ends it.';E.hp=0;upd();return finish(true,true)}
   if(E.hp<=0){q('#bl').textContent=E.n+' falls!';return finish(true)}
   await wait(Math.max(200,560-120-(sk('flint')&&round%3==0?220:0)-(sk('bleed')?220:0)));
