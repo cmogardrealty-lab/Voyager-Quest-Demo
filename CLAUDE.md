@@ -14,9 +14,10 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 ## Code map (inside the single script block)
 
 - `TY`, `BOARD`, `CELLS`, `N`, `SIDE`: tile types, colors, the 40-tile layout (ports at 0 and 20), ring positions on an 11x11 grid.
+- `ESCALATE`, `TILES`, `escalate()`: `TILES` is this run's board, reset from `BOARD` in `newRun()`. At roll 10 the 3 Calm seas tiles become Rival pirates, at roll 20 the 3 Trade wind tiles become Navy patrols.
 - `place()`, `CAM`: moves the ship token and pans the camera layer (`#cam`) so the ship stays centered in the `#bw` viewport.
 - `tileInfo(t)`, `showTip(i)`: the tap or landing label for each tile, built from live numbers.
-- `RARITY`, `TIERS`: draft odds per tier (Common, Uncommon, Rare, Legendary, Mythic), rising with level and port visits. Tune odds here.
+- `RARITY`, `TIERS`: draft odds per tier (Common, Uncommon, Rare, Legendary, Mythic), rising with level, port visits and rolls used. Tune odds here.
 - `SK`: upgrade definitions. `v` holds the value per tier, `d(v)` builds the card text from that value. Up to 3 picks per upgrade (`MAXPICK`), values add up. `drawCards()` rolls the 1-of-3 draft, `learn(id, tier)` applies it.
 - `newRun()`, `G`: run state.
 - Roll flow: `#roll` click rolls the d20 (`d20()`, `showD20()`), then `move()`, `land()`, `endTurn()`. `move()` handles the once-per-lap mid-roll Port stop.

@@ -121,6 +121,8 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .t.sel{outline:2px solid #f3ead8;outline-offset:1px;z-index:2}
 .tip>b:first-child{display:block;font-family:"Pirata One",serif;font-weight:400;font-size:19px;line-height:1.1;filter:brightness(.55) saturate(1.4)}
 .t.hit{animation:hit .4s}
+.t.turn{animation:turn 1.2s}
+@keyframes turn{0%,40%{box-shadow:0 0 0 3px #e05a5a,0 0 16px #e05a5a}}
 @keyframes hit{50%{transform:scale(1.12)}}
 .mid{grid-area:2/2/11/11;margin:8px;border-radius:6px;border:1px dashed #64748b40;background:radial-gradient(circle,#1e293b 0,#0f172a00 70%);position:relative;overflow:hidden}
 .mid svg.cmp{position:absolute;left:50%;top:50%;width:78%;aspect-ratio:1;transform:translate(-50%,-50%)}
@@ -288,6 +290,11 @@ const BOARD=['port','merchant','calm','myst','rival','storm','merchant','wind','
  'port','merchant','rival','wind','tavern','storm','cove','merchant','myst','rival',
  'navy','calm','merchant','storm','cove','wind','myst','rival','tavern','navy'];
 const N=BOARD.length, SIDE=11;
+/* ESCALATE: as rolls are used, quiet tiles turn hostile for the rest of the run. TILES is this run's board. */
+const ESCALATE=[
+ {at:10,tiles:[2,17,31],to:'rival',msg:'Rival crews close in. 3 Calm seas tiles become Rival pirates.'},
+ {at:20,tiles:[7,23,35],to:'navy', msg:'The Navy blockades the trade winds. 3 Trade wind tiles become Navy patrols.'}];
+let TILES=[...BOARD];
 /* tile info: name and what it does, with the exact numbers for the current roll */
 function tileInfo(t){
  const f=F(), foe=k=>{const e=foeStats(k);return `Duel a <b>${e.n}</b>: ${e.max} HP, ${e.atk} Attack, ${e.ar} Armor. Win <b>${gold(e.g)} gold</b> and <b>${e.xp} XP</b>.`};
@@ -303,16 +310,20 @@ const stormDmg=()=>Math.round(G.maxHp*.1*(1-Math.min(.9,sk('sea'))));
 const CELLS=[];{const L=SIDE-1;for(let c=0;c<=L;c++)CELLS.push([0,c]);for(let r=1;r<=L;r++)CELLS.push([r,L]);for(let c=L-1;c>=0;c--)CELLS.push([L,c]);for(let r=L-1;r>0;r--)CELLS.push([r,0])}
 /* RARITY: draft odds for every 1-of-3 pick (level-up, fencing master, treasure map).
    Each card rolls its tier from these weights, then a random upgrade offered at that tier.
-   weight = base + perLevel * (level - 1) + perPort * (ports visited), never below min.
-   Starting values: base     Common 58, Uncommon 30, Rare 10, Legendary 3,   Mythic 0.3
-                    perLevel Common -3, Uncommon 0,  Rare 2.5, Legendary 1,  Mythic 0.15
-                    perPort  Common -2, Uncommon 0,  Rare 2,  Legendary 0.8, Mythic 0.1
-                    min      Common 20 (the others only grow) */
+   weight = base + perLevel * (level - 1) + perPort * (ports visited) + perRoll * (rolls used), never below min.
+   Starting values: base     Common 64,   Uncommon 28, Rare 6,    Legendary 1.5,  Mythic 0.15
+                    perLevel Common -4,   Uncommon 0,  Rare 3,    Legendary 1.3,  Mythic 0.2
+                    perPort  Common -2,   Uncommon 0,  Rare 2,    Legendary 1,    Mythic 0.12
+                    perRoll  Common -0.3, Uncommon 0,  Rare 0.25, Legendary 0.12, Mythic 0.015
+                    min      Common 15 (the others only grow)
+   Roughly: level 2 at roll 4 is Rare 10%, Legendary 3%. Level 4 at roll 12 with 2 ports is Rare 21%, Legendary 9%.
+   Level 7 at roll 25 with 5 ports is Rare 37%, Legendary 16%, Mythic 2%. */
 const RARITY={
- base:    {c:58,u:30,r:10, l:3,  m:0.3},
- perLevel:{c:-3,u:0, r:2.5,l:1,  m:0.15},
- perPort: {c:-2,u:0, r:2,  l:0.8,m:0.1},
- min:     {c:20,u:0, r:0,  l:0,  m:0}};
+ base:    {c:64,  u:28,r:6,   l:1.5, m:0.15},
+ perLevel:{c:-4,  u:0, r:3,   l:1.3, m:0.2},
+ perPort: {c:-2,  u:0, r:2,   l:1,   m:0.12},
+ perRoll: {c:-0.3,u:0, r:0.25,l:0.12,m:0.015},
+ min:     {c:15,  u:0, r:0,   l:0,   m:0}};
 const TIERS=[['c','Common'],['u','Uncommon'],['r','Rare'],['l','Legendary'],['m','Mythic']];
 const MAXPICK=3; // each upgrade can be drafted up to 3 times; values add up
 const pct=v=>Math.round(v*1000)/10+'%'; // 0.015 shows as 1.5%
@@ -378,7 +389,7 @@ const log=t=>{$('#log').textContent=t};
 const tip=document.createElement('div');tip.className='tip';tip.setAttribute('role','status');bw.appendChild(tip);
 let tipT=0,tipAt=-1;
 function showTip(i,ms){
- const t=BOARD[i],el=$('#t'+i);hideTip();tipAt=i;el.classList.add('sel');
+ const t=TILES[i],el=$('#t'+i);hideTip();tipAt=i;el.classList.add('sel');
  tip.innerHTML=`<b style="color:${TY[t][1]}">${TY[t][0]}</b>${tileInfo(t)}`;tip.style.setProperty('--c',TY[t][1]);tip.classList.add('on');
  // tile position in the viewport, from the camera's target (not mid-pan), then clamp the label inside the viewport
  const W=bw.clientWidth,H=bw.clientHeight,w=tip.offsetWidth,h=tip.offsetHeight;
@@ -387,6 +398,12 @@ function showTip(i,ms){
  const below=y+el.offsetHeight+6, above=y-h-6;
  tip.style.top=Math.max(6,Math.min(H-h-6,(y+el.offsetHeight/2<H/2?below:above)))+'px';
  clearTimeout(tipT);tipT=setTimeout(hideTip,ms||3500);
+}
+function setTile(i,t){TILES[i]=t;const el=$('#t'+i);el.style.setProperty('--c',TY[t][1]);el.setAttribute('aria-label',TY[t][0]);el.querySelector('use').setAttribute('href','#i-'+t)}
+function escalate(){
+ for(const w of ESCALATE)if(G.used>=w.at&&G.esc<ESCALATE.indexOf(w)+1){G.esc=ESCALATE.indexOf(w)+1;
+  for(const i of w.tiles){setTile(i,w.to);const el=$('#t'+i);el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn')}
+  log(w.msg)}
 }
 function hideTip(){tip.classList.remove('on');if(tipAt>=0)$('#t'+tipAt).classList.remove('sel');tipAt=-1}
 board.addEventListener('click',e=>{const el=e.target.closest('.t');if(!el)return;const i=+el.dataset.i;if(tipAt==i)hideTip();else showTip(i)});
@@ -421,7 +438,8 @@ const opt=(t,s,r)=>`<b>${r?`<span class="r">${r}</span>`:''}${t}</b>${s?`<small>
 /* run flow */
 function newRun(){
  const mh=120+META.hp*15; // keep in step with TRACK.stats per-rank values
- G={hp:mh,maxHp:mh,atk:12+META.atk*2,armor:2+META.arm,crit:.05+(perk('crit')?.05:0),gold:perk('purse')?30:0,reroll:perk('reroll')?1:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{},cleared:false,kills:0,loot:0};
+ G={hp:mh,maxHp:mh,atk:12+META.atk*2,armor:2+META.arm,crit:.05+(perk('crit')?.05:0),gold:perk('purse')?30:0,reroll:perk('reroll')?1:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{},cleared:false,kills:0,loot:0,esc:0};
+ BOARD.forEach((t,i)=>setTile(i,t));
  hud();place();log('Roll the d20 to set sail.');busy=false;$('#roll').disabled=false;
 }
 function addGold(v){v=gold(v);G.gold+=v;G.loot+=v;pop(tok,'+'+v+' gold','#e0bb5c');return v}
@@ -432,7 +450,7 @@ function lvlCheck(next){
  pickSkill('Level up!',`You heal <b>${healed} HP</b>. Choose 1 upgrade:`,()=>lvlCheck(next));
 }
 function tierWeights(){
- const w={};for(const[t]of TIERS)w[t]=Math.max(RARITY.min[t],RARITY.base[t]+RARITY.perLevel[t]*(G.lvl-1)+RARITY.perPort[t]*G.ports);
+ const w={};for(const[t]of TIERS)w[t]=Math.max(RARITY.min[t],RARITY.base[t]+RARITY.perLevel[t]*(G.lvl-1)+RARITY.perPort[t]*G.ports+RARITY.perRoll[t]*G.used);
  return w;
 }
 function rollTier(){
@@ -480,7 +498,7 @@ $('#roll').onclick=()=>{
    stops there for a shop visit, then the remaining tiles resume. Landing on a Port is a normal stop and does not use it. */
 function move(n,done){let s=0;const st=()=>{G.pos=(G.pos+1)%N;if(G.pos==0)G.lap++;place();
  if(++s<n){
-  if(BOARD[G.pos]=='port'&&G.portLap!==G.lap){G.portLap=G.lap;const left=n-s,el=$('#t'+G.pos);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');
+  if(TILES[G.pos]=='port'&&G.portLap!==G.lap){G.portLap=G.lap;const left=n-s,el=$('#t'+G.pos);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');
    log(`You pass a port and drop anchor. ${left} tile${left>1?'s':''} still to sail.`);
    return setTimeout(()=>shop(()=>{log(`Back under sail. ${left} tile${left>1?'s':''} to go.`);setTimeout(st,300)}),300)}
   setTimeout(st,170)}
@@ -489,10 +507,11 @@ function endTurn(){
  hud();
  if(G.hp<=0)return over(false);
  if(G.rolls<=0)return setTimeout(()=>{log('The Navy flagship draws alongside. The Admiral boards!');fight('boss',()=>over(G.hp>0))},500);
+ escalate();
  busy=false;$('#roll').disabled=false;
 }
 function land(done,noWind){
- const t=BOARD[G.pos],el=$('#t'+G.pos);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');showTip(G.pos,2200);
+ const t=TILES[G.pos],el=$('#t'+G.pos);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');showTip(G.pos,2200);
  const f=F();
  if(t=='calm'){const g=addGold(8*f);log(`Calm seas. Your crew fishes up ${g} gold.`);return done()}
  if(t=='storm'){const dmg=stormDmg();G.hp-=dmg;bw.classList.remove('shake');void bw.offsetWidth;bw.classList.add('shake');pop(tok,'-'+dmg,'#ff8a73');log(`A storm throws you across the deck. You lose ${dmg} HP.`);return done()}
