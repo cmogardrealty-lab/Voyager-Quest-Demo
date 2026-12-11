@@ -259,7 +259,7 @@ const BOARD=['port','merchant','calm','myst','rival','storm','wind','cove','tave
 /* tile info: name and what it does, with the exact numbers for the current roll */
 function tileInfo(t){
  const f=F(), foe=k=>{const e=foeStats(k);return `Duel a <b>${e.n}</b>: ${e.max} HP, ${e.atk} Attack, ${e.ar} Armor. Win <b>${gold(e.g)} gold</b> and <b>${e.xp} XP</b>.`};
- return {port:'Shop for healing, <b>max HP</b>, <b>Attack</b>, <b>Armor</b> and <b>upgrades</b>.',
+ return {port:'Shop for healing, <b>max HP</b>, <b>Attack</b>, <b>Armor</b> and <b>upgrades</b>. Sailing past stops here <b>once per lap</b>.',
   merchant:foe('merchant'),rival:foe('rival'),cove:foe('cove'),navy:foe('navy'),
   storm:`Lose <b>${stormDmg()} HP</b>.`,
   myst:'A random event. Take a risk or walk away.',
@@ -361,7 +361,7 @@ const opt=(t,s,r)=>`<b>${r?`<span class="r">${r}</span>`:''}${t}</b>${s?`<small>
 /* run flow */
 function newRun(){
  const mh=120+META.hp*15;
- G={hp:mh,maxHp:mh,atk:12+META.atk*2,armor:2,crit:.05,gold:META.purse*20,xp:0,lvl:1,pos:0,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{},cleared:false,kills:0,loot:0};
+ G={hp:mh,maxHp:mh,atk:12+META.atk*2,armor:2,crit:.05,gold:META.purse*20,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{},cleared:false,kills:0,loot:0};
  hud();place();log('Roll the dice to set sail.');busy=false;$('#roll').disabled=false;
 }
 function addGold(v){v=gold(v);G.gold+=v;G.loot+=v;pop(tok,'+'+v+' gold','#e0bb5c');return v}
@@ -415,7 +415,15 @@ $('#roll').onclick=()=>{
  [d1,d2].forEach(d=>{d.classList.remove('roll');void d.offsetWidth;d.classList.add('roll')});
  let k=0;const sp=setInterval(()=>{die(d1,d6());die(d2,d6(),1);if(++k>5){clearInterval(sp);die(d1,a);die(d2,b,1);G.rolls--;G.used++;hud();move(a+b,()=>land(endTurn))}},85);
 };
-function move(n,done){let s=0;const st=()=>{G.pos=(G.pos+1)%24;place();if(++s<n)setTimeout(st,170);else setTimeout(done,220)};st()}
+/* move n tiles. Once per lap (a lap starts each time you sail onto tile 0), sailing past a Port mid-roll
+   stops there for a shop visit, then the remaining tiles resume. Landing on a Port is a normal stop and does not use it. */
+function move(n,done){let s=0;const st=()=>{G.pos=(G.pos+1)%24;if(G.pos==0)G.lap++;place();
+ if(++s<n){
+  if(BOARD[G.pos]=='port'&&G.portLap!==G.lap){G.portLap=G.lap;const left=n-s,el=$('#t'+G.pos);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');
+   log(`You pass a port and drop anchor. ${left} tile${left>1?'s':''} still to sail.`);
+   return setTimeout(()=>shop(()=>{log(`Back under sail. ${left} tile${left>1?'s':''} to go.`);setTimeout(st,300)}),300)}
+  setTimeout(st,170)}
+ else setTimeout(done,220)};st()}
 function endTurn(){
  hud();
  if(G.hp<=0)return over(false);
@@ -599,7 +607,7 @@ function chest(earned){
 }
 $('#spd').onclick=()=>{SPEED=SPEED==1?2:1;$('#spd').textContent='x'+SPEED};
 die($('#d1'),3);die($('#d2'),4,1);
-G={hp:120,maxHp:120,atk:12,armor:2,crit:.05,gold:0,xp:0,lvl:1,pos:0,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{}};hud();place();
+G={hp:120,maxHp:120,atk:12,armor:2,crit:.05,gold:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{}};hud();place();
 modal(`<h2>Pirate Dice</h2><p>Roll to sail the ring. Board ships and raid coves, where your Captain duels whoever stands on deck. Shop at ports, gamble in taverns, and pick 1 of 3 upgrades every level.</p><p>After <b>30 rolls</b> the Navy Admiral boards your ship. Defeat the Admiral.</p>`,[{label:'Set sail',cls:'go',fn:newRun},{label:opt("Captain's chest",META.d+' doubloons in your hoard'),fn:()=>chest(0)}]);
 }
 </script>

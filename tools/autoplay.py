@@ -69,6 +69,15 @@ def play(browser, url):
         roll = page.query_selector(ROLL)
         if roll and roll.is_enabled():
             roll.click()
+    if result == "timed out":
+        # say where the run stalled: open overlay title, board log, and combat log if any
+        state = page.evaluate("""() => [
+            document.querySelector('.ov h2')?.innerText || 'no overlay',
+            document.querySelector('#log')?.textContent || '',
+            document.querySelector('#bl')?.textContent || '',
+            'roll ' + (document.querySelector('#roll')?.disabled ? 'disabled' : 'enabled'),
+        ].join(' | ')""")
+        result += " | " + state
     page.close()
     return result, errors, seen, boss
 
