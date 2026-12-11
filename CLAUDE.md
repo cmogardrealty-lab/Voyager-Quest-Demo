@@ -21,7 +21,7 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 - `SK`: upgrade definitions. `v` holds the value per tier, `d(v)` builds the card text from that value. Up to 3 picks per upgrade (`MAXPICK`), values add up. `drawCards()` rolls the 1-of-3 draft, `learn(id, tier)` applies it.
 - `newRun()`, `G`: run state.
 - Roll flow: `#roll` click rolls the d20 (`d20()`, `showD20()`), then `move()`, `land()`, `endTurn()`. `move()` handles the once-per-lap mid-roll Port stop.
-- `fight(kind, done)`: the Captain's auto-duel in a modal, run as a timed sequence per round. `FOES` holds base enemy stats and `foeStats(kind)` scales them with `F() = 1 + rollsUsed * 0.04`. The boss does not scale.
+- `fight(kind, done)`: the Captain's auto-duel in a modal, run as a timed sequence per round. `FOES` holds base enemy stats and flat XP per tier. `foeStats(kind)` scales HP, Attack, Armor and gold with `F() = 1 + 0.03 * rollsUsed + 0.0009 * rollsUsed^2` (x1.39 at roll 10, x1.96 at 20, x2.71 at 30). XP does not scale. The boss does not scale.
 - `TRACK`: the Doubloon Talent Track. `stats` holds each stat's per-rank value, cost (`base + step x ranks bought`) and max rank. `perks` unlock at Captain's Rank thresholds (total ranks). `capRank()`, `perk(id)`, `rankCost(t)` read it. Tune progression here.
 - `shop()`, `tavern()`, `mystery()`, `over()`: the other screens. `chest(earned)` opens the chest on the run's doubloons and shows the Talent Track.
 - `modal(html, opts)`: generic overlay with option buttons.
@@ -51,7 +51,7 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 ## Balance (first pass, change freely but keep a free player able to win)
 
 - Start: 120 HP, 12 attack, 2 armor, 5% crit. XP to next level: `14 + level * 10`. Level-up heals 30%.
-- Foes (base, before scaling): merchant deck guard 36 HP / 4 atk, rival pirate 55 / 7, cursed skeleton (cove tile) 48 / 6, Navy marine 66 / 8, Navy Admiral boss 560 / 21 / 3 armor.
+- Foes (base, before scaling), with flat XP: Basic merchant deck guard 36 HP / 4 atk, 16 XP. Fighter rival pirate 55 / 7 and Navy marine 66 / 8, 28 XP. Elite cursed skeleton (cove tile) 72 / 9 / 2 armor, 40 XP. Boss Navy Admiral 560 / 21 / 3 armor, 100 XP.
 
 ## Product rules (the owner set these, do not change without asking)
 

@@ -297,7 +297,7 @@ const ESCALATE=[
 let TILES=[...BOARD];
 /* tile info: name and what it does, with the exact numbers for the current roll */
 function tileInfo(t){
- const f=F(), foe=k=>{const e=foeStats(k);return `Duel a <b>${e.n}</b>: ${e.max} HP, ${e.atk} Attack, ${e.ar} Armor. Win <b>${gold(e.g)} gold</b> and <b>${e.xp} XP</b>.`};
+ const f=F(), foe=k=>{const e=foeStats(k);return `${e.tier} foe. Duel a <b>${e.n}</b>: ${e.max} HP, ${e.atk} Attack, ${e.ar} Armor. Win <b>${gold(e.g)} gold</b> and <b>${e.xp} XP</b>.`};
  return {port:'Shop for healing, <b>max HP</b>, <b>Attack</b>, <b>Armor</b> and <b>upgrades</b>. Sailing past stops here <b>once per lap</b>.',
   merchant:foe('merchant'),rival:foe('rival'),cove:foe('cove'),navy:foe('navy'),
   storm:`Lose <b>${stormDmg()} HP</b>.`,
@@ -371,7 +371,8 @@ const rankCost=t=>t.base+t.step*META[t.k];
 const save=()=>{try{localStorage.setItem('pdl-meta-v1',JSON.stringify(META))}catch(e){}};
 save();
 let G,busy=false,SPEED=1;
-const sk=id=>G.skills[id]||0, picks=id=>G.picks[id]||0, F=()=>1+G.used*0.04, gold=v=>Math.round(v*(1+sk('plunder')));
+const sk=id=>G.skills[id]||0, picks=id=>G.picks[id]||0, F=()=>1+G.used*0.03+G.used*G.used*0.0009, // enemy strength: x1.39 at roll 10, x1.96 at roll 20, x2.71 at roll 30
+  gold=v=>Math.round(v*(1+sk('plunder')));
 
 /* board */
 const board=$('#board');
@@ -438,12 +439,12 @@ const opt=(t,s,r)=>`<b>${r?`<span class="r">${r}</span>`:''}${t}</b>${s?`<small>
 /* run flow */
 function newRun(){
  const mh=120+META.hp*15; // keep in step with TRACK.stats per-rank values
- G={hp:mh,maxHp:mh,atk:12+META.atk*2,armor:2+META.arm,crit:.05+(perk('crit')?.05:0),gold:perk('purse')?30:0,reroll:perk('reroll')?1:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{},cleared:false,kills:0,loot:0,esc:0};
+ G={hp:mh,maxHp:mh,atk:12+META.atk*2,armor:2+META.arm,crit:.05+(perk('crit')?.05:0),gold:perk('purse')?30:0,reroll:perk('reroll')?1:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{},cleared:false,kills:0,loot:0,esc:0,xpAll:0};
  BOARD.forEach((t,i)=>setTile(i,t));
  hud();place();log('Roll the d20 to set sail.');busy=false;$('#roll').disabled=false;
 }
 function addGold(v){v=gold(v);G.gold+=v;G.loot+=v;pop(tok,'+'+v+' gold','#e0bb5c');return v}
-function gainXP(v,next){G.xp+=v;lvlCheck(next)}
+function gainXP(v,next){G.xp+=v;G.xpAll+=v;lvlCheck(next)}
 function lvlCheck(next){
  if(G.xp<xpNext()){hud();return next()}
  G.xp-=xpNext();G.lvl++;const before=G.hp;G.hp=Math.min(G.maxHp,G.hp+Math.round(G.maxHp*(perk('heal')?.45:.3)));const healed=G.hp-before;hud();
@@ -527,18 +528,19 @@ function land(done,noWind){
 }
 
 /* combat */
+/* FOES: base stats grow with F() as the run goes on. XP is flat per tier so every kill stays worth the same: Basic 16, Fighter 28, Elite 40, Boss 100. */
 const FOES={
- merchant:{n:'Merchant deck guard',hp:36,atk:4,ar:0,g:22,xp:10,st:'deck',hat:'',v:'--coat:#6a5a3a;--pants:#3a3326;--skin:#c99a72;--trim:#8a7a5a'},
- rival:{n:'Rival pirate',hp:55,atk:7,ar:1,g:40,xp:17,st:'deck',hat:'h-tricorn',v:'--coat:#2b2b2b;--pants:#1a1a1a;--skin:#b58663;--trim:#7a2b2b'},
- cove:{n:'Cursed skeleton',hp:48,atk:6,ar:1,g:34,xp:14,st:'cove',hat:'h-skull',v:'--coat:#2f3a2c;--pants:#232a21;--skin:#d9d2bf;--shirt:#d9d2bf;--eye:#d9d2bf;--trim:#5b6b52'},
- navy:{n:'Navy marine',hp:66,atk:8,ar:2,g:30,xp:24,st:'deck',hat:'h-shako',v:'--coat:#7d2222;--pants:#d9d2bf;--skin:#c99a72;--belt:#e7e2d4;--trim:#c7ccd4'},
- boss:{n:'Navy Admiral',hp:560,atk:21,ar:3,g:150,xp:0,st:'deck',hat:'h-bicorne',v:'--coat:#1b2a4a;--pants:#e7e2d4;--skin:#d1a582;--belt:#111;--trim:#c9a24a'}};
+ merchant:{n:'Merchant deck guard',tier:'Basic',hp:36,atk:4,ar:0,g:22,xp:16,st:'deck',hat:'',v:'--coat:#6a5a3a;--pants:#3a3326;--skin:#c99a72;--trim:#8a7a5a'},
+ rival:{n:'Rival pirate',tier:'Fighter',hp:55,atk:7,ar:1,g:40,xp:28,st:'deck',hat:'h-tricorn',v:'--coat:#2b2b2b;--pants:#1a1a1a;--skin:#b58663;--trim:#7a2b2b'},
+ cove:{n:'Cursed skeleton',tier:'Elite',hp:72,atk:9,ar:2,g:48,xp:40,st:'cove',hat:'h-skull',v:'--coat:#2f3a2c;--pants:#232a21;--skin:#d9d2bf;--shirt:#d9d2bf;--eye:#d9d2bf;--trim:#5b6b52'},
+ navy:{n:'Navy marine',tier:'Fighter',hp:66,atk:8,ar:2,g:30,xp:28,st:'deck',hat:'h-shako',v:'--coat:#7d2222;--pants:#d9d2bf;--skin:#c99a72;--belt:#e7e2d4;--trim:#c7ccd4'},
+ boss:{n:'Navy Admiral',tier:'Boss',hp:560,atk:21,ar:3,g:150,xp:100,st:'deck',hat:'h-bicorne',v:'--coat:#1b2a4a;--pants:#e7e2d4;--skin:#d1a582;--belt:#111;--trim:#c9a24a'}};
 const CAPT='--coat:#6b1f1f;--pants:#2a2320;--skin:#c99a72;--trim:#b08d3c';
 const figure=(hat,v)=>`<div class="fig"><svg viewBox="0 0 64 80" style="${v}"><use href="#fig"/>${hat?`<use href="#${hat}"/>`:''}</svg></div>`;
 const FIGHT_SK=['cutlass','eye','flint','bleed','exec','parry','plate','rum','last']; // skills with a combat trigger get an icon under the Captain
 const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* enemy stats right now: non-boss foes grow 4% per roll used */
-function foeStats(kind){const b=FOES[kind],f=kind=='boss'?1:F();return {n:b.n,max:Math.round(b.hp*f),atk:Math.round(b.atk*f),ar:Math.round(b.ar*f),g:b.g*f,xp:Math.round(b.xp*f)}}
+function foeStats(kind){const b=FOES[kind],f=kind=='boss'?1:F();return {n:b.n,tier:b.tier,max:Math.round(b.hp*f),atk:Math.round(b.atk*f),ar:Math.round(b.ar*f),g:b.g*f,xp:b.xp}}
 function fight(kind,done){
  const b=FOES[kind];
  const E=foeStats(kind);E.hp=E.max;
@@ -567,7 +569,7 @@ function fight(kind,done){
  const finish=(win,exec)=>{endd=true;setTimeout(()=>{o.remove();hud();
   if(!win){G.hp=Math.min(G.hp,0);return done()}
   G.kills++;
-  if(kind=='boss'){G.cleared=true;const g=gold(E.g);G.gold+=g;G.loot+=g;return done()}
+  if(kind=='boss'){G.cleared=true;const g=gold(E.g);G.gold+=g;G.loot+=g;G.xpAll+=E.xp;return done()}
   const g=addGold(E.g*(exec?1.6:1));log(`${exec?'Executed':'Defeated'}: ${E.n}. +${g} gold.`);gainXP(E.xp,done)},700)};
  /* one round at 1x is about 1100 ms: Captain strikes at 0, each proc gets its own 220 ms beat, enemy strikes at 560, Rum heals 240 ms later */
  const roundFx=async()=>{round++;q('#bl').textContent='Round '+round;
@@ -682,7 +684,7 @@ function over(win){
   <svg class="crest" aria-hidden="true"><use href="#${win?'i-rival':'i-cove'}"/></svg>
   <h2>${win?'Admiral defeated!':'Lost at sea'}</h2>
   <p class="verdict">${win?"The Admiral's colors hit the deck. Every port on the chart will know your name.":`Your Captain went down fighting on roll ${G.used}. The crew will drink to your name tonight.`}</p>
-  <ul class="ledger">${row('Rolls sailed',G.used+' of 30')}${row('Rank reached','Level '+G.lvl)}${row('Foes defeated',G.kills)}${row('Gold plundered',G.loot)}${row('Upgrades drafted',ups)}</ul>
+  <ul class="ledger">${row('Rolls sailed',G.used+' of 30')}${row('Rank reached','Level '+G.lvl)}${row('Foes defeated',G.kills)}${row('XP earned',G.xpAll)}${row('Gold plundered',G.loot)}${row('Upgrades drafted',ups)}</ul>
   <ul class="ledger sum">${row('Gold in the hold, '+G.gold+' / 5',banked)}${row(win?'Victory bounty':'Rolls survived',bonus)}${row('Doubloons earned','+'+earned)}</ul>`,
   [{label:"Open the Captain's chest",cls:'go',fn:()=>chest(earned)}],o=>o.querySelector('.md').classList.add('endlog',win?'won':'lost'));
 }
