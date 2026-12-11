@@ -240,7 +240,25 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .hoard b{font-family:"Pirata One",serif;font-weight:400;font-size:40px;color:#7a5a12;font-variant-numeric:tabular-nums;vertical-align:-3px}
 .gain{text-align:center;font-weight:900;color:#2f7d62;margin:0 0 6px!important}
 .sect{margin:10px 0 2px;padding-top:8px;border-top:1.5px solid #2a211855;text-align:center;font-size:13px;font-weight:900;letter-spacing:.5px;color:#5a4e3e;text-transform:uppercase}
-.opt.loot{border-color:#7a5a12;background:linear-gradient(#f4ead4,#eadcbc)}
+.tal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;text-align:left;margin:8px 0;padding:10px 12px;background:linear-gradient(#f4ead4,#eadcbc);color:var(--cardink);border:1.5px solid #7a5a12;border-radius:5px;box-shadow:0 3px 0 #2a211855}
+.tal:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 #2a211855}
+.tal:disabled{opacity:.6}
+.tal .tn>b{display:block;font-size:17px}.tal small{display:block;font-size:13px;color:#3a3127}
+.tal .cost{grid-row:1/3;grid-column:2;font-weight:900;color:#7a5a12;white-space:nowrap}
+.pips{display:flex;gap:3px}.pips i{width:12px;height:6px;border-radius:1px;background:#2a211826}.pips i.on{background:var(--brass)}
+.rank{margin:8px 0 0;padding:10px 12px;border:2px solid var(--brass);border-radius:5px;background:#2a21180d;text-align:center}
+.rk1{display:flex;justify-content:center;align-items:baseline;gap:10px;font-weight:900;color:#5a4e3e;text-transform:uppercase;letter-spacing:1px;font-size:13px}
+.rk1 b{font-family:"Pirata One",serif;font-weight:400;font-size:34px;color:#6e1d1d;letter-spacing:0}
+.rbar{height:8px;margin:4px 0 6px;background:#2a211826;border-radius:4px;overflow:hidden}.rbar i{display:block;height:100%;background:linear-gradient(90deg,#8a6d2c,var(--gold))}
+.rank small{font-size:13px;color:#3a3127}
+.perks{list-style:none;margin:4px 0 8px;padding:0;position:relative}
+.perks::before{content:"";position:absolute;left:15px;top:10px;bottom:10px;width:2px;background:#2a211833}
+.perks li{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;opacity:.6}
+.perks li.got{opacity:1}
+.perks .rb{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:#e2d6bd;border:2px solid #2a211866;position:relative}
+.perks li.got .rb{background:var(--brass);color:#1f1a14;border-color:#7a5a12}
+.perks li>span>b{display:block}.perks small{display:block;font-size:13px;color:#3a3127}
+.perks .st{font-size:12px;font-weight:900;color:#5a4e3e;white-space:nowrap}.perks li.got .st{color:#2f7d62}
 .md.endlog{--fr:#9b2c2c;border:4px double var(--fr);outline:2px solid var(--brass);outline-offset:-10px;padding-top:0;background:radial-gradient(120% 90% at 50% 30%,#ece2cc 50%,#cdb995 100%)}
 .md.endlog.won{--fr:var(--brass)}
 .ribbon{margin:0 -18px 6px;padding:6px 0 5px;text-align:center;background:linear-gradient(#7a2121,#5e1818);color:#f3ead8;font-family:"Pirata One",serif;font-size:20px;letter-spacing:2px;border-bottom:2px solid var(--brass);text-shadow:0 2px 0 #0007}
@@ -313,11 +331,32 @@ const SK=[
  {id:'exec',n:'Execute',v:{r:.12,l:.2,m:.3},d:v=>`<b>${pct(v)} chance</b> each round to <b>Execute</b> a non-boss enemy below 35% HP for <b>+60% gold</b>.`},
  {id:'sea',n:'Sea Legs',v:{c:.25,u:.4,r:.6},d:v=>`<b>Storms</b> deal <b>${pct(v)} less damage</b>. Caps at 90%.`},
  {id:'last',n:'Last Stand',max:1,v:{m:.3},d:v=>`Once per fight, survive a killing blow at <b>${pct(v)} max HP</b>.`}];
-let META={d:0,hp:0,atk:0,purse:0};
+/* TRACK: the Doubloon Talent Track. Each stat rank costs base + step x (ranks already bought), up to max ranks.
+   Captain's Rank = total stat ranks. Perks unlock at rank thresholds and apply to every run. */
+const TRACK={
+ stats:[
+  {k:'hp', n:'Seasoned hide', per:15,unit:'max HP',base:25,step:15,max:10},
+  {k:'atk',n:'Damascus steel',per:2, unit:'Attack',base:30,step:18,max:10},
+  {k:'arm',n:'Boarding mail', per:1, unit:'Armor', base:35,step:22,max:10}],
+ perks:[
+  {rank:2, id:'purse', n:'Hidden purse',    d:'Start every run with <b>+30 gold</b>.'},
+  {rank:4, id:'reroll',n:"Gambler's luck",  d:'Once per run, <b>reroll</b> a draft for free.'},
+  {rank:6, id:'heal',  n:'Field surgeon',   d:'Level-ups heal <b>45%</b> of max HP instead of 30%.'},
+  {rank:9, id:'crit',  n:'Steady hand',     d:'Start every run with <b>+5% Crit</b>.'},
+  {rank:12,id:'bane',  n:"Admiral's bane",  d:'Deal <b>+15% damage</b> to the Navy Admiral.'}]};
+/* save v2: {v:2, d, hp, atk, arm}. v1 saves were {d, hp, atk, purse}; v0 saves were {d, hull, can, purse}.
+   Old stat ranks keep their value (15 HP and 2 Attack per rank). Old purse ranks are refunded as doubloons,
+   at what they cost (30, 60, 90...), since starting gold is now a free perk. */
+let META={v:2,d:0,hp:0,atk:0,arm:0};
 try{const old=JSON.parse(localStorage.getItem('pdl-meta-v1')||'{}');
  if('hull'in old){old.hp=(old.hp||0)+old.hull;delete old.hull}
  if('can'in old){old.atk=(old.atk||0)+old.can;delete old.can}
+ if(!old.v&&old.purse>0){for(let k=0;k<old.purse;k++)old.d=(old.d||0)+30*(k+1)}
+ delete old.purse;old.v=2;
+ for(const k of['d','hp','atk','arm'])old[k]=Math.max(0,Math.floor(+old[k]||0));
  Object.assign(META,old)}catch(e){}
+const capRank=()=>TRACK.stats.reduce((a,t)=>a+META[t.k],0), perk=id=>capRank()>=TRACK.perks.find(p=>p.id==id).rank;
+const rankCost=t=>t.base+t.step*META[t.k];
 const save=()=>{try{localStorage.setItem('pdl-meta-v1',JSON.stringify(META))}catch(e){}};
 save();
 let G,busy=false,SPEED=1;
@@ -381,15 +420,15 @@ const opt=(t,s,r)=>`<b>${r?`<span class="r">${r}</span>`:''}${t}</b>${s?`<small>
 
 /* run flow */
 function newRun(){
- const mh=120+META.hp*15;
- G={hp:mh,maxHp:mh,atk:12+META.atk*2,armor:2,crit:.05,gold:META.purse*20,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{},cleared:false,kills:0,loot:0};
+ const mh=120+META.hp*15; // keep in step with TRACK.stats per-rank values
+ G={hp:mh,maxHp:mh,atk:12+META.atk*2,armor:2+META.arm,crit:.05+(perk('crit')?.05:0),gold:perk('purse')?30:0,reroll:perk('reroll')?1:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{},cleared:false,kills:0,loot:0};
  hud();place();log('Roll the d20 to set sail.');busy=false;$('#roll').disabled=false;
 }
 function addGold(v){v=gold(v);G.gold+=v;G.loot+=v;pop(tok,'+'+v+' gold','#e0bb5c');return v}
 function gainXP(v,next){G.xp+=v;lvlCheck(next)}
 function lvlCheck(next){
  if(G.xp<xpNext()){hud();return next()}
- G.xp-=xpNext();G.lvl++;const before=G.hp;G.hp=Math.min(G.maxHp,G.hp+Math.round(G.maxHp*.3));const healed=G.hp-before;hud();
+ G.xp-=xpNext();G.lvl++;const before=G.hp;G.hp=Math.min(G.maxHp,G.hp+Math.round(G.maxHp*(perk('heal')?.45:.3)));const healed=G.hp-before;hud();
  pickSkill('Level up!',`You heal <b>${healed} HP</b>. Choose 1 upgrade:`,()=>lvlCheck(next));
 }
 function tierWeights(){
@@ -418,7 +457,9 @@ function card(s,t){
 function pickSkill(title,sub,next){
  const cards=drawCards();
  if(!cards.length)return next();
- modal(`<h2>${title}</h2><p style="text-align:center">${sub}</p>`,cards.map(({s,t})=>({label:card(s,t),cls:'opt cd t'+t,fn:()=>{learn(s.id,t);next()}})));
+ const opts=cards.map(({s,t})=>({label:card(s,t),cls:'opt cd t'+t,fn:()=>{learn(s.id,t);next()}}));
+ if(G.reroll>0)opts.push({label:opt("Gambler's luck",'<b>Reroll</b> these cards. Free, once per run.'),cls:'opt rer',fn:()=>{G.reroll--;pickSkill(title,sub,next)}});
+ modal(`<h2>${title}</h2><p style="text-align:center">${sub}</p>`,opts);
 }
 function learn(id,t){
  const s=SK.find(x=>x.id==id), v=s.v[t];
@@ -483,6 +524,7 @@ function fight(kind,done){
  const b=FOES[kind];
  const E=foeStats(kind);E.hp=E.max;
  let round=0,bleed=0,endd=false,stood=false;
+ const bane=kind=='boss'&&perk('bane')?1.15:1; // Admiral's bane perk
  const icons=FIGHT_SK.filter(k=>sk(k)).map(k=>`<span class="ski" data-sk="${k}" title="${SK.find(s=>s.id==k).n}"><svg><use href="#s-${k}"/></svg></span>`).join('');
  const o=modal(`<h2>${E.n}</h2><div class="stage ${b.st}" style="--t:${1/SPEED}"><div class="bat"><div class="side" id="ps"><div class="fx"></div>${figure('h-tricorn',CAPT)}<div class="nm">Captain</div><div class="bar"><i id="pb"></i><b id="pt"></b></div><div class="skr">${icons}</div></div>
   <div class="side e" id="es"><div class="fx"></div>${figure(b.hat,b.v)}<div class="nm">${E.n}</div><div class="bar"><i id="eb"></i><b id="et"></b></div><div class="skr"></div></div></div></div><div class="blog" id="bl">Steel drawn...</div>`,[]);
@@ -511,11 +553,11 @@ function fight(kind,done){
  /* one round at 1x is about 1100 ms: Captain strikes at 0, each proc gets its own 220 ms beat, enemy strikes at 560, Rum heals 240 ms later */
  const roundFx=async()=>{round++;q('#bl').textContent='Round '+round;
   lunge(P);await wait(120);
-  let d=G.atk*(1+sk('cutlass'))*rnd(.85,1.15),cr=Math.random()<G.crit;if(cr)d*=2;d=Math.max(1,Math.round(d-E.ar));E.hp-=d;upd();
+  let d=G.atk*(1+sk('cutlass'))*rnd(.85,1.15),cr=Math.random()<G.crit;if(cr)d*=2;d=Math.max(1,Math.round(d*bane-E.ar));E.hp-=d;upd();
   hit(N,cr||d>=E.max*.2);fx(N,(cr?'CRIT -':'-')+d,cr?'#f5c84a':'#fff',cr);if(sk('cutlass'))light('cutlass');
   if(cr){light('eye');shake();await stop(100)}
-  if(sk('flint')&&round%3==0){await wait(220);const d2=Math.round(G.atk*sk('flint'));E.hp-=d2;upd();hit(N,false);fx(N,'PISTOLS -'+d2,'#ffd27a');light('flint')}
-  if(sk('bleed')){await wait(220);bleed+=sk('bleed');const bd=bleed*2;E.hp-=bd;upd();fx(N,'BLEED -'+bd,'#ff6b6b');light('bleed')}
+  if(sk('flint')&&round%3==0){await wait(220);const d2=Math.round(G.atk*sk('flint')*bane);E.hp-=d2;upd();hit(N,false);fx(N,'PISTOLS -'+d2,'#ffd27a');light('flint')}
+  if(sk('bleed')){await wait(220);bleed+=sk('bleed');const bd=Math.round(bleed*2*bane);E.hp-=bd;upd();fx(N,'BLEED -'+bd,'#ff6b6b');light('bleed')}
   if(sk('exec')&&E.hp>0&&E.hp<E.max*.35&&kind!='boss'&&Math.random()<sk('exec')){light('exec');hit(N,true);fx(N,'EXECUTE','#ff4a3a',true);shake();q('#bl').textContent='Execute! One clean stroke ends it.';E.hp=0;upd();return finish(true,true)}
   if(E.hp<=0){q('#bl').textContent=E.n+' falls!';return finish(true)}
   await wait(Math.max(200,560-120-(sk('flint')&&round%3==0?220:0)-(sk('bleed')?220:0)));
@@ -608,14 +650,29 @@ const CHEST_SVG=`<svg class="chest" viewBox="0 0 120 92" aria-hidden="true">
  <rect x="54" y="47" width="12" height="14" rx="1.5" fill="#c9a24a" stroke="#1f140b" stroke-width="1.5"/><path d="M60 52v4" stroke="#1f140b" stroke-width="2"/>
  <g class="lid"><path d="M18 44C18 24 102 24 102 44z" fill="#6b4529" stroke="#1f140b" stroke-width="2"/><path d="M18 40c4-14 80-14 84 0" stroke="#b08d3c" stroke-width="4" fill="none"/></g>
 </svg>`;
-function chest(earned){
+function chest(earned,scroll){
  earned=+earned||0;
- const ups=[['hp','Seasoned hide','<b>+15 starting HP</b>'],['atk','Damascus steel','<b>+2 starting Attack</b>'],['purse','Hidden purse','<b>+20 starting gold</b>']];
- const cost=k=>30*(META[k]+1);
+ const rank=capRank(), next=TRACK.perks.find(p=>p.rank>rank), prev=[...TRACK.perks].reverse().find(p=>p.rank<=rank);
+ const lo=prev?prev.rank:0, hi=next?next.rank:rank, prog=next?(rank-lo)/(hi-lo)*100:100;
+ const stat=t=>{const r=META[t.k],c=rankCost(t),full=r>=t.max;
+  return `<button class="tal" data-buy="${t.k}" ${full||META.d<c?'disabled':''}><span class="tn"><b>${t.n}</b><small><b>+${t.per} ${t.unit}</b> per rank. Now <b>+${r*t.per}</b>.</small></span>
+   <span class="pips">${Array.from({length:t.max},(_,i)=>`<i class="${i<r?'on':''}"></i>`).join('')}</span>
+   <span class="cost">${full?'Max rank':c+' doubloons'}</span></button>`};
+ const perkRow=p=>`<li class="${rank>=p.rank?'got':''}"><span class="rb">${p.rank}</span><span><b>${p.n}</b><small>${p.d}</small></span><span class="st">${rank>=p.rank?'Unlocked':'Rank '+p.rank}</span></li>`;
  const o=modal(`<h2>Captain's chest</h2><div class="chestw${earned?'':' open'}">${CHEST_SVG}</div>
   <p class="hoard"><b id="dbl">${META.d-earned}</b> doubloons</p>${earned?`<p class="gain">+${earned} from this voyage</p>`:''}
-  <div class="sect">Spend your plunder on upgrades for every future run</div>`,
-  ups.map(([k,t,s])=>({label:opt(t+(META[k]?' '+'I'.repeat(Math.min(META[k],5))+(META[k]>5?'+':''):''),s,cost(k)+' doubloons'),cls:'opt loot',off:META.d<cost(k),fn:()=>{META.d-=cost(k);META[k]++;save();chest()}})).concat([{label:'Set sail',cls:'go',fn:newRun}]));
+  <div class="rank"><div class="rk1"><span>Captain's Rank</span><b>${rank}</b></div>
+   <div class="rbar"><i style="width:${prog}%"></i></div>
+   <small>${next?`${next.rank-rank} more rank${next.rank-rank>1?'s':''} to unlock <b>${next.n}</b>`:'Every perk unlocked'}</small></div>
+  <div class="sect">Talents: every rank lasts forever</div>
+  ${TRACK.stats.map(stat).join('')}
+  <div class="sect">Rank perks</div>
+  <ul class="perks">${TRACK.perks.map(perkRow).join('')}</ul>`,
+  [{label:'Set sail',cls:'go',fn:newRun}],
+  o=>{o.querySelectorAll('[data-buy]').forEach(b=>b.addEventListener('click',()=>{
+    const t=TRACK.stats.find(x=>x.k==b.dataset.buy),c=rankCost(t);if(META.d<c||META[t.k]>=t.max)return;
+    META.d-=c;META[t.k]++;save();const sc=o.querySelector('.md').scrollTop;o.remove();chest(0,sc)}));
+   if(scroll)o.querySelector('.md').scrollTop=scroll});
  if(!earned)return;
  // open the lid, then count the hoard up to its new total
  const w=o.querySelector('.chestw'),n=o.querySelector('#dbl'),from=META.d-earned,to=META.d;
@@ -628,7 +685,7 @@ function chest(earned){
 $('#spd').onclick=()=>{SPEED=SPEED==1?2:1;$('#spd').textContent='x'+SPEED};
 showD20(20);
 G={hp:120,maxHp:120,atk:12,armor:2,crit:.05,gold:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{}};hud();place();
-modal(`<h2>Pirate Dice</h2><p>Roll to sail the ring. Board ships and raid coves, where your Captain duels whoever stands on deck. Shop at ports, gamble in taverns, and pick 1 of 3 upgrades every level.</p><p>After <b>30 rolls</b> the Navy Admiral boards your ship. Defeat the Admiral.</p>`,[{label:'Set sail',cls:'go',fn:newRun},{label:opt("Captain's chest",META.d+' doubloons in your hoard'),fn:()=>chest(0)}]);
+modal(`<h2>Pirate Dice</h2><p>Roll to sail the ring. Board ships and raid coves, where your Captain duels whoever stands on deck. Shop at ports, gamble in taverns, and pick 1 of 3 upgrades every level.</p><p>After <b>30 rolls</b> the Navy Admiral boards your ship. Defeat the Admiral.</p>`,[{label:'Set sail',cls:'go',fn:newRun},{label:opt("Captain's chest",`Talent Track. ${META.d} doubloons, Captain's Rank ${capRank()}.`),fn:()=>chest(0)}]);
 }
 </script>
 </body>

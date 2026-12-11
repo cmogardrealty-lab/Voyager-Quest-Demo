@@ -8,7 +8,7 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 
 - Single self-contained file: `index.html` (HTML, CSS, JS inline, no build step, no dependencies).
 - Only external load: Google Fonts (Pirata One, Nunito). The game must still work if fonts fail.
-- Meta progress saved in `localStorage` key `pdl-meta-v1`. Older saves used `{d, hull, can, purse}` and then `{d, hp, atk, purse}`; the loader migrates both so nobody loses doubloons or stat investments. Always wrap storage in try/catch. If keys are renamed, migrate old saves.
+- Meta progress saved in `localStorage` key `pdl-meta-v1` as `{v: 2, d, hp, atk, arm}` (doubloons and Talent Track ranks). Older saves used `{d, hull, can, purse}` and then `{d, hp, atk, purse}`; the loader migrates both so nobody loses doubloons or stat investments. Old purse ranks are refunded as doubloons at what they cost (30, 60, 90, and so on), because starting gold is now a free perk. Always wrap storage in try/catch. If keys are renamed, migrate old saves.
 - Phone-first: designed for a 390px wide portrait screen, max width 480px.
 
 ## Code map (inside the single script block)
@@ -21,7 +21,8 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 - `newRun()`, `G`: run state.
 - Roll flow: `#roll` click rolls the d20 (`d20()`, `showD20()`), then `move()`, `land()`, `endTurn()`. `move()` handles the once-per-lap mid-roll Port stop.
 - `fight(kind, done)`: the Captain's auto-duel in a modal, run as a timed sequence per round. `FOES` holds base enemy stats and `foeStats(kind)` scales them with `F() = 1 + rollsUsed * 0.04`. The boss does not scale.
-- `shop()`, `tavern()`, `mystery()`, `over()`, `chest()`: the other screens.
+- `TRACK`: the Doubloon Talent Track. `stats` holds each stat's per-rank value, cost (`base + step x ranks bought`) and max rank. `perks` unlock at Captain's Rank thresholds (total ranks). `capRank()`, `perk(id)`, `rankCost(t)` read it. Tune progression here.
+- `shop()`, `tavern()`, `mystery()`, `over()`: the other screens. `chest(earned)` opens the chest on the run's doubloons and shows the Talent Track.
 - `modal(html, opts)`: generic overlay with option buttons.
 
 ## Progression design (roguelite, not a fresh-run roguelike)
