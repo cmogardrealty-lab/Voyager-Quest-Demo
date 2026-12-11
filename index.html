@@ -337,7 +337,7 @@ const SK=[
  {id:'parry',n:'Parry',ramp:1,v:{c:.08,u:.12,r:.16,l:.22},d:v=>`Enemy hits deal <b>${pct(v)} less damage</b>.`},
  {id:'bleed',n:'Serrated Blade',v:{u:1,r:2,l:3},d:v=>`Every round, apply <b>${v} Bleed</b>. Each <b>Bleed</b> deals <b>2 damage</b> per round.`},
  {id:'rum',n:'Rum Flask',v:{u:.01,r:.015,l:.025},d:v=>`Heal <b>${pct(v)} max HP</b> every round. Caps at ${pct(RUM_CAP)}.`},
- {id:'tough',n:'Tough as Nails',v:{c:20,u:30,r:45,l:70},d:v=>`<b>+${v} max HP</b> and heal <b>${v} HP</b>.`},
+ {id:'tough',n:'Tough as Nails',v:{c:20,u:30,r:45,l:70},d:v=>`Choose one: <b>+${v} max HP</b>, or heal <b>${v} HP</b>.`},
  {id:'plate',n:'Iron Breastplate',v:{c:1,u:2,r:3,l:5},d:v=>`<b>+${v} Armor</b>. Blocks ${v} damage per enemy hit.`},
  {id:'eye',n:'Keen Eye',v:{c:.05,u:.08,r:.12,l:.18},d:v=>`<b>+${pct(v)} Crit</b> chance. <b>Crits</b> deal double damage.`},
  {id:'flint',n:'Twin Flintlocks',v:{r:.6,l:1,m:1.6},d:v=>`Every 3rd round, <b>Twin Flintlocks</b> deal <b>${pct(v)} of your Attack</b>.`},
@@ -482,15 +482,22 @@ function card(s,t){
 function pickSkill(title,sub,next,force){
  const cards=drawCards(force);
  if(!cards.length)return next();
- const opts=cards.map(({s,t})=>({label:card(s,t),cls:'opt cd t'+t,fn:()=>{learn(s.id,t);next()}}));
+ const opts=cards.map(({s,t})=>({label:card(s,t),cls:'opt cd t'+t,fn:()=>s.id=='tough'?toughChoice(t,next):(learn(s.id,t),next())}));
  if(G.reroll>0)opts.push({label:opt("Gambler's luck",'<b>Reroll</b> these cards. Free, once per run.'),cls:'opt rer',fn:()=>{G.reroll--;pickSkill(title,sub,next,force)}});
  modal(`<h2>${title}</h2><p style="text-align:center">${sub}</p>`,opts);
 }
-function learn(id,t){
+/* Tough as Nails is either/or: grow max HP (current HP rises by the same amount, missing HP stays missing) or heal */
+function toughChoice(t,next){
+ const v=SK.find(x=>x.id=='tough').v[t], heal=Math.min(v,G.maxHp-G.hp);
+ modal(`<h2>Tough as Nails</h2><p style="text-align:center">HP ${G.hp} / ${G.maxHp}. Choose one:</p>`,[
+  {label:opt('Harden',`<b>+${v} max HP</b>. Now ${G.hp+v} / ${G.maxHp+v}.`),fn:()=>{learn('tough',t,'max');next()}},
+  {label:opt('Patch up',`Heal <b>${heal} HP</b>. Now ${G.hp+heal} / ${G.maxHp}.`),off:heal<=0,fn:()=>{learn('tough',t,'heal');next()}}]);
+}
+function learn(id,t,mode){
  const s=SK.find(x=>x.id==id), v=s.v[t];
  G.skills[id]=s.ramp?v:sk(id)+v;G.picks[id]=picks(id)+1;
  if(TIERS.findIndex(x=>x[0]==t)>TIERS.findIndex(x=>x[0]==(G.tiers[id]||'c')))G.tiers[id]=t;
- if(id=='tough'){G.maxHp+=v;G.hp+=v}
+ if(id=='tough'){if(mode=='heal')G.hp=Math.min(G.maxHp,G.hp+v);else{G.maxHp+=v;G.hp+=v}}
  if(id=='plate')G.armor+=v;
  if(id=='eye')G.crit+=v;
  hud();
