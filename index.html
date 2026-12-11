@@ -614,13 +614,16 @@ function mystery(done){
     [opt('Buy a blade','<b>+4 Attack</b>.',Math.round(30*f)+' gold'),()=>{const c=Math.round(30*f);G.gold-=c;G.atk+=4;log('A keen new edge. +4 Attack.')},null,G.gold<Math.round(30*f)],
     [opt('Decline','Keep your gold.'),()=>log('You slip past the cove.')]]],
   ()=>['Marooned sailor','A ragged sailor waves from a sandbar.',[
-    [opt('Take him aboard',`<b>+15 max HP</b>, heal <b>15 HP</b>, and gain <b>${Math.round(10*f)} XP</b>.`),null,'sail'],
+    [opt('Take him aboard',`<b>60%</b>: a good hand, <b>+15 max HP</b> and <b>${Math.round(10*f)} XP</b>. <b>40%</b>: a mutineer, steals up to <b>${Math.round(25*f)} gold</b> and deals <b>${Math.round(10*f)} damage</b>.`),null,'sail'],
     [opt('Leave him','Nothing happens.'),()=>log('His shouts fade behind you.')]]]];
  const [t,txt,os]=ev[Math.floor(Math.random()*ev.length)]();
  log(t+'!');
  modal(`<h2>${t}</h2><p style="text-align:center">${txt}</p>`,os.map(([l,fn,sp,off])=>({label:l,off,fn:()=>{
   if(sp=='map'){G.rolls=Math.max(1,G.rolls-2);hud();return pickSkill('X marks the spot','You dig up a chest and a new talent:',done)}
-  if(sp=='sail'){G.maxHp+=15;G.hp+=15;log('The sailor knows these waters.');hud();return gainXP(Math.round(10*f),done)}
+  if(sp=='sail'){
+   if(Math.random()<.6){G.maxHp+=15;G.hp+=15;log('The sailor knows these waters. +15 max HP.');hud();return gainXP(Math.round(10*f),done)}
+   const st=Math.min(G.gold,Math.round(25*f)),d=Math.round(10*f);G.gold-=st;G.hp-=d;pop(tok,'-'+d,'#ff8a73');
+   log(`A mutineer! He slashes you for ${d} HP${st?` and slips overboard with ${st} gold`:''}.`);hud();return done()}
   fn();hud();done()}})));
 }
 
