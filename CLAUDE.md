@@ -13,12 +13,13 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 
 ## Code map (inside the single script block)
 
-- `TY`, `BOARD`, `CELLS`: tile types, colors, the 24-tile layout, ring positions on a 7x7 grid. Cursed cove tiles sit at positions 7 and 17.
+- `TY`, `BOARD`, `CELLS`, `N`, `SIDE`: tile types, colors, the 40-tile layout (ports at 0 and 20), ring positions on an 11x11 grid.
+- `place()`, `CAM`: moves the ship token and pans the camera layer (`#cam`) so the ship stays centered in the `#bw` viewport.
 - `tileInfo(t)`, `showTip(i)`: the tap or landing label for each tile, built from live numbers.
 - `RARITY`, `TIERS`: draft odds per tier (Common, Uncommon, Rare, Legendary, Mythic), rising with level and port visits. Tune odds here.
 - `SK`: upgrade definitions. `v` holds the value per tier, `d(v)` builds the card text from that value. Up to 3 picks per upgrade (`MAXPICK`), values add up. `drawCards()` rolls the 1-of-3 draft, `learn(id, tier)` applies it.
 - `newRun()`, `G`: run state.
-- Roll flow: `#roll` click, `move()`, `land()`, `endTurn()`.
+- Roll flow: `#roll` click rolls the d20 (`d20()`, `showD20()`), then `move()`, `land()`, `endTurn()`. `move()` handles the once-per-lap mid-roll Port stop.
 - `fight(kind, done)`: the Captain's auto-duel in a modal, run as a timed sequence per round. `FOES` holds base enemy stats and `foeStats(kind)` scales them with `F() = 1 + rollsUsed * 0.04`. The boss does not scale.
 - `shop()`, `tavern()`, `mystery()`, `over()`, `chest()`: the other screens.
 - `modal(html, opts)`: generic overlay with option buttons.
@@ -48,7 +49,7 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 ## Balance (first pass, change freely but keep a free player able to win)
 
 - Start: 120 HP, 12 attack, 2 armor, 5% crit. XP to next level: `14 + level * 10`. Level-up heals 30%.
-- Foes (base, before scaling): merchant deck guard 36 HP / 4 atk, rival pirate 55 / 7, cursed skeleton (cove tile) 48 / 6, Navy marine 66 / 8, Navy Admiral boss 420 / 18 / 3 armor.
+- Foes (base, before scaling): merchant deck guard 36 HP / 4 atk, rival pirate 55 / 7, cursed skeleton (cove tile) 48 / 6, Navy marine 66 / 8, Navy Admiral boss 560 / 21 / 3 armor.
 
 ## Product rules (the owner set these, do not change without asking)
 

@@ -107,40 +107,49 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 <div class="hud" id="hud"></div>
 
 <style>
-.boardw{position:relative;width:100%;aspect-ratio:1;user-select:none}
-.board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(7,minmax(0,1fr));gap:4px;width:100%;height:100%}
+.boardw{--ts:62px;--tg:6px;--pad:240px;position:relative;width:100%;height:min(92vw,380px);overflow:hidden;user-select:none;border:2px solid var(--line);border-radius:8px;background:#0f172a;box-shadow:0 4px 14px #0009}
+.boardw::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 28px #000c;border-radius:6px;z-index:5}
+.cam{position:absolute;left:0;top:0;padding:var(--pad);will-change:transform;transition:transform .22s ease-out;
+ background:linear-gradient(#94a3b812 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,#94a3b812 1px,transparent 1px) 0 0/34px 34px,linear-gradient(#94a3b81c 1px,transparent 1px) 0 0/170px 170px,linear-gradient(90deg,#94a3b81c 1px,transparent 1px) 0 0/170px 170px,radial-gradient(closest-side,#1e293b,#0f172a)}
+.board{position:relative;display:grid;grid-template-columns:repeat(11,var(--ts));grid-template-rows:repeat(11,var(--ts));gap:var(--tg)}
 .t{--c:#94a3b8;border-radius:5px;display:grid;place-items:center;position:relative;background:linear-gradient(#1e293b,#111a2b);border:1.5px solid color-mix(in srgb,var(--c) 70%,#0000);box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--c) 45%,#0000),0 2px 3px #0009}
 .t svg{width:60%;height:60%;fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:square;stroke-linejoin:miter;filter:drop-shadow(0 1px 1px #000)}
 .t{cursor:pointer}
 .t:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
-.tip{position:absolute;z-index:6;left:0;top:0;width:min(78%,300px);background:var(--card);color:var(--cardink);border:2px solid var(--line);border-left:5px solid var(--c,#64748b);border-radius:5px;padding:7px 10px;font-size:13px;line-height:1.35;box-shadow:0 6px 16px #000c;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .15s}
+.tip{position:absolute;z-index:7;left:0;top:0;width:min(82%,300px);background:var(--card);color:var(--cardink);border:2px solid var(--line);border-left:5px solid var(--c,#64748b);border-radius:5px;padding:7px 10px;font-size:13px;line-height:1.35;box-shadow:0 6px 16px #000c;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .15s}
 .tip.on{visibility:visible;opacity:1}
 .t.sel{outline:2px solid #f3ead8;outline-offset:1px;z-index:2}
 .tip>b:first-child{display:block;font-family:"Pirata One",serif;font-weight:400;font-size:19px;line-height:1.1;filter:brightness(.55) saturate(1.4)}
 .t.hit{animation:hit .4s}
 @keyframes hit{50%{transform:scale(1.12)}}
-.mid{grid-area:2/2/7/7;border-radius:6px;border:1px solid #64748b40;background:linear-gradient(#94a3b80f 1px,transparent 1px) 0 0/20% 20%,linear-gradient(90deg,#94a3b80f 1px,transparent 1px) 0 0/20% 20%,radial-gradient(circle at 50% 42%,#1e293b,#0f172a 75%);box-shadow:inset 0 0 30px #000a;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:8px;text-align:center}
-.mid svg.cmp{position:absolute;left:50%;top:6%;width:64%;aspect-ratio:1;transform:translateX(-50%)}
-.boss{position:relative;background:#0b1220e6;border:1px solid #9b2c2c99;border-radius:5px;padding:3px 12px;font-weight:900;font-size:14px}
+.mid{grid-area:2/2/11/11;margin:8px;border-radius:6px;border:1px dashed #64748b40;background:radial-gradient(circle,#1e293b 0,#0f172a00 70%);position:relative;overflow:hidden}
+.mid svg.cmp{position:absolute;left:50%;top:50%;width:78%;aspect-ratio:1;transform:translate(-50%,-50%)}
+.mid .rh{position:absolute;inset:0;width:100%;height:100%}
+.voy{display:flex;justify-content:center;margin:0 0 8px}
+.log{text-align:center}
+.boss{position:relative;text-align:center;background:#0b1220e6;border:1px solid #9b2c2c99;border-radius:5px;padding:3px 12px;font-weight:900;font-size:14px}
 .boss em{color:#e05a5a;font-style:normal;font-size:18px}
-.log{position:relative;font-size:13px;font-weight:700;min-height:2.6em;margin-top:6px;text-shadow:0 1px 2px #000a}
-.tok{position:absolute;width:13%;aspect-ratio:4/3;transition:left .16s,top .16s;pointer-events:none;filter:drop-shadow(0 3px 2px #0008);z-index:3}
+.log{position:relative;font-size:14px;font-weight:700;min-height:2.8em;margin:8px 4px 0;text-shadow:0 1px 2px #000a}
+.tok{position:absolute;left:0;top:0;width:calc(var(--ts)*1.08);aspect-ratio:4/3;transition:left .16s,top .16s;pointer-events:none;filter:drop-shadow(0 3px 2px #0008);z-index:3}
 .tok svg{width:100%;height:100%}
 .shake{animation:shk .45s}
 @keyframes shk{20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,0)}}
 .pop{position:absolute;z-index:9;font-weight:900;font-size:20px;pointer-events:none;text-shadow:0 2px 0 #000,0 0 6px #000;animation:pop 1s forwards;white-space:nowrap}
 @keyframes pop{0%{transform:translate(-50%,0) scale(.6);opacity:0}15%{transform:translate(-50%,-8px) scale(1.15);opacity:1}100%{transform:translate(-50%,-46px) scale(1);opacity:0}}
 </style>
+<div class="voy"><div class="boss" id="boss"></div></div>
 <div class="boardw" id="bw">
- <div class="board" id="board"></div>
- <div class="tok" id="tok"><svg><use href="#ship"/></svg></div>
+ <div class="cam" id="cam"><div class="board" id="board"></div></div>
 </div>
+<div class="log" id="log" role="status">Roll the d20 to set sail.</div>
 
 <style>
 .ctrl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:12px}
-.dice{display:flex;gap:6px}
-.die{width:44px;height:44px;background:#e7dcc6;border:1.5px solid var(--line);border-radius:7px;box-shadow:inset 0 -4px 0 #0003,0 3px 0 #0008}
-.die.roll{animation:tum .55s}
+.d20{width:64px;height:64px;filter:drop-shadow(0 3px 0 #0008)}
+.d20 .f{fill:#e7dcc6;stroke:var(--line);stroke-width:2;stroke-linejoin:round}
+.d20 .e{fill:none;stroke:#2a211866;stroke-width:1.2}
+.d20 text{font:900 19px Nunito,system-ui,sans-serif;fill:#6e1d1d;text-anchor:middle}
+.d20.roll{animation:tum .6s}
 @keyframes tum{30%{transform:rotate(140deg) translateY(-10px)}70%{transform:rotate(300deg)}}
 .rollb{background:linear-gradient(#a83434,var(--red) 55%,#7a2121);color:#f3ead8;border:2px solid var(--brass);border-radius:8px;font-family:"Pirata One",serif;font-size:30px;min-height:64px;text-shadow:0 2px 0 #0008;box-shadow:inset 0 -6px 0 #0005,0 4px 0 #3e1010}
 .rollb:active{transform:translateY(3px);box-shadow:inset 0 -3px 0 #0005,0 1px 0 #3e1010}
@@ -151,12 +160,12 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .note{font-size:13px;opacity:.7;margin-top:14px}
 </style>
 <div class="ctrl">
- <div class="dice"><svg class="die" id="d1" viewBox="0 0 30 30"></svg><svg class="die" id="d2" viewBox="0 0 30 30"></svg></div>
+ <svg class="d20" id="d20" viewBox="0 0 60 60" role="img" aria-label="d20"><path class="f" d="M30 3l24 13.5v27L30 57 6 43.5v-27z"/><path class="e" d="M30 14l15 25H15zM30 3v11M54 16.5 45 39M6 16.5 15 39M30 57l-15-18M30 57l15-18M6 43.5 15 39M54 43.5 45 39"/><text id="d20n" x="30" y="35">20</text></svg>
  <button class="rollb" id="roll">Roll</button>
  <button class="spd" id="spd" aria-label="Battle speed">x1</button>
 </div>
 <div class="sks" id="sks"></div>
-<p class="note">Prototype: placeholder shapes and first-pass numbers. Plunder carries between runs as doubloons.</p>
+<p class="note">Prototype: placeholder shapes and first-pass numbers. Plunder carries between runs as doubloons. Tap any tile to read it.</p>
 </div>
 
 <style>
@@ -255,7 +264,12 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.random()*(b-a), d6=()=>1+Math.floor(Math.random()*6);
 const TY={port:['Port','#7fb08f'],merchant:['Merchant ship','#c9a24a'],rival:['Rival pirate','#d0564f'],storm:['Storm','#9aa6b6'],myst:['Mystery','#a993cf'],tavern:['Tavern','#d08a4a'],navy:['Navy patrol','#6f95d1'],cove:['Cursed cove','#a8bb93'],calm:['Calm seas','#6aa3bf'],wind:['Trade wind','#79bfa4']};
-const BOARD=['port','merchant','calm','myst','rival','storm','wind','cove','tavern','myst','navy','merchant','port','calm','rival','myst','storm','cove','wind','tavern','navy','myst','rival','merchant'];
+/* 40-tile ring, clockwise from the top-left corner. Ports at 0 and 20. */
+const BOARD=['port','merchant','calm','myst','rival','storm','merchant','wind','cove','tavern',
+ 'navy','merchant','myst','rival','storm','merchant','cove','calm','myst','navy',
+ 'port','merchant','rival','wind','tavern','storm','cove','merchant','myst','rival',
+ 'navy','calm','merchant','storm','cove','wind','myst','rival','tavern','navy'];
+const N=BOARD.length, SIDE=11;
 /* tile info: name and what it does, with the exact numbers for the current roll */
 function tileInfo(t){
  const f=F(), foe=k=>{const e=foeStats(k);return `Duel a <b>${e.n}</b>: ${e.max} HP, ${e.atk} Attack, ${e.ar} Armor. Win <b>${gold(e.g)} gold</b> and <b>${e.xp} XP</b>.`};
@@ -268,7 +282,7 @@ function tileInfo(t){
   wind:'Sail <b>3 more tiles</b>.'}[t];
 }
 const stormDmg=()=>Math.round(G.maxHp*.1*(1-Math.min(.9,sk('sea'))));
-const CELLS=[];for(let c=0;c<7;c++)CELLS.push([0,c]);for(let r=1;r<7;r++)CELLS.push([r,6]);for(let c=5;c>=0;c--)CELLS.push([6,c]);for(let r=5;r>0;r--)CELLS.push([r,0]);
+const CELLS=[];{const L=SIDE-1;for(let c=0;c<=L;c++)CELLS.push([0,c]);for(let r=1;r<=L;r++)CELLS.push([r,L]);for(let c=L-1;c>=0;c--)CELLS.push([L,c]);for(let r=L-1;r>0;r--)CELLS.push([r,0])}
 /* RARITY: draft odds for every 1-of-3 pick (level-up, fencing master, treasure map).
    Each card rolls its tier from these weights, then a random upgrade offered at that tier.
    weight = base + perLevel * (level - 1) + perPort * (ports visited), never below min.
@@ -312,9 +326,13 @@ const sk=id=>G.skills[id]||0, picks=id=>G.picks[id]||0, F=()=>1+G.used*0.04, gol
 /* board */
 const board=$('#board');
 board.innerHTML=BOARD.map((t,i)=>{const[r,c]=CELLS[i];return `<div class="t" id="t${i}" data-i="${i}" role="button" tabindex="0" aria-label="${TY[t][0]}" style="grid-area:${r+1}/${c+1};--c:${TY[t][1]}"><svg><use href="#i-${t}"/></svg></div>`}).join('')+
- `<div class="mid"><svg class="cmp" aria-hidden="true"><use href="#compass"/></svg><div class="boss" id="boss"></div><div class="log" id="log">Roll the dice to set sail.</div></div>`;
-const tok=$('#tok'), bw=$('#bw');
-function place(){const el=$('#t'+G.pos);tok.style.left=(el.offsetLeft+el.offsetWidth/2-tok.offsetWidth/2)+'px';tok.style.top=(el.offsetTop+el.offsetHeight/2-tok.offsetHeight*.62)+'px'}
+ `<div class="mid"><svg class="rh" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[0,22.5,45,67.5,90,112.5,135,157.5].map(a=>`<line x1="50" y1="50" x2="${50+80*Math.cos(a*Math.PI/180)}" y2="${50+80*Math.sin(a*Math.PI/180)}" stroke="#94a3b8" stroke-opacity=".12" stroke-width=".3"/><line x1="50" y1="50" x2="${50-80*Math.cos(a*Math.PI/180)}" y2="${50-80*Math.sin(a*Math.PI/180)}" stroke="#94a3b8" stroke-opacity=".12" stroke-width=".3"/>`).join('')}</svg><svg class="cmp" aria-hidden="true"><use href="#compass"/></svg></div><div class="tok" id="tok"><svg><use href="#ship"/></svg></div>`;
+const tok=$('#tok'), bw=$('#bw'), cam=$('#cam'), CAM={x:0,y:0};
+/* the camera keeps the ship centered: the sea layer translates, the viewport stays put. Reduced motion snaps (transitions are off). */
+function place(){const el=$('#t'+G.pos),cx=el.offsetLeft+el.offsetWidth/2,cy=el.offsetTop+el.offsetHeight/2;
+ tok.style.left=(cx-tok.offsetWidth/2)+'px';tok.style.top=(cy-tok.offsetHeight*.62)+'px';
+ CAM.x=Math.round(bw.clientWidth/2-(board.offsetLeft+cx));CAM.y=Math.round(bw.clientHeight/2-(board.offsetTop+cy));
+ cam.style.transform=`translate(${CAM.x}px,${CAM.y}px)`}
 const ro=new ResizeObserver(()=>G&&place());ro.observe(bw);
 const log=t=>{$('#log').textContent=t};
 /* tile label: tap or focus a tile, or land on one, to see its name and effect */
@@ -323,9 +341,12 @@ let tipT=0,tipAt=-1;
 function showTip(i,ms){
  const t=BOARD[i],el=$('#t'+i);hideTip();tipAt=i;el.classList.add('sel');
  tip.innerHTML=`<b style="color:${TY[t][1]}">${TY[t][0]}</b>${tileInfo(t)}`;tip.style.setProperty('--c',TY[t][1]);tip.classList.add('on');
- const W=bw.clientWidth,w=tip.offsetWidth,h=tip.offsetHeight,cx=el.offsetLeft+el.offsetWidth/2;
- tip.style.left=Math.max(4,Math.min(W-w-4,cx-w/2))+'px';
- tip.style.top=(CELLS[i][0]<3?el.offsetTop+el.offsetHeight+4:el.offsetTop-h-4)+'px';
+ // tile position in the viewport, from the camera's target (not mid-pan), then clamp the label inside the viewport
+ const W=bw.clientWidth,H=bw.clientHeight,w=tip.offsetWidth,h=tip.offsetHeight;
+ const x=CAM.x+board.offsetLeft+el.offsetLeft,y=CAM.y+board.offsetTop+el.offsetTop,cx=x+el.offsetWidth/2;
+ tip.style.left=Math.max(6,Math.min(W-w-6,cx-w/2))+'px';
+ const below=y+el.offsetHeight+6, above=y-h-6;
+ tip.style.top=Math.max(6,Math.min(H-h-6,(y+el.offsetHeight/2<H/2?below:above)))+'px';
  clearTimeout(tipT);tipT=setTimeout(hideTip,ms||3500);
 }
 function hideTip(){tip.classList.remove('on');if(tipAt>=0)$('#t'+tipAt).classList.remove('sel');tipAt=-1}
@@ -335,8 +356,8 @@ document.addEventListener('click',e=>{if(!e.target.closest('.t'))hideTip()});
 function pop(host,text,col){const p=document.createElement('div');p.className='pop';p.textContent=text;p.style.color=col||'#fff';
  const hb=host.getBoundingClientRect(),pb=(host.closest('.md')||bw).getBoundingClientRect();
  p.style.left=(hb.left-pb.left+hb.width/2)+'px';p.style.top=(hb.top-pb.top+hb.height*.3)+'px';(host.closest('.md')||bw).appendChild(p);setTimeout(()=>p.remove(),1000)}
-const PIPS={1:[[15,15]],2:[[8,8],[22,22]],3:[[8,8],[15,15],[22,22]],4:[[8,8],[22,8],[8,22],[22,22]],5:[[8,8],[22,8],[15,15],[8,22],[22,22]],6:[[8,8],[22,8],[8,15],[22,15],[8,22],[22,22]]};
-const die=(el,n,red)=>{el.innerHTML=PIPS[n].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="${red?'#9b2c2c':'#1f1a14'}"/>`).join('')};
+const d20=()=>1+Math.floor(Math.random()*20);
+const showD20=n=>{$('#d20n').textContent=n;$('#d20').setAttribute('aria-label','d20 shows '+n)};
 
 function hud(){
  const hp=Math.max(0,G.hp);
@@ -362,7 +383,7 @@ const opt=(t,s,r)=>`<b>${r?`<span class="r">${r}</span>`:''}${t}</b>${s?`<small>
 function newRun(){
  const mh=120+META.hp*15;
  G={hp:mh,maxHp:mh,atk:12+META.atk*2,armor:2,crit:.05,gold:META.purse*20,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{},cleared:false,kills:0,loot:0};
- hud();place();log('Roll the dice to set sail.');busy=false;$('#roll').disabled=false;
+ hud();place();log('Roll the d20 to set sail.');busy=false;$('#roll').disabled=false;
 }
 function addGold(v){v=gold(v);G.gold+=v;G.loot+=v;pop(tok,'+'+v+' gold','#e0bb5c');return v}
 function gainXP(v,next){G.xp+=v;lvlCheck(next)}
@@ -411,13 +432,12 @@ function learn(id,t){
 
 $('#roll').onclick=()=>{
  if(busy||!G||G.rolls<=0)return;busy=true;$('#roll').disabled=true;
- const a=d6(),b=d6(),d1=$('#d1'),d2=$('#d2');
- [d1,d2].forEach(d=>{d.classList.remove('roll');void d.offsetWidth;d.classList.add('roll')});
- let k=0;const sp=setInterval(()=>{die(d1,d6());die(d2,d6(),1);if(++k>5){clearInterval(sp);die(d1,a);die(d2,b,1);G.rolls--;G.used++;hud();move(a+b,()=>land(endTurn))}},85);
+ const n=d20(),dz=$('#d20');dz.classList.remove('roll');void dz.offsetWidth;dz.classList.add('roll');hideTip();
+ let k=0;const sp=setInterval(()=>{showD20(d20());if(++k>6){clearInterval(sp);showD20(n);log(`You roll ${n}. Sailing ${n} tile${n>1?'s':''}.`);G.rolls--;G.used++;hud();move(n,()=>land(endTurn))}},75);
 };
 /* move n tiles. Once per lap (a lap starts each time you sail onto tile 0), sailing past a Port mid-roll
    stops there for a shop visit, then the remaining tiles resume. Landing on a Port is a normal stop and does not use it. */
-function move(n,done){let s=0;const st=()=>{G.pos=(G.pos+1)%24;if(G.pos==0)G.lap++;place();
+function move(n,done){let s=0;const st=()=>{G.pos=(G.pos+1)%N;if(G.pos==0)G.lap++;place();
  if(++s<n){
   if(BOARD[G.pos]=='port'&&G.portLap!==G.lap){G.portLap=G.lap;const left=n-s,el=$('#t'+G.pos);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');
    log(`You pass a port and drop anchor. ${left} tile${left>1?'s':''} still to sail.`);
@@ -452,7 +472,7 @@ const FOES={
  rival:{n:'Rival pirate',hp:55,atk:7,ar:1,g:40,xp:17,st:'deck',hat:'h-tricorn',v:'--coat:#2b2b2b;--pants:#1a1a1a;--skin:#b58663;--trim:#7a2b2b'},
  cove:{n:'Cursed skeleton',hp:48,atk:6,ar:1,g:34,xp:14,st:'cove',hat:'h-skull',v:'--coat:#2f3a2c;--pants:#232a21;--skin:#d9d2bf;--shirt:#d9d2bf;--eye:#d9d2bf;--trim:#5b6b52'},
  navy:{n:'Navy marine',hp:66,atk:8,ar:2,g:30,xp:24,st:'deck',hat:'h-shako',v:'--coat:#7d2222;--pants:#d9d2bf;--skin:#c99a72;--belt:#e7e2d4;--trim:#c7ccd4'},
- boss:{n:'Navy Admiral',hp:420,atk:18,ar:3,g:150,xp:0,st:'deck',hat:'h-bicorne',v:'--coat:#1b2a4a;--pants:#e7e2d4;--skin:#d1a582;--belt:#111;--trim:#c9a24a'}};
+ boss:{n:'Navy Admiral',hp:560,atk:21,ar:3,g:150,xp:0,st:'deck',hat:'h-bicorne',v:'--coat:#1b2a4a;--pants:#e7e2d4;--skin:#d1a582;--belt:#111;--trim:#c9a24a'}};
 const CAPT='--coat:#6b1f1f;--pants:#2a2320;--skin:#c99a72;--trim:#b08d3c';
 const figure=(hat,v)=>`<div class="fig"><svg viewBox="0 0 64 80" style="${v}"><use href="#fig"/>${hat?`<use href="#${hat}"/>`:''}</svg></div>`;
 const FIGHT_SK=['cutlass','eye','flint','bleed','exec','parry','plate','rum','last']; // skills with a combat trigger get an icon under the Captain
@@ -606,7 +626,7 @@ function chest(earned){
  requestAnimationFrame(step);
 }
 $('#spd').onclick=()=>{SPEED=SPEED==1?2:1;$('#spd').textContent='x'+SPEED};
-die($('#d1'),3);die($('#d2'),4,1);
+showD20(20);
 G={hp:120,maxHp:120,atk:12,armor:2,crit:.05,gold:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{}};hud();place();
 modal(`<h2>Pirate Dice</h2><p>Roll to sail the ring. Board ships and raid coves, where your Captain duels whoever stands on deck. Shop at ports, gamble in taverns, and pick 1 of 3 upgrades every level.</p><p>After <b>30 rolls</b> the Navy Admiral boards your ship. Defeat the Admiral.</p>`,[{label:'Set sail',cls:'go',fn:newRun},{label:opt("Captain's chest",META.d+' doubloons in your hoard'),fn:()=>chest(0)}]);
 }
