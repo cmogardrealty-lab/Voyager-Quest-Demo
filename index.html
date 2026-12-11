@@ -440,10 +440,10 @@ function rollTier(){
  for(const[t]of TIERS){x-=w[t];if(x<0)return t}
  return 'c';
 }
-function drawCards(){
+function drawCards(force){
  const open=s=>picks(s.id)<(s.max||MAXPICK), out=[];
  for(let k=0;k<3;k++){
-  const rolled=rollTier(), want=TIERS.findIndex(([t])=>t==rolled);
+  const rolled=force||rollTier(), want=TIERS.findIndex(([t])=>t==rolled);
   // if nothing is left at the rolled tier, try the next tier down, then up
   const order=[...TIERS.slice(0,want+1).reverse(),...TIERS.slice(want+1)].map(([t])=>t);
   for(const t of order){const c=SK.filter(s=>open(s)&&s.v[t]!=null&&!out.some(o=>o.s==s));if(c.length){out.push({s:c[Math.floor(Math.random()*c.length)],t});break}}
@@ -454,11 +454,11 @@ function card(s,t){
  const name=TIERS.find(x=>x[0]==t)[1], p=picks(s.id);
  return `<span class="tier">${name}</span><b>${s.n}${p?` <span class="rk">rank ${'I'.repeat(p+1)}</span>`:''}</b><small>${s.d(s.v[t])}</small>`;
 }
-function pickSkill(title,sub,next){
- const cards=drawCards();
+function pickSkill(title,sub,next,force){
+ const cards=drawCards(force);
  if(!cards.length)return next();
  const opts=cards.map(({s,t})=>({label:card(s,t),cls:'opt cd t'+t,fn:()=>{learn(s.id,t);next()}}));
- if(G.reroll>0)opts.push({label:opt("Gambler's luck",'<b>Reroll</b> these cards. Free, once per run.'),cls:'opt rer',fn:()=>{G.reroll--;pickSkill(title,sub,next)}});
+ if(G.reroll>0)opts.push({label:opt("Gambler's luck",'<b>Reroll</b> these cards. Free, once per run.'),cls:'opt rer',fn:()=>{G.reroll--;pickSkill(title,sub,next,force)}});
  modal(`<h2>${title}</h2><p style="text-align:center">${sub}</p>`,opts);
 }
 function learn(id,t){
@@ -613,18 +613,43 @@ function mystery(done){
   ()=>['Smugglers’ cove','Fine steel, no questions asked.',[
     [opt('Buy a blade','<b>+4 Attack</b>.',Math.round(30*f)+' gold'),()=>{const c=Math.round(30*f);G.gold-=c;G.atk+=4;log('A keen new edge. +4 Attack.')},null,G.gold<Math.round(30*f)],
     [opt('Decline','Keep your gold.'),()=>log('You slip past the cove.')]]],
+  ()=>'spoils',
+  ()=>{const hp=Math.round(G.maxHp*.25),c=Math.round(120*f);return ["Davy Jones's Ledger",'A drowned clerk offers a quill. Sign, and the deep pays in kind.',[
+    [opt('Sign in blood',`<b>-${hp} max HP</b>. Choose a <b>Legendary</b> upgrade.`),null,'blood'],
+    [opt('Sign in gold',`Choose a <b>Legendary</b> upgrade.`,c+' gold'),null,'goldsign',G.gold<c],
+    [opt('Close the ledger','Nothing happens.'),()=>log('The clerk sinks back into the dark.')]]]},
   ()=>['Marooned sailor','A ragged sailor waves from a sandbar.',[
     [opt('Take him aboard',`<b>60%</b>: a good hand, <b>+15 max HP</b> and <b>${Math.round(10*f)} XP</b>. <b>40%</b>: a mutineer, steals up to <b>${Math.round(25*f)} gold</b> and deals <b>${Math.round(10*f)} damage</b>.`),null,'sail'],
     [opt('Leave him','Nothing happens.'),()=>log('His shouts fade behind you.')]]]];
- const [t,txt,os]=ev[Math.floor(Math.random()*ev.length)]();
+ const e=ev[Math.floor(Math.random()*ev.length)]();
+ if(e=='spoils')return spoils(done);
+ const [t,txt,os]=e;
  log(t+'!');
  modal(`<h2>${t}</h2><p style="text-align:center">${txt}</p>`,os.map(([l,fn,sp,off])=>({label:l,off,fn:()=>{
   if(sp=='map'){G.rolls=Math.max(1,G.rolls-2);hud();return pickSkill('X marks the spot','You dig up a chest and a new talent:',done)}
+  if(sp=='blood'){const hp=Math.round(G.maxHp*.25);G.maxHp-=hp;G.hp=Math.min(G.hp,G.maxHp);log(`You sign in blood. -${hp} max HP.`);hud();return pickSkill("Davy Jones's Ledger",'The deep pays in kind. Choose 1:',done,'l')}
+  if(sp=='goldsign'){const c=Math.round(120*f);G.gold-=c;log(`You sign in gold. -${c} gold.`);hud();return pickSkill("Davy Jones's Ledger",'The deep pays in kind. Choose 1:',done,'l')}
   if(sp=='sail'){
    if(Math.random()<.6){G.maxHp+=15;G.hp+=15;log('The sailor knows these waters. +15 max HP.');hud();return gainXP(Math.round(10*f),done)}
    const st=Math.min(G.gold,Math.round(25*f)),d=Math.round(10*f);G.gold-=st;G.hp-=d;pop(tok,'-'+d,'#ff8a73');
    log(`A mutineer! He slashes you for ${d} HP${st?` and slips overboard with ${st} gold`:''}.`);hud();return done()}
   fn();hud();done()}})));
+}
+
+/* abandoned spoils: push your luck. Each dig adds gold to the haul, and the chance the owners return grows. */
+function spoils(done){
+ const f=F(),add=Math.round(20*f),MAXDIG=3;let pot=Math.round(15*f),n=0;
+ const risk=()=>.2+.15*n;
+ const dig=()=>opt('Dig deeper',`<b>${pct(risk())}</b>: the owners return. Fight a <b>Rival pirate</b> and lose the haul. Otherwise <b>+${add} gold</b>.`);
+ log('Abandoned spoils!');
+ const o=modal(`<h2>Abandoned spoils</h2><p style="text-align:center">A drifting longboat piled with crates. Fresh blood on the oars.</p><p class="big" id="sh">Haul: ${pot} gold</p>`,
+  [{label:dig(),keep:true,fn:o=>{
+    if(Math.random()<risk()){o.remove();log('The owners come back for their cargo!');return fight('rival',done)}
+    pot+=add;n++;o.querySelector('#sh').textContent=`Haul: ${pot} gold`;
+    const b=o.querySelectorAll('.opt')[0];
+    if(n>=MAXDIG){b.disabled=true;b.innerHTML=opt('Dig deeper','The boat is stripped bare.')}else b.innerHTML=dig();
+    o.querySelector('.go').textContent=`Take ${gold(pot)} gold and go`}},
+   {label:`Take ${gold(pot)} gold and go`,cls:'go',fn:()=>{const g=addGold(pot);log(`You row off with ${g} gold.`);hud();done()}}]);
 }
 
 /* run end and meta */
