@@ -212,7 +212,9 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .fx{position:absolute;left:0;right:0;top:0;aspect-ratio:4/5;max-width:120px;margin:0 auto;pointer-events:none;z-index:4}
 .fx>span{position:absolute;left:50%;top:2%;font-weight:900;font-size:clamp(14px,4.6vw,19px);white-space:nowrap;line-height:1;text-shadow:0 2px 0 #000,0 0 5px #000;animation:fxup 1s ease-out forwards}
 .fx>span.big{font-size:clamp(17px,5.6vw,24px)}
-.fx>span small{display:block;text-align:center;font-size:11px;line-height:1;margin-top:2px;font-weight:800;color:#e7dcc6;opacity:.9}
+.fx>span small{display:block;text-align:center;line-height:1;margin-top:2px;font-weight:800}
+.fx>span .dc{font-size:11px;color:#e7dcc6;opacity:.9;font-variant-numeric:tabular-nums}
+.fx>span .ty{font-size:10px;letter-spacing:.08em}
 @keyframes fxup{0%{transform:translate(-50%,6px) scale(.6);opacity:0}15%{transform:translate(-50%,0) scale(1.1);opacity:1}75%{opacity:1}100%{transform:translate(-50%,-10px) scale(1);opacity:0}}
 @keyframes fxfade{0%,70%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,0);opacity:0}}
 .skr{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;margin-top:5px;min-height:24px}
@@ -646,7 +648,7 @@ const FIGHT_SK=['cutlass','eye','flint','bleed','exec','parry','plate','rum','la
 const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* combat dice: strikes and Flintlocks roll 2d6 for their swing (2 = 85%, 7 = 100%, 12 = 115%), Bleed rolls 1d4 per stack */
 const rollD=(n,die=d6)=>Array.from({length:n},()=>die()), swing=r=>.79+.03*(r[0]+r[1]);
-const diceTxt=(r,s=6)=>r.length<=4?r.join('+')+'='+r.reduce((a,b)=>a+b,0):r.length+'d'+s+'='+r.reduce((a,b)=>a+b,0);
+const pool=(r,s)=>r.length+'d'+s+'='+r.reduce((a,b)=>a+b,0);
 /* enemy stats right now: non-boss foes grow 4% per roll used */
 /* early: a lighter stat line used through roll `until` (cursed skeletons are 48 / 6 / 1 for the first 5 rolls) */
 function foeStats(kind){const B=FOES[kind],b=B.early&&G.used<=B.early.until?{...B,...B.early}:B,f=kind=='boss'?1:F();return {n:b.n,tier:b.tier,max:Math.round(b.hp*f),atk:Math.round(b.atk*f),ar:Math.round(b.ar*f),g:b.g*f,xp:b.xp}}
@@ -662,10 +664,10 @@ function fight(kind,done){
  const upd=()=>{q('#pb').style.width=Math.max(0,G.hp)/G.maxHp*100+'%';q('#pt').textContent=Math.max(0,G.hp)+' / '+G.maxHp;q('#eb').style.width=Math.max(0,E.hp)/E.max*100+'%';q('#et').textContent=Math.max(0,Math.round(E.hp))+' / '+E.max};
  const re=(el,c)=>{el.classList.remove(c);void el.offsetWidth;el.classList.add(c)};
  /* floating labels: each one takes the first free row above that fighter, so labels shown together never overlap */
- const LANES=4, LIFE=1000;
- const fx=(side,text,col,big,dice)=>{const box=side.querySelector('.fx'),now=performance.now();box.lanes=box.lanes||Array(LANES).fill(0);
+ const LANES=3, LIFE=1000, LANE_H=50; // each callout is a 3-line stack: value, dice pool, damage type
+ const fx=(side,text,col,big,dice,type)=>{const box=side.querySelector('.fx'),now=performance.now();box.lanes=box.lanes||Array(LANES).fill(0);
   let lane=box.lanes.findIndex(t=>t<=now);if(lane<0)lane=box.lanes.indexOf(Math.min(...box.lanes));box.lanes[lane]=now+LIFE;
-  const sp=document.createElement('span');sp.textContent=text;if(dice){const sm=document.createElement('small');sm.textContent=dice;sp.appendChild(sm)}sp.style.color=col;if(big)sp.className='big';sp.style.top=(lane*36-6)+'px';
+  const sp=document.createElement('span');sp.textContent=text;for(const [c,t] of [['dc',dice],['ty',type]])if(t){const sm=document.createElement('small');sm.className=c;sm.textContent=t;sp.appendChild(sm)}sp.style.color=col;if(big)sp.className='big';sp.style.top=(lane*LANE_H-6)+'px';
   box.appendChild(sp);setTimeout(()=>sp.remove(),LIFE)};
  const fig=side=>side.querySelector('.fig');
  const lunge=side=>{if(RM())return;const g=fig(side);g.classList.remove('lunge','recoil');void g.offsetWidth;g.classList.add('lunge')};
@@ -677,7 +679,7 @@ function fight(kind,done){
  upd();
  const finish=(win,exec)=>{endd=true;
   // Rum Flask: heal after a won battle, shown on the Captain before the duel closes
-  let rumH=0;if(win&&sk('rum')){rumH=Math.min(G.maxHp-G.hp,Math.round(G.maxHp*Math.min(RUM_CAP,sk('rum'))));if(rumH>0){G.hp+=rumH;upd();fx(P,'RUM +'+rumH,'#7fe0b0');light('rum')}}
+  let rumH=0;if(win&&sk('rum')){rumH=Math.min(G.maxHp-G.hp,Math.round(G.maxHp*Math.min(RUM_CAP,sk('rum'))));if(rumH>0){G.hp+=rumH;upd();fx(P,'+'+rumH,'#7fe0b0',false,'','RUM');light('rum')}}
   setTimeout(()=>{o.remove();hud();
   if(!win){G.hp=Math.min(G.hp,0);note('Killed by '+E.n);if(TURN&&kind=='boss')TURN.admiralLeft=`${Math.max(0,Math.round(E.hp))} / ${E.max} HP`;return done()}
   G.kills++;
@@ -686,18 +688,20 @@ function fight(kind,done){
  /* one round at 1x is about 1100 ms: Captain strikes at 0, each proc gets its own 220 ms beat, enemy strikes at 560 */
  const roundFx=async()=>{round++;
   lunge(P);await wait(120);
-  const sr=rollD(2);let d=G.atk*(1+sk('cutlass'))*swing(sr),cr=Math.random()<G.crit;const line=[`Strike ${sr.join('+')}`];if(cr)d*=2;d=Math.max(1,Math.round(d*bane-E.ar));E.hp-=d;upd();
-  q('#bl').textContent=`R${round}  ${line.join('  ')}`;
-  hit(N,cr||d>=E.max*.2);fx(N,(cr?'CRIT -':'-')+d,cr?'#f5c84a':'#fff',cr,'2d6 '+sr.join('+'));if(sk('cutlass'))light('cutlass');
+  const sr=rollD(2);let d=G.atk*(1+sk('cutlass'))*swing(sr),cr=Math.random()<G.crit;const line=[`Strike ${pool(sr,6)}`];
+  // battle log: entries split by dots, each kept whole (no-break spaces) so a long round wraps between entries
+  const logLine=()=>[`R${round}`,...line].map(x=>x.replace(/ /g,'\u00a0')).join(' · ');if(cr)d*=2;d=Math.max(1,Math.round(d*bane-E.ar));E.hp-=d;upd();
+  q('#bl').textContent=logLine();
+  hit(N,cr||d>=E.max*.2);fx(N,'-'+d,cr?'#f5c84a':'#fff',cr,'2d6',cr?'CRIT':'CUTLASS');if(sk('cutlass'))light('cutlass');
   if(cr){light('eye');shake();await stop(100)}
-  if(sk('flint')&&round%3==0){await wait(220);const pr=rollD(2),d2=Math.round(G.atk*sk('flint')*swing(pr)*bane);E.hp-=d2;upd();hit(N,false);fx(N,'PISTOLS -'+d2,'#ffd27a',false,'2d6 '+pr.join('+'));light('flint');line.push(`Pistols ${pr.join('+')}`);q('#bl').textContent=`R${round}  ${line.join('  ')}`}
-  if(sk('bleed')){await wait(220);bleed+=sk('bleed');const br=rollD(bleed,d4),bd=Math.round(br.reduce((a,b)=>a+b,0)*bane);E.hp-=bd;upd();fx(N,'BLEED -'+bd,'#ff6b6b',false,bleed+'d4');light('bleed');line.push(`Bleed ${diceTxt(br,4)}`);q('#bl').textContent=`R${round}  ${line.join('  ')}`}
+  if(sk('flint')&&round%3==0){await wait(220);const pr=rollD(2),d2=Math.round(G.atk*sk('flint')*swing(pr)*bane);E.hp-=d2;upd();hit(N,false);fx(N,'-'+d2,'#ffd27a',false,'2d6','PISTOLS');light('flint');line.push(`Pistols ${pool(pr,6)}`);q('#bl').textContent=logLine()}
+  if(sk('bleed')){await wait(220);bleed+=sk('bleed');const br=rollD(bleed,d4),bd=Math.round(br.reduce((a,b)=>a+b,0)*bane);E.hp-=bd;upd();fx(N,'-'+bd,'#ff6b6b',false,bleed+'d4','BLEED');light('bleed');line.push(`Bleed ${pool(br,4)}`);q('#bl').textContent=logLine()}
   if(sk('exec')&&E.hp>0&&E.hp<E.max*.35&&kind!='boss'&&Math.random()<sk('exec')){light('exec');hit(N,true);fx(N,'EXECUTE','#ff4a3a',true);shake();q('#bl').textContent='Execute! One clean stroke ends it.';E.hp=0;upd();return finish(true,true)}
   if(E.hp<=0){q('#bl').textContent=E.n+' falls!';return finish(true)}
   await wait(Math.max(200,560-120-(sk('flint')&&round%3==0?220:0)-(sk('bleed')?220:0)));
   lunge(N);await wait(120);
   const ed=Math.max(1,Math.round(E.atk*(1-sk('parry'))*rnd(.85,1.15)-G.armor));G.hp-=ed;upd();
-  const heavy=ed>=G.maxHp*.12;hit(P,heavy);fx(P,'-'+ed,'#ff8a73',heavy);if(heavy)shake();light('parry');light('plate');
+  const heavy=ed>=G.maxHp*.12;hit(P,heavy);fx(P,'-'+ed,'#ff8a73',heavy,'',heavy?'HEAVY HIT':'HIT');if(heavy)shake();light('parry');light('plate');
   if(G.hp<=0&&sk('last')&&!stood){stood=true;G.hp=Math.max(1,Math.round(G.maxHp*sk('last')));upd();light('last');fx(P,'LAST STAND','#ff4a3a',true);shake();q('#bl').textContent='Last Stand! The Captain refuses to fall.'}
   if(G.hp<=0){q('#bl').textContent='Your Captain falls!';return finish(false)}
   if(round>=60){q('#bl').textContent='Both fighters stagger apart.';endd=true;return setTimeout(()=>{o.remove();hud();done()},700)}
