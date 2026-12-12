@@ -305,10 +305,11 @@ function tileInfo(t){
   storm:`Lose <b>${stormDmg()} HP</b>.`,
   myst:'A random event. Take a risk or walk away.',
   tavern:'Dice game. Each roll adds <b>3 gold x the roll</b>. A <b>1</b> loses the pot.',
-  calm:`Gain <b>${gold(8*f)} gold</b>.`,
-  wind:'Sail <b>3 more tiles</b>.'}[t];
+  calm:`Gain <b>${gold(calmGold())} gold</b>.`,
+  wind:`Sail <b>${windTiles()} more tiles</b>.`}[t];
 }
-const stormDmg=()=>Math.round(G.maxHp*.1*(1-Math.min(.9,sk('sea'))));
+/* Sea Legs (1 pick): storms deal half damage, trade winds sail 1 more tile, calm seas give +25% gold */
+const stormDmg=()=>Math.round(G.maxHp*.1*(sk('sea')?.5:1)), windTiles=()=>3+(sk('sea')?1:0), calmGold=()=>8*F()*(sk('sea')?1.25:1);
 const CELLS=[];{const L=SIDE-1;for(let c=0;c<=L;c++)CELLS.push([0,c]);for(let r=1;r<=L;r++)CELLS.push([r,L]);for(let c=L-1;c>=0;c--)CELLS.push([L,c]);for(let r=L-1;r>0;r--)CELLS.push([r,0])}
 /* RARITY: draft odds for every 1-of-3 pick (level-up, fencing master, treasure map).
    Each card rolls its tier from these weights, then a random upgrade offered at that tier.
@@ -345,7 +346,7 @@ const SK=[
  {id:'flint',n:'Twin Flintlocks',v:{r:.6,l:1,m:1.6},d:v=>`Every 3rd round, <b>Twin Flintlocks</b> deal <b>${pct(v)} of your Attack</b>, rolled on 2d6.`},
  {id:'plunder',n:'Plunderers',v:{c:.15,u:.25,r:.4},d:v=>`<b>+${pct(v)} gold</b> from every source.`},
  {id:'exec',n:'Execute',max:1,v:{m:.4},d:v=>`<b>${pct(v)} chance</b> each round to <b>Execute</b> a non-boss enemy below 35% HP for <b>+60% gold</b>.`},
- {id:'sea',n:'Sea Legs',v:{c:.25,u:.4,r:.6},d:v=>`<b>Storms</b> deal <b>${pct(v)} less damage</b>. Caps at 90%.`},
+ {id:'sea',n:'Sea Legs',max:1,v:{u:1},d:()=>`<b>Storms</b> deal <b>50% less damage</b>. <b>Trade winds</b> sail <b>1 more tile</b>. <b>Calm seas</b> give <b>+25% gold</b>.`},
  {id:'last',n:'Last Stand',max:1,v:{m:.3},d:v=>`Once per fight, survive a killing blow at <b>${pct(v)} max HP</b>.`}];
 /* TRACK: the Doubloon Talent Track. Each stat rank costs base + step x (ranks already bought), up to max ranks.
    Captain's Rank = total stat ranks. Perks unlock at rank thresholds and apply to every run. */
@@ -618,9 +619,9 @@ function endTurn(){
 function land(done,noWind){
  const t=TILES[G.pos],el=$('#t'+G.pos);turnTile(t);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');showTip(G.pos,2200);
  const f=F();
- if(t=='calm'){const g=addGold(8*f);log(`Calm seas. Your crew fishes up ${g} gold.`);return done()}
+ if(t=='calm'){const g=addGold(calmGold());log(`Calm seas. Your crew fishes up ${g} gold.`);return done()}
  if(t=='storm'){const dmg=stormDmg();G.hp-=dmg;bw.classList.remove('shake');void bw.offsetWidth;bw.classList.add('shake');pop(tok,'-'+dmg,'#ff8a73');log(`A storm throws you across the deck. You lose ${dmg} HP.`);return done()}
- if(t=='wind'){if(noWind){log('The wind dies down.');return done()}log('Trade wind! You sail 3 more tiles.');return setTimeout(()=>move(3,()=>land(done,true)),300)}
+ if(t=='wind'){if(noWind){log('The wind dies down.');return done()}log(`Trade wind! You sail ${windTiles()} more tiles.`);return setTimeout(()=>move(windTiles(),()=>land(done,true)),300)}
  if(t=='merchant'){log('A fat merchant ship. Board her!');return fight('merchant',done)}
  if(t=='rival'){log('A rival pirate ship. Grapples away!');return fight('rival',done)}
  if(t=='cove'){log('A fog-bound cove. Something rattles in the dark.');return fight('cove',done)}
