@@ -284,7 +284,7 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 <script>
 {
 const $=s=>document.querySelector(s);
-const rnd=(a,b)=>a+Math.random()*(b-a), d6=()=>1+Math.floor(Math.random()*6);
+const rnd=(a,b)=>a+Math.random()*(b-a), d6=()=>1+Math.floor(Math.random()*6), d4=()=>1+Math.floor(Math.random()*4);
 const TY={port:['Port','#7fb08f'],merchant:['Merchant ship','#c9a24a'],rival:['Rival pirate','#d0564f'],storm:['Storm','#9aa6b6'],myst:['Mystery','#a993cf'],tavern:['Tavern','#d08a4a'],navy:['Navy patrol','#6f95d1'],cove:['Cursed cove','#a8bb93'],calm:['Calm seas','#6aa3bf'],wind:['Trade wind','#79bfa4']};
 /* 40-tile ring, clockwise from the top-left corner. Ports at 0 and 20. */
 const BOARD=['port','merchant','calm','myst','rival','storm','merchant','wind','cove','tavern',
@@ -338,7 +338,7 @@ const RUM_CAP=.25; // Rum Flask heals at most 25% of max HP per battle, however 
 const SK=[
  {id:'cutlass',n:'Heavy Cutlass',v:{c:.1,u:.15,r:.2,l:.35,m:.5},d:v=>`Cutlass strikes deal <b>+${pct(v)} damage</b>.`},
  {id:'parry',n:'Parry',ramp:1,v:{c:.08,u:.12,r:.16,l:.22},d:v=>`Enemy hits deal <b>${pct(v)} less damage</b>.`},
- {id:'bleed',n:'Serrated Blade',v:{u:1,r:2,l:3},d:v=>`Every round, apply <b>${v} Bleed</b>. Each <b>Bleed</b> deals <b>1d6</b> damage per round.`},
+ {id:'bleed',n:'Serrated Blade',v:{u:1,r:2,l:3},d:v=>`Every round, apply <b>${v} Bleed</b>. Each <b>Bleed</b> deals <b>1d4</b> damage per round.`},
  {id:'rum',n:'Rum Flask',v:{u:.08,r:.12,l:.18},d:v=>`After every battle you win, heal <b>${pct(v)} max HP</b>. Caps at ${pct(RUM_CAP)}.`},
  {id:'tough',n:'Tough as Nails',v:{c:20,u:30,r:45,l:70},d:v=>`Choose one: <b>+${v} max HP</b>, or heal <b>${v} HP</b>.`},
  {id:'plate',n:'Iron Breastplate',ramp:1,fmt:v=>`+${v} Armor`,v:{c:1,u:2,r:3,l:5},d:v=>`<b>+${v} Armor</b>. Blocks ${v} damage per enemy hit.`},
@@ -358,7 +358,7 @@ const TRACK={
  perks:[
   {rank:2, id:'purse', n:'Hidden purse',    d:'Start every run with <b>+30 gold</b>.'},
   {rank:4, id:'reroll',n:"Gambler's luck",  d:'Once per run, <b>reroll</b> a draft for free.'},
-  {rank:6, id:'heal',  n:'Field surgeon',   d:'Level-ups heal <b>45%</b> of max HP instead of 30%.'},
+  {rank:6, id:'heal',  n:'Field surgeon',   d:'Level-ups heal <b>25%</b> of max HP instead of 10%.'},
   {rank:9, id:'crit',  n:'Steady hand',     d:'Start every run with <b>+5% Crit</b>.'},
   {rank:12,id:'bane',  n:"Admiral's bane",  d:'Deal <b>+15% damage</b> to the Navy Admiral.'}]};
 /* save v2: {v:2, d, hp, atk, arm}. v1 saves were {d, hp, atk, purse}; v0 saves were {d, hull, can, purse}.
@@ -541,7 +541,7 @@ function addGold(v){v=gold(v);G.gold+=v;G.loot+=v;pop(tok,'+'+v+' gold','#e0bb5c
 function gainXP(v,next){G.xp+=v;G.xpAll+=v;lvlCheck(next)}
 function lvlCheck(next){
  if(G.xp<xpNext()){hud();return next()}
- G.xp-=xpNext();G.lvl++;const before=G.hp;if(before>=G.maxHp)note('Level up at full HP');G.hp=Math.min(G.maxHp,G.hp+Math.round(G.maxHp*(perk('heal')?.45:.3)));const healed=G.hp-before;hud();
+ G.xp-=xpNext();G.lvl++;const before=G.hp;if(before>=G.maxHp)note('Level up at full HP');G.hp=Math.min(G.maxHp,G.hp+Math.round(G.maxHp*(perk('heal')?.25:.1)));const healed=G.hp-before;hud();
  pickSkill('Level up!',`You heal <b>${healed} HP</b>. Choose 1 upgrade:`,()=>lvlCheck(next));
 }
 function tierWeights(){
@@ -644,9 +644,9 @@ const CAPT='--coat:#6b1f1f;--pants:#2a2320;--skin:#c99a72;--trim:#b08d3c';
 const figure=(hat,v)=>`<div class="fig"><svg viewBox="0 0 64 80" style="${v}"><use href="#fig"/>${hat?`<use href="#${hat}"/>`:''}</svg></div>`;
 const FIGHT_SK=['cutlass','eye','flint','bleed','exec','parry','plate','rum','last']; // skills with a combat trigger get an icon under the Captain
 const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-/* combat dice: strikes and Flintlocks roll 2d6 for their swing (2 = 85%, 7 = 100%, 12 = 115%), Bleed rolls 1d6 per stack */
-const rollD=n=>Array.from({length:n},d6), swing=r=>.79+.03*(r[0]+r[1]);
-const diceTxt=r=>r.length<=4?r.join('+')+'='+r.reduce((a,b)=>a+b,0):r.length+'d6='+r.reduce((a,b)=>a+b,0);
+/* combat dice: strikes and Flintlocks roll 2d6 for their swing (2 = 85%, 7 = 100%, 12 = 115%), Bleed rolls 1d4 per stack */
+const rollD=(n,die=d6)=>Array.from({length:n},()=>die()), swing=r=>.79+.03*(r[0]+r[1]);
+const diceTxt=(r,s=6)=>r.length<=4?r.join('+')+'='+r.reduce((a,b)=>a+b,0):r.length+'d'+s+'='+r.reduce((a,b)=>a+b,0);
 /* enemy stats right now: non-boss foes grow 4% per roll used */
 /* early: a lighter stat line used through roll `until` (cursed skeletons are 48 / 6 / 1 for the first 5 rolls) */
 function foeStats(kind){const B=FOES[kind],b=B.early&&G.used<=B.early.until?{...B,...B.early}:B,f=kind=='boss'?1:F();return {n:b.n,tier:b.tier,max:Math.round(b.hp*f),atk:Math.round(b.atk*f),ar:Math.round(b.ar*f),g:b.g*f,xp:b.xp}}
@@ -691,7 +691,7 @@ function fight(kind,done){
   hit(N,cr||d>=E.max*.2);fx(N,(cr?'CRIT -':'-')+d,cr?'#f5c84a':'#fff',cr,'2d6 '+sr.join('+'));if(sk('cutlass'))light('cutlass');
   if(cr){light('eye');shake();await stop(100)}
   if(sk('flint')&&round%3==0){await wait(220);const pr=rollD(2),d2=Math.round(G.atk*sk('flint')*swing(pr)*bane);E.hp-=d2;upd();hit(N,false);fx(N,'PISTOLS -'+d2,'#ffd27a',false,'2d6 '+pr.join('+'));light('flint');line.push(`Pistols ${pr.join('+')}`);q('#bl').textContent=`R${round}  ${line.join('  ')}`}
-  if(sk('bleed')){await wait(220);bleed+=sk('bleed');const br=rollD(bleed),bd=Math.round(br.reduce((a,b)=>a+b,0)*bane);E.hp-=bd;upd();fx(N,'BLEED -'+bd,'#ff6b6b',false,bleed+'d6');light('bleed');line.push(`Bleed ${diceTxt(br)}`);q('#bl').textContent=`R${round}  ${line.join('  ')}`}
+  if(sk('bleed')){await wait(220);bleed+=sk('bleed');const br=rollD(bleed,d4),bd=Math.round(br.reduce((a,b)=>a+b,0)*bane);E.hp-=bd;upd();fx(N,'BLEED -'+bd,'#ff6b6b',false,bleed+'d4');light('bleed');line.push(`Bleed ${diceTxt(br,4)}`);q('#bl').textContent=`R${round}  ${line.join('  ')}`}
   if(sk('exec')&&E.hp>0&&E.hp<E.max*.35&&kind!='boss'&&Math.random()<sk('exec')){light('exec');hit(N,true);fx(N,'EXECUTE','#ff4a3a',true);shake();q('#bl').textContent='Execute! One clean stroke ends it.';E.hp=0;upd();return finish(true,true)}
   if(E.hp<=0){q('#bl').textContent=E.n+' falls!';return finish(true)}
   await wait(Math.max(200,560-120-(sk('flint')&&round%3==0?220:0)-(sk('bleed')?220:0)));

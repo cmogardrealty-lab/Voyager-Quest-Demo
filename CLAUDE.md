@@ -18,10 +18,10 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 - `place()`, `CAM`: moves the ship token and pans the camera layer (`#cam`) so the ship stays centered in the `#bw` viewport.
 - `tileInfo(t)`, `showTip(i)`: the tap or landing label for each tile, built from live numbers.
 - `RARITY`, `TIERS`: draft odds per tier (Common, Uncommon, Rare, Legendary, Mythic), rising with level, port visits and rolls used. Tune odds here.
-- `SK`: upgrade definitions. `v` holds the value per tier, `d(v)` builds the card text from that value. Up to 3 picks per upgrade (`MAXPICK`) unless `max` says otherwise, values add up. A `ramp` upgrade (Parry) does not stack: each pick replaces the last with a higher tier, and held tiers leave the draft. Execute and Last Stand are Mythic only, 1 pick each. Tough as Nails asks for max HP or a heal (`toughChoice()`). Rum Flask heals after each won battle, capped by `RUM_CAP`. `drawCards()` rolls the 1-of-3 draft, `learn(id, tier)` applies it.
+- `SK`: upgrade definitions. `v` holds the value per tier, `d(v)` builds the card text from that value. Up to 3 picks per upgrade (`MAXPICK`) unless `max` says otherwise, values add up. A `ramp` upgrade (Parry, Iron Breastplate, Keen Eye) does not stack: each pick replaces the last with a higher tier, and held tiers leave the draft. Execute and Last Stand are Mythic only, 1 pick each. Sea Legs is Uncommon, 1 pick: half storm damage, +1 Trade wind tile, +25% Calm seas gold. Tough as Nails asks for max HP or a heal (`toughChoice()`). Rum Flask heals after each won battle, capped by `RUM_CAP`. `drawCards()` rolls the 1-of-3 draft, `learn(id, tier)` applies it.
 - `newRun()`, `G`: run state.
 - Roll flow: `#roll` click rolls the d20 (`d20()`, `showD20()`), then `move()`, `land()`, `endTurn()`. `move()` handles the once-per-lap mid-roll Port stop.
-- `fight(kind, done)`: the Captain's auto-duel in a modal, run as a timed sequence per round. Strikes and Twin Flintlocks roll 2d6 for their swing (2 is 85%, 7 is 100%, 12 is 115%), each Bleed stack rolls 1d6, and the rolls show in the battle log and on the damage numbers. `FOES` holds base enemy stats and flat XP per tier. `foeStats(kind)` scales HP, Attack, Armor and gold with `F() = 1 + 0.03 * rollsUsed + 0.0009 * rollsUsed^2` (x1.39 at roll 10, x1.96 at 20, x2.71 at 30). XP does not scale. The boss does not scale.
+- `fight(kind, done)`: the Captain's auto-duel in a modal, run as a timed sequence per round. Strikes and Twin Flintlocks roll 2d6 for their swing (2 is 85%, 7 is 100%, 12 is 115%), each Bleed stack rolls 1d4, and the rolls show in the battle log and on the damage numbers. `FOES` holds base enemy stats and flat XP per tier. `foeStats(kind)` scales HP, Attack, Armor and gold with `F() = 1 + 0.03 * rollsUsed + 0.0009 * rollsUsed^2` (x1.39 at roll 10, x1.96 at 20, x2.71 at 30). XP does not scale. The boss does not scale.
 - `TRACK`: the Doubloon Talent Track. `stats` holds each stat's per-rank value, cost (`base + step x ranks bought`) and max rank. `perks` unlock at Captain's Rank thresholds (total ranks). `capRank()`, `perk(id)`, `rankCost(t)` read it. Tune progression here.
 - `shop()`, `tavern()`, `mystery()`, `over()`: the other screens. `chest(earned)` opens the chest on the run's doubloons and shows the Talent Track.
 - `modal(html, opts)`: generic overlay with option buttons. An option with `keep` runs without closing the overlay.
@@ -51,7 +51,7 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 
 ## Balance (first pass, change freely but keep a free player able to win)
 
-- Start: 120 HP, 12 attack, 2 armor, 5% crit. XP to next level: `14 + level * 10`. Level-up heals 30%.
+- Start: 120 HP, 12 attack, 2 armor, 5% crit. XP to next level: `14 + level * 10`. Level-up heals 10% (25% with the Field surgeon perk).
 - Foes (base, before scaling), with flat XP: Basic merchant deck guard 36 HP / 4 atk, 16 XP. Fighter rival pirate 55 / 7 and Navy marine 66 / 8, 28 XP. Elite cursed skeleton (cove tile) 72 / 9 / 2 armor, 40 XP, but only 48 / 6 / 1 armor through roll 5 so an early cove cannot end a fresh run. Boss Navy Admiral 700 / 24 / 3 armor, 100 XP.
 
 ## Product rules (the owner set these, do not change without asking)
