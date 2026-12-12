@@ -180,6 +180,7 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .opt{display:block;width:100%;text-align:left;background:#f1e8d6;color:var(--cardink);border:1.5px solid var(--line);border-radius:5px;padding:10px 12px;margin:8px 0;box-shadow:0 3px 0 #2a211855}
 .opt:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 #2a211855}
 .opt:disabled{opacity:.45}
+.savelog{display:block;margin:10px auto 0;background:none;border:0;color:inherit;opacity:.7;font:700 13px Nunito,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 12px}
 .opt.bought:disabled{opacity:.6;background:#e2d6bd;border-style:dashed}
 .opt.bought .r{color:#2f7d62}
 .rule{text-align:center;font-size:13px;font-weight:700;color:#5a4e3e;margin:-6px 0 4px!important}
@@ -408,7 +409,7 @@ function setTile(i,t){TILES[i]=t;const el=$('#t'+i);el.style.setProperty('--c',T
 function escalate(){
  for(const w of ESCALATE)if(G.used>=w.at&&G.esc<ESCALATE.indexOf(w)+1){G.esc=ESCALATE.indexOf(w)+1;
   for(const i of w.tiles){setTile(i,w.to);const el=$('#t'+i);el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn')}
-  log(w.msg)}
+  note(w.to=='rival'?`Roll ${w.at} Rival escalation`:`Roll ${w.at} Navy blockade`);log(w.msg)}
 }
 function hideTip(){tip.classList.remove('on');if(tipAt>=0)$('#t'+tipAt).classList.remove('sel');tipAt=-1}
 board.addEventListener('click',e=>{const el=e.target.closest('.t');if(!el)return;const i=+el.dataset.i;if(tipAt==i)hideTip();else showTip(i)});
@@ -434,24 +435,112 @@ const xpNext=()=>14+G.lvl*10;
 function modal(html,opts,after){
  const o=document.createElement('div');o.className='ov';
  o.innerHTML=`<div class="md">${html}${(opts||[]).map((b,i)=>`<button class="${b.cls||'opt'}" data-i="${i}" ${b.off?'disabled':''}>${b.label}</button>`).join('')}</div>`;
- $('#ovs').appendChild(o);
+ $('#ovs').appendChild(o);turnScreen(o.querySelector('h2')?.textContent);
  o.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const op=opts[+b.dataset.i];if(op.keep){op.fn(o);return}o.remove();op.fn&&op.fn()});
  after&&after(o);return o;
 }
 const opt=(t,s,r)=>`<b>${r?`<span class="r">${r}</span>`:''}${t}</b>${s?`<small>${s}</small>`:''}`;
+
+/* TELEMETRY: every run keeps a turn-by-turn log in window.__RUN_LOG__, filled in automatically.
+   tester is "human" unless the page sets window.__TESTER_MODE__="ai" (autoplay does). Finished runs are stored in
+   localStorage (LOGS_KEY, newest LOGS_MAX). getRunLogs() reads them, exportRunLogsCSV() turns them into CSV,
+   runLogRows(log) gives the summary and turn rows that both the CSV and tools/autoplay.py write. */
+const BUILD='duelist-update'; // build tag in run logs; autoplay overrides it with the git commit via window.__BUILD__
+const LOGS_KEY='pdl-run-logs-v1', LOGS_MAX=30;
+let TURN=null, pageErrs=0;
+const countErr=()=>{pageErrs++;if(window.__RUN_LOG__)window.__RUN_LOG__.pageErrors=pageErrs};
+addEventListener('error',countErr);addEventListener('unhandledrejection',countErr);
+function logStart(){
+ pageErrs=0;TURN=null;
+ window.__RUN_LOG__={runId:Date.now().toString(36)+Math.random().toString(36).slice(2,6),timestamp:new Date().toISOString(),
+  tester:window.__TESTER_MODE__=='ai'?'ai':'human',commit:window.__BUILD__||BUILD,captainRank:capRank(),
+  talents:{hp:META.hp,atk:META.atk,arm:META.arm,perks:TRACK.perks.filter(p=>perk(p.id)).map(p=>p.n)},
+  result:null,finalRoll:0,endingStats:null,pageErrors:0,strengths:[],shortcomings:[],turns:[]};
+}
+function turnStart(rollNum,d20){
+ const L=window.__RUN_LOG__;if(!L)return;
+ TURN={rollNum,d20,tile:'',midRollPortStop:false,encounterOrEvent:'',hpBefore:Math.max(0,G.hp),hpAfter:null,goldBefore:G.gold,goldAfter:null,
+  levelAfter:G.lvl,upgradeDrafted:[],autoNotes:[],screens:[],foe:''};
+ L.turns.push(TURN);
+}
+const note=t=>{if(TURN&&!TURN.autoNotes.includes(t))TURN.autoNotes.push(t)};
+function turnTile(t){if(TURN)TURN.tile+=(TURN.tile?' > ':'')+TY[t][0]}
+function turnScreen(title){if(TURN&&title&&title!='Level up!'&&title!='Tough as Nails'&&!TURN.screens.includes(title))TURN.screens.push(title)}
+function turnEnd(){
+ if(!TURN)return;const T=TURN;TURN=null;
+ T.hpAfter=Math.max(0,G.hp);T.goldAfter=G.gold;T.levelAfter=G.lvl;
+ T.encounterOrEvent=T.screens.join(' > ')||T.tile.split(' > ').pop();
+ if(T.hpAfter>0&&T.hpAfter<G.maxHp*.25&&T.hpBefore>=G.maxHp*.25)T.autoNotes.push('Dropped below 25% HP');
+ delete T.screens;
+}
+function logFinish(win){
+ const L=window.__RUN_LOG__;if(!L||L.result)return;
+ if(win)note('Admiral defeated');
+ else if(TURN&&!TURN.autoNotes.some(n=>n.startsWith('Killed by')))note('Killed by '+(TURN.foe||TURN.tile.split(' > ').pop()||'the sea'));
+ turnEnd();
+ Object.assign(L,{result:win?'WIN':'LOSS',finalRoll:G.used,pageErrors:pageErrs,
+  endingStats:{hp:Math.max(0,G.hp),maxHp:G.maxHp,atk:G.atk,arm:G.armor,gold:G.gold,level:G.lvl}});
+ assessRun(L);
+ try{const all=getRunLogs();all.push(L);localStorage.setItem(LOGS_KEY,JSON.stringify(all.slice(-LOGS_MAX)))}catch(e){}
+}
+/* plain-language strengths and shortcomings, worked out from the run log */
+function assessRun(L){
+ const S=L.endingStats,T=L.turns,count=t=>T.filter(x=>x.autoNotes.includes(t)).length;
+ const boss=T.find(x=>x.rollNum=='Admiral'), death=T.find(x=>x.autoNotes.some(n=>n.startsWith('Killed by')));
+ const low=count('Dropped below 25% HP'), waste=count('Level up at full HP'), drafts=T.reduce((a,x)=>a+x.upgradeDrafted.length,0);
+ const good=[],bad=[];
+ if(L.result=='WIN')good.push(`Beat the Admiral with ${S.hp} / ${S.maxHp} HP left`);
+ else if(boss)good.push('Reached the Admiral');
+ if(!low)good.push('Never dropped below 25% HP');
+ if(S.level>=9)good.push(`Reached level ${S.level}`);
+ if(drafts>=8)good.push(`${drafts} upgrades drafted`);
+ if(L.result=='LOSS'&&death)bad.push(death.rollNum=='Admiral'?`Lost to the Admiral${boss.admiralLeft?` (Admiral at ${boss.admiralLeft})`:''}`:`Died on roll ${death.rollNum}: ${death.autoNotes.find(n=>n.startsWith('Killed by'))}`);
+ if(low)bad.push(`Dropped below 25% HP ${low} time${low>1?'s':''}`);
+ if(waste)bad.push(`${waste} level-up heal${waste>1?'s':''} wasted at full HP`);
+ if(S.gold>=150)bad.push(`Ended with ${S.gold} unspent gold`);
+ if(S.level<7)bad.push(`Only level ${S.level} at the end`);
+ L.strengths=good;L.shortcomings=bad;
+}
+function getRunLogs(){try{const a=JSON.parse(localStorage.getItem(LOGS_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+/* rows for one run: summary (one row) and turns (one row per roll), with the same columns as the autoplay CSV files */
+function runLogRows(L){
+ const S=L.endingStats||{},t=L.talents||{};
+ const summary={'Run ID':L.runId,'Timestamp':L.timestamp,'Tester':L.tester,'Build':L.commit,'Captain Rank':L.captainRank,
+  'Talents':`HP ${t.hp||0}, ATK ${t.atk||0}, ARM ${t.arm||0}${t.perks&&t.perks.length?'; '+t.perks.join(', '):''}`,
+  'Final Roll':L.finalRoll,'Result':L.result||'UNFINISHED','Ending HP':S.hp!=null?`${S.hp} / ${S.maxHp}`:'','Ending ATK':S.atk??'',
+  'Ending ARM':S.arm??'','Ending Gold':S.gold??'','Ending Level':S.level??'','Page Errors':L.pageErrors,
+  'Auto Strengths':(L.strengths||[]).join('; '),'Auto Shortcomings':(L.shortcomings||[]).join('; ')};
+ const turns=L.turns.map(x=>({'Run ID':L.runId,'Tester':L.tester,'Roll #':x.rollNum,'d20':x.d20??'','Tile':x.tile,
+  'Mid-roll Port Stop':x.midRollPortStop?'yes':'no','Action/Foe':x.encounterOrEvent,
+  'HP Start->End':`${x.hpBefore}->${x.hpAfter??''}`,'Gold Start->End':`${x.goldBefore}->${x.goldAfter??''}`,
+  'Level & Drafts':`Lv ${x.levelAfter}${x.upgradeDrafted.length?'; '+x.upgradeDrafted.join(', '):''}`,'Auto Engine Notes':x.autoNotes.join('; ')}));
+ return {summary,turns};
+}
+const csvCell=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const csvTable=rows=>rows.length?[Object.keys(rows[0]).map(csvCell).join(','),...rows.map(r=>Object.values(r).map(csvCell).join(','))].join('\n'):'';
+function exportRunLogsCSV(logs){
+ logs=logs||getRunLogs();const R=logs.map(runLogRows);
+ return 'Run Summary\n'+csvTable(R.map(r=>r.summary))+'\n\nTurn by Turn\n'+csvTable(R.flatMap(r=>r.turns))+'\n';
+}
+function saveRunLog(){
+ const L=window.__RUN_LOG__;if(!L)return;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([exportRunLogsCSV([L])],{type:'text/csv'}));
+ a.download=`pirate-dice-run-${L.runId}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+window.getRunLogs=getRunLogs;window.exportRunLogsCSV=exportRunLogsCSV;window.runLogRows=runLogRows;
 
 /* run flow */
 function newRun(){
  const mh=120+META.hp*15; // keep in step with TRACK.stats per-rank values
  G={hp:mh,maxHp:mh,atk:12+META.atk*2,armor:2+META.arm,crit:.05+(perk('crit')?.05:0),gold:perk('purse')?30:0,reroll:perk('reroll')?1:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{},cleared:false,kills:0,loot:0,esc:0,xpAll:0};
  BOARD.forEach((t,i)=>setTile(i,t));
- hud();place();log('Roll the d20 to set sail.');busy=false;$('#roll').disabled=false;
+ hud();place();log('Roll the d20 to set sail.');busy=false;$('#roll').disabled=false;logStart();
 }
 function addGold(v){v=gold(v);G.gold+=v;G.loot+=v;pop(tok,'+'+v+' gold','#e0bb5c');return v}
 function gainXP(v,next){G.xp+=v;G.xpAll+=v;lvlCheck(next)}
 function lvlCheck(next){
  if(G.xp<xpNext()){hud();return next()}
- G.xp-=xpNext();G.lvl++;const before=G.hp;G.hp=Math.min(G.maxHp,G.hp+Math.round(G.maxHp*(perk('heal')?.45:.3)));const healed=G.hp-before;hud();
+ G.xp-=xpNext();G.lvl++;const before=G.hp;if(before>=G.maxHp)note('Level up at full HP');G.hp=Math.min(G.maxHp,G.hp+Math.round(G.maxHp*(perk('heal')?.45:.3)));const healed=G.hp-before;hud();
  pickSkill('Level up!',`You heal <b>${healed} HP</b>. Choose 1 upgrade:`,()=>lvlCheck(next));
 }
 function tierWeights(){
@@ -496,7 +585,7 @@ function toughChoice(t,next){
 }
 function learn(id,t,mode){
  const s=SK.find(x=>x.id==id), v=s.v[t], old=sk(id);
- G.skills[id]=s.ramp?v:old+v;G.picks[id]=picks(id)+1;
+ G.skills[id]=s.ramp?v:old+v;G.picks[id]=picks(id)+1;if(TURN)TURN.upgradeDrafted.push(`${s.n} (${TIERS.find(x=>x[0]==t)[1]}${mode=='heal'?', heal':mode=='max'?', max HP':''})`);
  if(!G.tiers[id]||TI(t)>TI(G.tiers[id]))G.tiers[id]=t;
  if(id=='tough'){if(mode=='heal')G.hp=Math.min(G.maxHp,G.hp+v);else{G.maxHp+=v;G.hp+=v}}
  // ramp picks replace the old tier, so only the difference is added
@@ -508,13 +597,13 @@ function learn(id,t,mode){
 $('#roll').onclick=()=>{
  if(busy||!G||G.rolls<=0)return;busy=true;$('#roll').disabled=true;
  const n=d20(),dz=$('#d20');dz.classList.remove('roll');void dz.offsetWidth;dz.classList.add('roll');hideTip();
- let k=0;const sp=setInterval(()=>{showD20(d20());if(++k>6){clearInterval(sp);showD20(n);log(`You roll ${n}. Sailing ${n} tile${n>1?'s':''}.`);G.rolls--;G.used++;hud();move(n,()=>land(endTurn))}},75);
+ let k=0;const sp=setInterval(()=>{showD20(d20());if(++k>6){clearInterval(sp);showD20(n);turnStart(G.used+1,n);log(`You roll ${n}. Sailing ${n} tile${n>1?'s':''}.`);G.rolls--;G.used++;hud();move(n,()=>land(endTurn))}},75);
 };
 /* move n tiles. Once per lap (a lap starts each time you sail onto tile 0), sailing past a Port mid-roll
    stops there for a shop visit, then the remaining tiles resume. Landing on a Port is a normal stop and does not use it. */
 function move(n,done){let s=0;const st=()=>{G.pos=(G.pos+1)%N;if(G.pos==0)G.lap++;place();
  if(++s<n){
-  if(TILES[G.pos]=='port'&&G.portLap!==G.lap){G.portLap=G.lap;const left=n-s,el=$('#t'+G.pos);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');
+  if(TILES[G.pos]=='port'&&G.portLap!==G.lap){G.portLap=G.lap;if(TURN)TURN.midRollPortStop=true;const left=n-s,el=$('#t'+G.pos);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');
    log(`You pass a port and drop anchor. ${left} tile${left>1?'s':''} still to sail.`);
    return setTimeout(()=>shop(()=>{log(`Back under sail. ${left} tile${left>1?'s':''} to go.`);setTimeout(st,300)}),300)}
   setTimeout(st,170)}
@@ -522,12 +611,12 @@ function move(n,done){let s=0;const st=()=>{G.pos=(G.pos+1)%N;if(G.pos==0)G.lap+
 function endTurn(){
  hud();
  if(G.hp<=0)return over(false);
- if(G.rolls<=0)return setTimeout(()=>{log('The Navy flagship draws alongside. The Admiral boards!');fight('boss',()=>over(G.hp>0))},500);
- escalate();
+ if(G.rolls<=0){turnEnd();return setTimeout(()=>{turnStart('Admiral',null);if(TURN)TURN.tile='Navy flagship';log('The Navy flagship draws alongside. The Admiral boards!');fight('boss',()=>over(G.hp>0))},500)}
+ escalate();turnEnd();
  busy=false;$('#roll').disabled=false;
 }
 function land(done,noWind){
- const t=TILES[G.pos],el=$('#t'+G.pos);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');showTip(G.pos,2200);
+ const t=TILES[G.pos],el=$('#t'+G.pos);turnTile(t);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');showTip(G.pos,2200);
  const f=F();
  if(t=='calm'){const g=addGold(8*f);log(`Calm seas. Your crew fishes up ${g} gold.`);return done()}
  if(t=='storm'){const dmg=stormDmg();G.hp-=dmg;bw.classList.remove('shake');void bw.offsetWidth;bw.classList.add('shake');pop(tok,'-'+dmg,'#ff8a73');log(`A storm throws you across the deck. You lose ${dmg} HP.`);return done()}
@@ -562,7 +651,7 @@ const diceTxt=r=>r.length<=4?r.join('+')+'='+r.reduce((a,b)=>a+b,0):r.length+'d6
 function foeStats(kind){const B=FOES[kind],b=B.early&&G.used<=B.early.until?{...B,...B.early}:B,f=kind=='boss'?1:F();return {n:b.n,tier:b.tier,max:Math.round(b.hp*f),atk:Math.round(b.atk*f),ar:Math.round(b.ar*f),g:b.g*f,xp:b.xp}}
 function fight(kind,done){
  const b=FOES[kind];
- const E=foeStats(kind);E.hp=E.max;
+ const E=foeStats(kind);E.hp=E.max;if(TURN)TURN.foe=E.n;
  let round=0,bleed=0,endd=false,stood=false;
  const bane=kind=='boss'&&perk('bane')?1.15:1; // Admiral's bane perk
  const icons=FIGHT_SK.filter(k=>sk(k)).map(k=>`<span class="ski" data-sk="${k}" title="${SK.find(s=>s.id==k).n}"><svg><use href="#s-${k}"/></svg></span>`).join('');
@@ -589,7 +678,7 @@ function fight(kind,done){
   // Rum Flask: heal after a won battle, shown on the Captain before the duel closes
   let rumH=0;if(win&&sk('rum')){rumH=Math.min(G.maxHp-G.hp,Math.round(G.maxHp*Math.min(RUM_CAP,sk('rum'))));if(rumH>0){G.hp+=rumH;upd();fx(P,'RUM +'+rumH,'#7fe0b0');light('rum')}}
   setTimeout(()=>{o.remove();hud();
-  if(!win){G.hp=Math.min(G.hp,0);return done()}
+  if(!win){G.hp=Math.min(G.hp,0);note('Killed by '+E.n);if(TURN&&kind=='boss')TURN.admiralLeft=`${Math.max(0,Math.round(E.hp))} / ${E.max} HP`;return done()}
   G.kills++;
   if(kind=='boss'){G.cleared=true;const g=gold(E.g);G.gold+=g;G.loot+=g;G.xpAll+=E.xp;return done()}
   const g=addGold(E.g*(exec?1.6:1));log(`${exec?'Executed':'Defeated'}: ${E.n}. +${g} gold.${rumH>0?` Rum Flask heals ${rumH} HP.`:''}`);gainXP(E.xp,done)},rumH>0?1000:700)};
@@ -697,7 +786,7 @@ function spoils(done){
 
 /* run end and meta */
 function over(win){
- busy=true;$('#roll').disabled=true;
+ busy=true;$('#roll').disabled=true;logFinish(win);
  const banked=Math.round(G.gold/5), bonus=win?60:G.used, earned=banked+bonus;
  META.d+=earned;save();
  const ups=Object.values(G.picks).reduce((a,b)=>a+b,0);
@@ -708,7 +797,7 @@ function over(win){
   <p class="verdict">${win?"The Admiral's colors hit the deck. Every port on the chart will know your name.":`Your Captain went down fighting on roll ${G.used}. The crew will drink to your name tonight.`}</p>
   <ul class="ledger">${row('Rolls sailed',G.used+' of 30')}${row('Rank reached','Level '+G.lvl)}${row('Foes defeated',G.kills)}${row('XP earned',G.xpAll)}${row('Gold plundered',G.loot)}${row('Upgrades drafted',ups)}</ul>
   <ul class="ledger sum">${row('Gold in the hold, '+G.gold+' / 5',banked)}${row(win?'Victory bounty':'Rolls survived',bonus)}${row('Doubloons earned','+'+earned)}</ul>`,
-  [{label:"Open the Captain's chest",cls:'go',fn:()=>chest(earned)}],o=>o.querySelector('.md').classList.add('endlog',win?'won':'lost'));
+  [{label:"Open the Captain's chest",cls:'go',fn:()=>chest(earned)},{label:'Save run log',cls:'savelog',keep:true,fn:saveRunLog}],o=>o.querySelector('.md').classList.add('endlog',win?'won':'lost'));
 }
 /* Captain's chest: opens on this voyage's doubloons, then lets you spend the hoard on lasting upgrades */
 const CHEST_SVG=`<svg class="chest" viewBox="0 0 120 92" aria-hidden="true">

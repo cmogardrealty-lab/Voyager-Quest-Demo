@@ -3,12 +3,21 @@
 Usage: python tools/autoplay.py index.html [runs]
 Plays full runs by clicking the roll button and the first sensible option
 in every overlay. Prints how each run ended and any page errors.
+Each run is tagged as an AI run, and the game's run log (window.__RUN_LOG__) is saved to logs/:
+  logs/run-summary.csv      one row per run (appended)
+  logs/turn-by-turn.csv     one row per roll (appended)
+  logs/latest-test-report.md  this batch in plain language (overwritten)
 Requires: pip install playwright && playwright install chromium
 """
+import csv
+import datetime
+import json
 import pathlib
 import re
+import subprocess
 import sys
 import time
+from collections import Counter
 
 from playwright.sync_api import sync_playwright
 
@@ -20,11 +29,24 @@ TIER_LABELS = ".ov .cd .tier"  # rarity band on each draft card
 TIERS = ("Common", "Uncommon", "Rare", "Legendary", "Mythic")
 BOSS_TITLE = "Navy Admiral"  # combat title of the roll-30 boss
 RUN_SECONDS = 600  # wall-clock cap per run so a stalled browser can never hang the test
+LOGS = pathlib.Path(__file__).resolve().parent.parent / "logs"
 
 
-def play(browser, url):
+def build_tag():
+    """Short git commit, with -dirty when index.html has uncommitted changes."""
+    try:
+        root = pathlib.Path(__file__).resolve().parent.parent
+        sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=root, capture_output=True, text=True).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "index.html"], cwd=root, capture_output=True, text=True).stdout.strip()
+        return (sha or "unknown") + ("-dirty" if dirty else "")
+    except OSError:
+        return "unknown"
+
+
+def play(browser, url, build):
     page = browser.new_page(viewport={"width": 390, "height": 844})
     page.set_default_timeout(15000)
+    page.add_init_script(f"window.__TESTER_MODE__='ai';window.__BUILD__={json.dumps(build)};")
     started = time.time()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -78,8 +100,17 @@ def play(browser, url):
             'roll ' + (document.querySelector('#roll')?.disabled ? 'disabled' : 'enabled'),
         ].join(' | ')""")
         result += " | " + state
+    # pull the game's own run log; a stalled run is closed out as TIMEOUT
+    rows = page.evaluate("""stall => {
+        const L = window.__RUN_LOG__;
+        if (!L) return null;
+        if (!L.result) { L.result = 'TIMEOUT'; L.shortcomings = ['Autoplay stalled: ' + stall]; }
+        return runLogRows(L);
+    }""", result)
+    if rows:
+        rows["summary"]["Page Errors"] = max(int(rows["summary"]["Page Errors"] or 0), len(errors))
     page.close()
-    return result, errors, seen, boss
+    return result, errors, seen, boss, rows
 
 
 def main():
@@ -87,10 +118,15 @@ def main():
     runs = int(sys.argv[2]) if len(sys.argv) > 2 else 5
     total_errors = 0
     reached = won = 0
+    build = build_tag()
+    logged = []
     with sync_playwright() as p:
         browser = p.chromium.launch()
         for i in range(runs):
-            result, errors, seen, boss = play(browser, path.as_uri())
+            result, errors, seen, boss, rows = play(browser, path.as_uri(), build)
+            if rows:
+                logged.append(rows)
+                save_rows(rows)
             total_errors += len(errors)
             reached += boss
             won += result.startswith(END_TITLES[1])
@@ -101,7 +137,96 @@ def main():
         browser.close()
     print(f"reached boss: {reached}/{runs}, won: {won}/{runs}")
     print(f"page errors: {total_errors}")
+    write_report(logged, runs, build)
+    print(f"logs: {LOGS / 'run-summary.csv'}, {LOGS / 'turn-by-turn.csv'}, {LOGS / 'latest-test-report.md'}")
     sys.exit(1 if total_errors else 0)
+
+
+def append_csv(name, rows):
+    """Append rows to logs/<name>. If the columns changed since the file was started, the old file is kept aside."""
+    if not rows:
+        return
+    LOGS.mkdir(exist_ok=True)
+    f = LOGS / name
+    cols = list(rows[0].keys())
+    if f.exists():
+        with f.open(newline="", encoding="utf-8") as fh:
+            head = next(csv.reader(fh), None)
+        if head != cols:
+            f.rename(f.with_name(f.stem + "-" + datetime.datetime.now().strftime("%Y%m%d-%H%M%S") + f.suffix))
+    new = not f.exists()
+    with f.open("a", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=cols)
+        if new:
+            w.writeheader()
+        w.writerows(rows)
+
+
+def save_rows(rows):
+    append_csv("run-summary.csv", [rows["summary"]])
+    append_csv("turn-by-turn.csv", rows["turns"])
+
+
+def tally(items, n):
+    """Group notes that differ only in their numbers, most common first."""
+    groups = Counter(re.sub(r"(?<!\d)\d+(?![\d%])", "N", x) for x in items if x)
+    return [f"- {k}: {v} of {n} run{'s' if n != 1 else ''}" for k, v in groups.most_common()] or ["- Nothing to note."]
+
+
+def write_report(logged, runs, build):
+    LOGS.mkdir(exist_ok=True)
+    S = [r["summary"] for r in logged]
+    n = len(S)
+    wins = sum(s["Result"] == "WIN" for s in S)
+    boss = sum(any(t["Roll #"] == "Admiral" for t in r["turns"]) for r in logged)
+    errs = sum(int(s["Page Errors"] or 0) for s in S)
+    avg = lambda k: round(sum(float(s[k] or 0) for s in S) / n, 1) if n else 0
+    deaths = Counter()
+    for r in logged:
+        for t in r["turns"]:
+            for note in t["Auto Engine Notes"].split("; "):
+                if note.startswith("Killed by"):
+                    deaths[note[len("Killed by "):]] += 1
+    good = [x for s in S for x in s["Auto Strengths"].split("; ")]
+    bad = [x for s in S for x in s["Auto Shortcomings"].split("; ")]
+    now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    lines = [
+        "# Autoplay test report",
+        "",
+        f"{now}, build {build}. {runs} AI run{'s' if runs != 1 else ''} on a fresh save (no talents), so this is the Run 1 benchmark.",
+        "",
+        "## Results",
+        "",
+        f"- Page errors: {errs}",
+        f"- Reached the Admiral: {boss} of {n}",
+        f"- Beat the Admiral: {wins} of {n}",
+        f"- Average final roll: {avg('Final Roll')} of 30",
+        f"- Average ending level: {avg('Ending Level')}",
+        "",
+        "## Where the engine ran well",
+        "",
+        *tally(good, n),
+        "",
+        "## Where it fell short",
+        "",
+        *tally(bad, n),
+        "",
+        "## What killed the Captain",
+        "",
+        *([f"- {k}: {v}" for k, v in deaths.most_common()] or ["- Nothing. Every run survived."]),
+        "",
+        "## Runs",
+        "",
+        "| Run ID | Result | Final roll | Level | HP | ATK | ARM | Gold | Errors |",
+        "|---|---|---|---|---|---|---|---|---|",
+        *[f"| {s['Run ID']} | {s['Result']} | {s['Final Roll']} | {s['Ending Level']} | {s['Ending HP']} | {s['Ending ATK']} | {s['Ending ARM']} | {s['Ending Gold']} | {s['Page Errors']} |" for s in S],
+        "",
+        "Turn-by-turn detail for every run is in turn-by-turn.csv, matched by Run ID.",
+        "",
+    ]
+    if n < runs:
+        lines.insert(4, f"Note: {runs - n} run{'s' if runs - n != 1 else ''} returned no run log, so the counts below cover {n}.\n")
+    (LOGS / "latest-test-report.md").write_text("\n".join(lines), encoding="utf-8")
 
 
 if __name__ == "__main__":

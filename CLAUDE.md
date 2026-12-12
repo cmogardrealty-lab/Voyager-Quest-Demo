@@ -24,7 +24,8 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 - `fight(kind, done)`: the Captain's auto-duel in a modal, run as a timed sequence per round. Strikes and Twin Flintlocks roll 2d6 for their swing (2 is 85%, 7 is 100%, 12 is 115%), each Bleed stack rolls 1d6, and the rolls show in the battle log and on the damage numbers. `FOES` holds base enemy stats and flat XP per tier. `foeStats(kind)` scales HP, Attack, Armor and gold with `F() = 1 + 0.03 * rollsUsed + 0.0009 * rollsUsed^2` (x1.39 at roll 10, x1.96 at 20, x2.71 at 30). XP does not scale. The boss does not scale.
 - `TRACK`: the Doubloon Talent Track. `stats` holds each stat's per-rank value, cost (`base + step x ranks bought`) and max rank. `perks` unlock at Captain's Rank thresholds (total ranks). `capRank()`, `perk(id)`, `rankCost(t)` read it. Tune progression here.
 - `shop()`, `tavern()`, `mystery()`, `over()`: the other screens. `chest(earned)` opens the chest on the run's doubloons and shows the Talent Track.
-- `modal(html, opts)`: generic overlay with option buttons.
+- `modal(html, opts)`: generic overlay with option buttons. An option with `keep` runs without closing the overlay.
+- Telemetry: `window.__RUN_LOG__` records every run automatically: metadata, tester (`human`, or `ai` when `window.__TESTER_MODE__` is set), build tag (`BUILD`, or `window.__BUILD__`) and one `turns[]` entry per roll plus the Admiral, with auto notes. Hooks: `logStart()` in `newRun()`, `turnStart()` on each roll, `turnEnd()` in `endTurn()`, and `logFinish()` in `over()`. The modal titles of a turn become its event name. `assessRun()` writes the strengths and shortcomings. Finished runs go to `localStorage` key `pdl-run-logs-v1` (newest 30). `getRunLogs()`, `exportRunLogsCSV()` and `runLogRows(log)` give the data. The end screen's Save run log link downloads the run as CSV.
 
 ## Progression design (roguelite, not a fresh-run roguelike)
 
@@ -68,7 +69,7 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 ## How to work
 
 - Make one change at a time and keep the game playable after each one.
-- After every change, run the autoplay smoke test: `python tools/autoplay.py index.html 5`. It plays full runs headlessly and reports page errors and how runs ended. Update its selectors if the markup changes. Playwright and Chromium are already installed on this machine.
+- After every change, run the autoplay smoke test: `python tools/autoplay.py index.html 5`. It plays full runs headlessly and reports page errors and how runs ended. It tags runs as `ai` with the git commit and appends them to `logs/run-summary.csv` and `logs/turn-by-turn.csv`, and rewrites `logs/latest-test-report.md` (the `logs/` folder is gitignored). The CSV columns come from `runLogRows()` in the game, so change them there. Update its selectors if the markup changes. Playwright and Chromium are already installed on this machine.
 - Zero page errors is the bar. The bot always plays a fresh save with no talents, so it is the Run 1 benchmark: it should reach roll 30 in most runs and win only a minority. If it wins most runs, Run 1 is too easy. If it rarely reaches roll 30, it is too hard.
 - This machine is Windows with PowerShell 5. Use `python`, not `python3`, and run commands one per line, since PowerShell 5 has no `&&`.
 - Always use `git --no-pager` for log, diff, and show. Never run commands that open an interactive viewer or editor.
