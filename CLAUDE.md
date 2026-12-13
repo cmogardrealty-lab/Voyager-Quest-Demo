@@ -53,6 +53,7 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 
 ## Balance (first pass, change freely but keep a free player able to win)
 
+- Armor blocks damage from each enemy hit, but every hit still deals at least `ARMOR_FLOOR` (40%) of its raw damage, so high Armor cannot shrink regular hits to 1 or 2.
 - Start: 120 HP, 12 attack, 2 armor, 5% crit. XP to next level: `14 + level * 10`. Level-up heals 10% (25% with the Field surgeon perk).
 - Foes (base, before scaling), with flat XP: Basic merchant deck guard 36 HP / 4 atk, 16 XP. Fighter rival pirate 55 / 7 and Navy marine 66 / 8, 28 XP. Elite cursed skeleton (cove tile) 72 / 9 / 2 armor, 40 XP, but only 48 / 6 / 1 armor through roll 5 so an early cove cannot end a fresh run. Boss Navy Admiral 780 / 26 / 3 armor, 100 XP.
 
@@ -67,6 +68,7 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 
 - No em dashes anywhere in player-facing text or docs. Use commas, colons, or periods.
 - Upgrade and event text uses exact numbers and clear triggers, with keywords in bold.
+- Upgrade cards are short: one line saying what this card's tier does. No caps, no rules explanations. Ramp cards show only the step, for example `12% -> 16%` or `+3 -> +5`. Drafts are called "a combat upgrade", not "1 of 3 upgrades".
 
 ## How to work
 

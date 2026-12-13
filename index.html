@@ -338,6 +338,9 @@ const MAXPICK=3; // each upgrade can be drafted up to 3 times; values add up
    Once you hold a tier, that tier and every lower one leave the draft for that upgrade. */
 const TI=t=>TIERS.findIndex(x=>x[0]==t), topTier=s=>Object.keys(s.v).sort((a,b)=>TI(b)-TI(a))[0];
 const pct=v=>Math.round(v*1000)/10+'%'; // 0.015 shows as 1.5%
+/* ARMOR_FLOOR: Armor blocks damage, but every enemy hit still deals at least this share of its raw damage,
+   so a heavily armored Captain still feels mid-run fights. */
+const ARMOR_FLOOR=.4;
 const RUM_CAP=.25; // Rum Flask heals at most 25% of max HP per battle (its Mythic tier)
 /* v: the value each tier grants (only listed tiers can be offered). d(v): the card text for that value. */
 const SK=[
@@ -718,7 +721,7 @@ function fight(kind,done){
   if(E.hp<=0){q('#bl').textContent=E.n+' falls!';return finish(true)}
   await wait(Math.max(200,560-120-(sk('flint')&&round%3==0?220+90*((G.shots||[]).length-1):0)-(sk('bleed')?220:0)));
   lunge(N);await wait(120);
-  const ed=Math.max(1,Math.round(E.atk*(1-sk('parry'))*rnd(.85,1.15)-G.armor));G.hp-=ed;upd();
+  const raw=E.atk*(1-sk('parry'))*rnd(.85,1.15), ed=Math.max(1,Math.round(Math.max(raw-G.armor,raw*ARMOR_FLOOR)));G.hp-=ed;upd();
   const heavy=ed>=G.maxHp*.12;hit(P,heavy);fx(P,'-'+ed,'#ff8a73',heavy,'',heavy?'HEAVY HIT':'HIT');if(heavy)shake();light('parry');light('plate');
   if(G.hp<=0&&sk('last')&&!stood){stood=true;G.hp=Math.max(1,Math.round(G.maxHp*sk('last')));upd();light('last');fx(P,'LAST STAND','#ff4a3a',true);shake();q('#bl').textContent='Last Stand! The Captain refuses to fall.'}
   if(G.hp<=0){q('#bl').textContent='Your Captain falls!';return finish(false)}
