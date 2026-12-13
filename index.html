@@ -180,7 +180,8 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .opt{display:block;width:100%;text-align:left;background:#f1e8d6;color:var(--cardink);border:1.5px solid var(--line);border-radius:5px;padding:10px 12px;margin:8px 0;box-shadow:0 3px 0 #2a211855}
 .opt:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 #2a211855}
 .opt:disabled{opacity:.45}
-.savelog{display:block;margin:10px auto 0;background:none;border:0;color:inherit;opacity:.7;font:700 13px Nunito,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 12px}
+.opt.danger{border-color:var(--red);box-shadow:0 3px 0 #9b2c2c55}.opt.danger>b{color:var(--red)}
+.savelog,.reslink{display:block;margin:10px auto 0;background:none;border:0;color:inherit;opacity:.7;font:700 13px Nunito,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 12px}
 .opt.bought:disabled{opacity:.6;background:#e2d6bd;border-style:dashed}
 .opt.bought .r{color:#2f7d62}
 .rule{text-align:center;font-size:13px;font-weight:700;color:#5a4e3e;margin:-6px 0 4px!important}
@@ -377,6 +378,15 @@ try{const old=JSON.parse(localStorage.getItem('pdl-meta-v1')||'{}');
 const capRank=()=>TRACK.stats.reduce((a,t)=>a+META[t.k],0), perk=id=>capRank()>=TRACK.perks.find(p=>p.id==id).rank;
 const rankCost=t=>t.base+t.step*META[t.k];
 const save=()=>{try{localStorage.setItem('pdl-meta-v1',JSON.stringify(META))}catch(e){}};
+/* Reset talents and doubloons: back to a fresh Rank 0 campaign. Captain's Rank and perks come from the talent ranks,
+   so clearing META is the whole reset. Run logs (LOGS_KEY) are a separate key and are kept. */
+const hasMeta=()=>META.d>0||capRank()>0;
+function confirmReset(){
+ const r=capRank();
+ modal(`<h2>Start over at Rank 0?</h2><p style="text-align:center">This clears <b>${META.d} doubloons</b> and <b>${r} talent rank${r==1?'':'s'}</b>. Captain's Rank drops to <b>0</b> and every rank perk locks again.</p><p style="text-align:center">Saved run logs are kept. This cannot be undone.</p>`,[
+  {label:opt('Keep my progress','Back to the chest.'),fn:()=>chest(0)},
+  {label:opt('Reset to Rank 0','Clear all talents and doubloons.'),cls:'opt danger',fn:()=>{Object.assign(META,{d:0,hp:0,atk:0,arm:0});save();chest(0)}}]);
+}
 save();
 let G,busy=false,SPEED=1;
 const sk=id=>G.skills[id]||0, picks=id=>G.picks[id]||0, F=()=>1+G.used*0.03+G.used*G.used*0.0009, // enemy strength: x1.39 at roll 10, x1.96 at roll 20, x2.71 at roll 30
@@ -833,7 +843,7 @@ function chest(earned,scroll){
   ${TRACK.stats.map(stat).join('')}
   <div class="sect">Rank perks</div>
   <ul class="perks">${TRACK.perks.map(perkRow).join('')}</ul>`,
-  [{label:'Set sail',cls:'go',fn:newRun}],
+  [{label:'Set sail',cls:'go',fn:newRun},...(hasMeta()?[{label:'Reset talents & doubloons',cls:'reslink',fn:confirmReset}]:[])],
   o=>{o.querySelectorAll('[data-buy]').forEach(b=>b.addEventListener('click',()=>{
     const t=TRACK.stats.find(x=>x.k==b.dataset.buy),c=rankCost(t);if(META.d<c||META[t.k]>=t.max)return;
     META.d-=c;META[t.k]++;save();const sc=o.querySelector('.md').scrollTop;o.remove();chest(0,sc)}));

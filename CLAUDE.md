@@ -48,6 +48,7 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 - Spending doubloons buys ranks in three core stats: Max HP, Attack and Armor. Each stat's next rank costs more than the last.
 - Total ranks bought is the Captain's Rank. Reaching rank thresholds unlocks milestone perks (for example starting gold, a stronger level-up heal, a free draft reroll).
 - Exact values and costs live in one constant in the script so they are easy to tune.
+- The chest has a Reset talents & doubloons link (shown only when there is progress to lose) that asks for confirmation, then zeroes `META` for a fresh Rank 0 campaign. Rank and perks follow from the ranks, so nothing else needs clearing. Run logs are kept.
 
 ## Balance (first pass, change freely but keep a free player able to win)
 
