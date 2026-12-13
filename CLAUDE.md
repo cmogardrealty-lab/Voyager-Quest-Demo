@@ -29,9 +29,10 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 
 ## Progression design (roguelite, not a fresh-run roguelike)
 
-- A fresh save (Run 1, no talents) should usually reach Roll 30 and face a tough Navy Admiral, and usually lose to it. Even a lost run earns doubloons.
-- Beating the Admiral consistently comes from investing doubloons into permanent Captain progression on the Talent Track, plus good drafts in the run.
-- A free player must be able to reach that point by playing. Nothing on the track is paid-only.
+- The Navy Admiral has a steady, fixed power level: 780 HP, 26 Attack, 3 Armor. It never scales with rolls, ranks or level, so the player grows into it.
+- Rank 0 (a fresh save): the Admiral is tough. An exceptional player with sharp choices and build synergy can win, but a routine unranked run is not expected to. Even a lost run earns doubloons.
+- As the player invests doubloons and climbs Captain's Ranks, the Admiral becomes reliably beatable, given sensible choices in the run. Nothing on the track is paid-only, so a free player gets there by playing.
+- Benchmark ladder for the autoplay bot (10 runs each, `--meta`): Rank 0 wins rarely (about 0 to 2 in 10), Rank 6 (2/2/2) wins about half, Rank 12 (4/4/4) and above win nearly every run. If a tuning change breaks this curve, retune before shipping.
 
 ## Board and movement
 
@@ -53,7 +54,7 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 ## Balance (first pass, change freely but keep a free player able to win)
 
 - Start: 120 HP, 12 attack, 2 armor, 5% crit. XP to next level: `14 + level * 10`. Level-up heals 10% (25% with the Field surgeon perk).
-- Foes (base, before scaling), with flat XP: Basic merchant deck guard 36 HP / 4 atk, 16 XP. Fighter rival pirate 55 / 7 and Navy marine 66 / 8, 28 XP. Elite cursed skeleton (cove tile) 72 / 9 / 2 armor, 40 XP, but only 48 / 6 / 1 armor through roll 5 so an early cove cannot end a fresh run. Boss Navy Admiral 700 / 24 / 3 armor, 100 XP.
+- Foes (base, before scaling), with flat XP: Basic merchant deck guard 36 HP / 4 atk, 16 XP. Fighter rival pirate 55 / 7 and Navy marine 66 / 8, 28 XP. Elite cursed skeleton (cove tile) 72 / 9 / 2 armor, 40 XP, but only 48 / 6 / 1 armor through roll 5 so an early cove cannot end a fresh run. Boss Navy Admiral 780 / 26 / 3 armor, 100 XP.
 
 ## Product rules (the owner set these, do not change without asking)
 
@@ -71,7 +72,7 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 
 - Make one change at a time and keep the game playable after each one.
 - After every change, run the autoplay smoke test: `python tools/autoplay.py index.html 5`. It plays full runs headlessly and reports page errors and how runs ended. At ports the bot hires the Ship surgeon only below 60% HP (`SURGEON_BELOW`), then buys the first affordable item. It tags runs as `ai` with the git commit and appends them to `logs/run-summary.csv` and `logs/turn-by-turn.csv`, and rewrites `logs/latest-test-report.md` (the `logs/` folder is gitignored). The CSV columns come from `runLogRows()` in the game, so change them there. Update its selectors if the markup changes. Playwright and Chromium are already installed on this machine.
-- Zero page errors is the bar. The bot always plays a fresh save with no talents, so it is the Run 1 benchmark: it should reach roll 30 in most runs and win only a minority. If it wins most runs, Run 1 is too easy. If it rarely reaches roll 30, it is too hard.
+- Zero page errors is the bar. The bot always plays a fresh save with no talents, so it is the Run 1 benchmark: it should reach roll 30 in most runs and win only a minority. If it wins most runs, Run 1 is too easy. After balance changes, also run the ranked ladder, for example `python tools/autoplay.py index.html 10 --meta hp=4,atk=4,arm=4 --logs <folder>` for Rank 12, and check it against the benchmark ladder above. If it rarely reaches roll 30, it is too hard.
 - This machine is Windows with PowerShell 5. Use `python`, not `python3`, and run commands one per line, since PowerShell 5 has no `&&`.
 - Always use `git --no-pager` for log, diff, and show. Never run commands that open an interactive viewer or editor.
 - Keep it one file unless it grows past roughly 1,500 lines. Then split into `index.html`, `styles.css`, and `game.js` with no build step.
