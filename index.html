@@ -104,6 +104,7 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .chip.g svg{stroke:var(--gold)}
 .chip.g{color:var(--gold)}
 </style>
+<div class="topbar"><button class="hbtn" id="howb" type="button">How to play</button></div>
 <div class="hud" id="hud"></div>
 
 <style>
@@ -143,6 +144,7 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 <div class="voy"><div class="boss" id="boss"></div></div>
 <div class="boardw" id="bw">
  <div class="cam" id="cam"><div class="board" id="board"></div></div>
+ <button class="hbtn keyb" id="keyb" type="button">Map key</button>
 </div>
 <div class="log" id="log" role="status">Roll the d20 to set sail.</div>
 
@@ -168,7 +170,7 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
  <button class="spd" id="spd" aria-label="Battle speed">x1</button>
 </div>
 <div class="sks" id="sks"></div>
-<p class="note">Prototype: placeholder shapes and first-pass numbers. Plunder carries between runs as doubloons. Tap any tile to read it.</p>
+<p class="note">Tap any tile to read it.</p>
 </div>
 
 <style>
@@ -181,9 +183,22 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .opt{display:block;width:100%;text-align:left;background:#f1e8d6;color:var(--cardink);border:1.5px solid var(--line);border-radius:5px;padding:10px 12px;margin:8px 0;box-shadow:0 3px 0 #2a211855}
 .opt:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 #2a211855}
 .opt:disabled{opacity:.45}
+.topbar{display:flex;justify-content:flex-end;margin:0 0 4px}
+.hbtn{min-height:30px;line-height:1;background:#0f172acc;border:1px solid #b08d3c99;color:var(--gold);border-radius:999px;font:800 13px Nunito,system-ui,sans-serif;padding:4px 12px;cursor:pointer}
+.hbtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.keyb{position:absolute;top:6px;right:6px;z-index:5;box-shadow:0 2px 4px #0008}
+.demo{text-align:center;font:800 11px Nunito,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#7a5a12;margin:-2px 0 10px!important}
+.help .hs{font:400 22px 'Pirata One',Georgia,serif;color:#6e1d1d;margin:12px 0 2px}
+.help .hp{margin:0 0 4px;font-size:14.5px;line-height:1.4}
+.lgr{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #2a211822}
+.lgr b{display:block;font-size:15px}.lgr small{display:block;font-size:13px;line-height:1.3;color:#4a3f31}
+.lgt{--c:#94a3b8;width:40px;height:40px;border-radius:5px;display:grid;place-items:center;background:linear-gradient(#1e293b,#111a2b);border:1.5px solid var(--c);box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--c) 45%,#0000)}
+.lgt svg{width:62%;height:62%;fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
+.lgt .lgn{color:#ff8a73;font:900 16px Nunito,system-ui,sans-serif}
+.opt.dl{border:2px solid var(--brass);background:#f6ecd2;text-align:center}.opt.dl>b{color:#6e1d1d}
 .step{white-space:nowrap} /* ramp card step, for example 12% -> 16%, stays on one line */
 .opt.danger{border-color:var(--red);box-shadow:0 3px 0 #9b2c2c55}.opt.danger>b{color:var(--red)}
-.savelog,.reslink{display:block;margin:10px auto 0;background:none;border:0;color:inherit;opacity:.7;font:700 13px Nunito,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 12px}
+.reslink{display:block;margin:10px auto 0;background:none;border:0;color:inherit;opacity:.7;font:700 13px Nunito,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 12px}
 .opt.bought:disabled{opacity:.6;background:#e2d6bd;border-style:dashed}
 .opt.bought .r{color:#2f7d62}
 .rule{text-align:center;font-size:13px;font-weight:700;color:#5a4e3e;margin:-6px 0 4px!important}
@@ -485,7 +500,7 @@ function turnStart(rollNum,d20){
 }
 const note=t=>{if(TURN&&!TURN.autoNotes.includes(t))TURN.autoNotes.push(t)};
 function turnTile(t){if(TURN)TURN.tile+=(TURN.tile?' > ':'')+TY[t][0]}
-function turnScreen(title){if(TURN&&title&&title!='Level up!'&&title!='Tough as Nails'&&!TURN.screens.includes(title))TURN.screens.push(title)}
+function turnScreen(title){if(TURN&&title&&title!='Level up!'&&title!='Tough as Nails'&&title!='How to play'&&title!='Map key'&&!TURN.screens.includes(title))TURN.screens.push(title)}
 function turnEnd(){
  if(!TURN)return;const T=TURN;TURN=null;
  T.hpAfter=Math.max(0,G.hp);T.goldAfter=G.gold;T.levelAfter=G.lvl;
@@ -824,7 +839,7 @@ function over(win){
   <p class="verdict">${win?"The Admiral's colors hit the deck. Every port on the chart will know your name.":`Your Captain went down fighting on roll ${G.used}. The crew will drink to your name tonight.`}</p>
   <ul class="ledger">${row('Rolls sailed',G.used+' of 30')}${row('Rank reached','Level '+G.lvl)}${row('Foes defeated',G.kills)}${row('XP earned',G.xpAll)}${row('Gold plundered',G.loot)}${row('Upgrades drafted',ups)}</ul>
   <ul class="ledger sum">${row('Gold in the hold, '+G.gold+' / 5',banked)}${row(win?'Victory bounty':'Rolls survived',bonus)}${row('Doubloons earned','+'+earned)}</ul>`,
-  [{label:"Open the Captain's chest",cls:'go',fn:()=>chest(earned)},{label:'Save run log',cls:'savelog',keep:true,fn:saveRunLog}],o=>o.querySelector('.md').classList.add('endlog',win?'won':'lost'));
+  [{label:"Open the Captain's chest",cls:'go',fn:()=>chest(earned)},{label:opt('Save run log','Download this run as a CSV file to send back.'),cls:'opt dl',keep:true,fn:saveRunLog}],o=>o.querySelector('.md').classList.add('endlog',win?'won':'lost'));
 }
 /* Captain's chest: opens on this voyage's doubloons, then lets you spend the hoard on lasting upgrades */
 const CHEST_SVG=`<svg class="chest" viewBox="0 0 120 92" aria-hidden="true">
@@ -872,7 +887,37 @@ function chest(earned,scroll){
 $('#spd').onclick=()=>{SPEED=SPEED==1?2:1;$('#spd').textContent='x'+SPEED};
 showD20(20);
 G={hp:120,maxHp:120,atk:12,armor:2,crit:.05,gold:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{}};hud();place();
-modal(`<h2>Pirate Dice</h2><p>Roll to sail the ring. Board ships and raid coves, where your Captain duels whoever stands on deck. Shop at ports, gamble in taverns, and pick a combat upgrade every level.</p><p>After <b>30 rolls</b> the Navy Admiral boards your ship. Defeat the Admiral.</p>`,[{label:'Set sail',cls:'go',fn:newRun},{label:opt("Captain's chest",`Talent Track. ${META.d} doubloons, Captain's Rank ${capRank()}.`),fn:()=>chest(0)}]);
+/* How to play and Map key: short help for new players, opened from the header, the board corner and the start screen */
+const helpSec=(t,b)=>`<h3 class="hs">${t}</h3><p class="hp">${b}</p>`;
+function howTo(back){
+ modal(`<h2>How to play</h2>
+  ${helpSec('The voyage',`Tap <b>Roll</b> to throw the d20 and sail 1 to 20 tiles around the chart. You have <b>30 rolls</b>, then the <b>Navy Admiral</b> boards your ship. Once per lap, sailing past a <b>Port</b> stops you there to shop before the rest of the roll. Tap any tile to read it.`)}
+  ${helpSec('Combat and stats',`Fights play out on their own. <b>Attack</b> sets your strike damage, rolled on 2d6. <b>Crit</b> is the chance a strike deals double. <b>Armor</b> blocks damage from each enemy hit, but every hit still deals at least <b>${pct(ARMOR_FLOOR)}</b> of its damage. At <b>0 HP</b> the run ends.`)}
+  ${helpSec('Leveling and ports',`Winning fights earns XP. Each level up heals <b>10% max HP</b> and lets you choose <b>a combat upgrade</b>. A <b>Fencing master</b> at a Port sells one too. At a Port, buy each item once per visit, but hire the <b>Ship surgeon</b> as often as you can pay.`)}
+  ${helpSec("Captain's chest",`When a run ends, your gold becomes <b>doubloons</b>, won or lost. Spend them in the <b>Captain's chest</b> on permanent talents: max HP, Attack and Armor. Every talent rank raises your <b>Captain's Rank</b>, which unlocks perks for every future run.`)}`,
+  [{label:'Got it',cls:'go',fn:()=>back&&back()}],o=>o.querySelector('.md').classList.add('help'));
+}
+const LEGEND=[['port','Shop for healing, stats and upgrades. Passing one mid-roll stops you once per lap.'],
+ ['merchant','Basic fight. Easy gold and XP.'],
+ ['rival',`Fighter duel. Calm seas turn into Rival pirates at roll ${ESCALATE[0].at}.`],
+ ['navy',`Fighter duel. Trade winds turn into Navy patrols at roll ${ESCALATE[1].at}.`],
+ ['cove','Elite duel with a Cursed skeleton. The most XP.'],
+ ['myst','A random event. Take a risk or walk away.'],
+ ['storm','Lose 10% of your max HP.'],
+ ['tavern','Dice game. Push your luck for gold.'],
+ ['wind','Sail 3 more tiles.'],
+ ['calm','Your crew finds a little gold.']];
+function mapKey(){
+ const row=(icon,c,n,d)=>`<div class="lgr"><span class="lgt" style="--c:${c}">${icon}</span><span><b>${n}</b><small>${d}</small></span></div>`;
+ modal(`<h2>Map key</h2>${LEGEND.map(([k,d])=>row(`<svg><use href="#i-${k}"/></svg>`,TY[k][1],TY[k][0],d)).join('')}
+  ${row('<b class="lgn">30</b>','#d0564f','Navy Admiral','The boss. Boards your ship after your 30th roll.')}`,
+  [{label:'Close',cls:'go'}],o=>o.querySelector('.md').classList.add('help'));
+}
+$('#howb').onclick=()=>howTo();$('#keyb').onclick=mapKey;
+function startScreen(){
+ modal(`<h2>Pirate Dice</h2><p class="demo">Playable Gameplay Demo</p><p>Roll to sail the ring. Board ships and raid coves, where your Captain duels whoever stands on deck. Shop at ports, gamble in taverns, and pick a combat upgrade every level.</p><p>After <b>30 rolls</b> the Navy Admiral boards your ship. Defeat the Admiral.</p>`,[{label:'Set sail',cls:'go',fn:newRun},{label:opt('How to play','The voyage, fights, ports and the chest in 1 minute.'),fn:()=>howTo(startScreen)},{label:opt("Captain's chest",`Talent Track. ${META.d} doubloons, Captain's Rank ${capRank()}.`),fn:()=>chest(0)}]);
+}
+startScreen();
 }
 </script>
 </body>
