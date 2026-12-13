@@ -1,6 +1,9 @@
 """Headless smoke test for Pirate Dice.
 
-Usage: python tools/autoplay.py index.html [runs]
+Usage: python tools/autoplay.py index.html [runs] [--meta hp=3,atk=3,arm=2] [--logs DIR]
+  --meta  start every run with these Talent Track ranks (doubloons 0), to test a grown Captain.
+          Without it every run is a fresh save: the Run 1 benchmark.
+  --logs  write the log files to DIR instead of logs/ (useful when batches run side by side).
 Plays full runs by clicking the roll button and the first sensible option
 in every overlay. Prints how each run ended and any page errors.
 Each run is tagged as an AI run, and the game's run log (window.__RUN_LOG__) is saved to logs/:
@@ -19,7 +22,7 @@ import sys
 import time
 from collections import Counter
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as PWError, sync_playwright
 
 ROLL = "#roll"          # roll button
 OVERLAY_TITLE = ".ov h2"  # title of the open overlay
@@ -44,10 +47,21 @@ def build_tag():
         return "unknown"
 
 
-def play(browser, url, build):
+def tap(el):
+    """Click, but let the main loop retry if the button moved or closed mid-animation, instead of crashing the test."""
+    try:
+        el.click(timeout=3000)
+    except PWError:
+        pass
+
+
+def play(browser, url, build, meta=None):
     page = browser.new_page(viewport={"width": 390, "height": 844})
     page.set_default_timeout(15000)
     page.add_init_script(f"window.__TESTER_MODE__='ai';window.__BUILD__={json.dumps(build)};")
+    if meta:
+        save = json.dumps({"v": 2, "d": 0, **meta})
+        page.add_init_script(f"try{{localStorage.setItem('pdl-meta-v1',{json.dumps(save)})}}catch(e){{}}")
     started = time.time()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -64,37 +78,40 @@ def play(browser, url, build):
         if time.time() - started > RUN_SECONDS:
             break
         page.wait_for_timeout(50)
-        title_el = page.query_selector(OVERLAY_TITLE)
-        if title_el:
-            title = title_el.inner_text()
-            boss = boss or title == BOSS_TITLE
-            if title in END_TITLES:
-                result = title + " | " + page.inner_text("#hud").replace("\n", " ")
-                break
-            btns = page.query_selector_all(OVERLAY_BTNS)
-            if not btns:
+        try:  # an overlay can close between reading it and acting on it: just look again next tick
+            title_el = page.query_selector(OVERLAY_TITLE)
+            if title_el:
+                title = title_el.inner_text()
+                boss = boss or title == BOSS_TITLE
+                if title in END_TITLES:
+                    result = title + " | " + page.inner_text("#hud").replace("\n", " ")
+                    break
+                btns = page.query_selector_all(OVERLAY_BTNS)
+                if not btns:
+                    continue
+                for label in page.query_selector_all(TIER_LABELS):
+                    name = label.inner_text().strip().title()
+                    if name in seen:
+                        seen[name] += 1
+                if title == "Port":
+                    # Ship surgeon can be hired again and again, so only heal while below SURGEON_BELOW of max HP
+                    hp = re.search(r"HP (\d+) / (\d+)", page.inner_text(".ov .md"))
+                    hurt = hp and int(hp.group(1)) < SURGEON_BELOW * int(hp.group(2))
+                    buys = [b for b in btns if "Weigh" not in b.inner_text() and (hurt or "Ship surgeon" not in b.inner_text())]
+                    tap(buys[0] if buys else btns[-1])
+                elif title == "The Bones":
+                    pot = page.inner_text("#pp")
+                    m = re.search(r"(\d+)", pot)
+                    stop = "Busted" in pot or (m and int(m.group(1)) >= 24)
+                    tap(btns[-1] if stop else btns[0])
+                else:
+                    tap(btns[0])
                 continue
-            for label in page.query_selector_all(TIER_LABELS):
-                name = label.inner_text().strip().title()
-                if name in seen:
-                    seen[name] += 1
-            if title == "Port":
-                # Ship surgeon can be hired again and again, so only heal while below SURGEON_BELOW of max HP
-                hp = re.search(r"HP (\d+) / (\d+)", page.inner_text(".ov .md"))
-                hurt = hp and int(hp.group(1)) < SURGEON_BELOW * int(hp.group(2))
-                buys = [b for b in btns if "Weigh" not in b.inner_text() and (hurt or "Ship surgeon" not in b.inner_text())]
-                (buys[0] if buys else btns[-1]).click()
-            elif title == "The Bones":
-                pot = page.inner_text("#pp")
-                m = re.search(r"(\d+)", pot)
-                stop = "Busted" in pot or (m and int(m.group(1)) >= 24)
-                (btns[-1] if stop else btns[0]).click()
-            else:
-                btns[0].click()
+            roll = page.query_selector(ROLL)
+            if roll and roll.is_enabled():
+                tap(roll)
+        except PWError:
             continue
-        roll = page.query_selector(ROLL)
-        if roll and roll.is_enabled():
-            roll.click()
     if result == "timed out":
         # say where the run stalled: open overlay title, board log, and combat log if any
         state = page.evaluate("""() => [
@@ -118,8 +135,18 @@ def play(browser, url, build):
 
 
 def main():
-    path = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "index.html").resolve()
-    runs = int(sys.argv[2]) if len(sys.argv) > 2 else 5
+    global LOGS
+    args, meta = [], None
+    it = iter(sys.argv[1:])
+    for a in it:
+        if a == "--meta":
+            meta = {k: int(v) for k, v in (x.split("=") for x in next(it).split(","))}
+        elif a == "--logs":
+            LOGS = pathlib.Path(next(it)).resolve()
+        else:
+            args.append(a)
+    path = pathlib.Path(args[0] if args else "index.html").resolve()
+    runs = int(args[1]) if len(args) > 1 else 5
     total_errors = 0
     reached = won = 0
     build = build_tag()
@@ -127,7 +154,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
         for i in range(runs):
-            result, errors, seen, boss, rows = play(browser, path.as_uri(), build)
+            result, errors, seen, boss, rows = play(browser, path.as_uri(), build, meta)
             if rows:
                 logged.append(rows)
                 save_rows(rows)
@@ -141,7 +168,7 @@ def main():
         browser.close()
     print(f"reached boss: {reached}/{runs}, won: {won}/{runs}")
     print(f"page errors: {total_errors}")
-    write_report(logged, runs, build)
+    write_report(logged, runs, build, meta)
     print(f"logs: {LOGS / 'run-summary.csv'}, {LOGS / 'turn-by-turn.csv'}, {LOGS / 'latest-test-report.md'}")
     sys.exit(1 if total_errors else 0)
 
@@ -177,7 +204,7 @@ def tally(items, n):
     return [f"- {k}: {v} of {n} run{'s' if n != 1 else ''}" for k, v in groups.most_common()] or ["- Nothing to note."]
 
 
-def write_report(logged, runs, build):
+def write_report(logged, runs, build, meta=None):
     LOGS.mkdir(exist_ok=True)
     S = [r["summary"] for r in logged]
     n = len(S)
@@ -197,7 +224,9 @@ def write_report(logged, runs, build):
     lines = [
         "# Autoplay test report",
         "",
-        f"{now}, build {build}. {runs} AI run{'s' if runs != 1 else ''} on a fresh save (no talents), so this is the Run 1 benchmark.",
+        f"{now}, build {build}. {runs} AI run{'s' if runs != 1 else ''} "
+        + (f"with talents {', '.join(f'{k} {v}' for k, v in meta.items())} (Captain's Rank {sum(meta.values())})." if meta
+           else "on a fresh save (no talents), so this is the Run 1 benchmark."),
         "",
         "## Results",
         "",
