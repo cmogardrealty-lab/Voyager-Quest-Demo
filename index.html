@@ -347,7 +347,7 @@ const SK=[
  {id:'tough',n:'Tough as Nails',v:{c:20,u:30,r:45,l:70},d:v=>`Choose one: <b>+${v} max HP</b>, or heal <b>${v} HP</b>.`},
  {id:'plate',n:'Iron Breastplate',ramp:1,v:{c:1,u:2,r:3,l:5},d:v=>`<b>+${v} Armor</b>. Blocks ${v} damage per enemy hit.`,up:(a,b)=>`Breastplate Armor <b class="step">+${a} -> +${b}</b>. Blocks ${b} damage per enemy hit.`},
  {id:'eye',n:'Keen Eye',ramp:1,v:{c:.05,u:.08,r:.12,l:.18},d:v=>`<b>+${pct(v)} Crit</b> chance. <b>Crits</b> deal double damage.`,up:(a,b)=>`Crit chance from Keen Eye <b class="step">+${pct(a)} -> +${pct(b)}</b>. <b>Crits</b> deal double damage.`},
- {id:'flint',n:'Twin Flintlocks',v:{r:.6,l:1,m:1.6},d:v=>`Every 3rd round, <b>Twin Flintlocks</b> deal <b>${pct(v)} of your Attack</b>, rolled on 2d6.`},
+ {id:'flint',n:'Twin Flintlocks',v:{r:.6,l:1,m:1.6},d:(v,p)=>p?`Adds <b>shot ${p+1}</b> for <b>${pct(v)} of your Attack</b>. Every 3rd round, <b>Twin Flintlocks</b> fire <b>${p+1} shots</b>, each rolled on 2d6.`:`Every 3rd round, <b>Twin Flintlocks</b> fire a shot for <b>${pct(v)} of your Attack</b>, rolled on 2d6. Each extra pick adds <b>1 more shot</b>.`},
  {id:'plunder',n:'Plunderers',v:{c:.15,u:.25,r:.4},d:v=>`<b>+${pct(v)} gold</b> from every source.`},
  {id:'exec',n:'Execute',max:1,v:{m:.4},d:v=>`<b>${pct(v)} chance</b> each round to <b>Execute</b> a non-boss enemy below 35% HP for <b>+60% gold</b>.`},
  {id:'sea',n:'Sea Legs',max:1,v:{u:1},d:()=>`<b>Storms</b> deal <b>50% less damage</b>. <b>Trade winds</b> sail <b>1 more tile</b>. <b>Calm seas</b> give <b>+25% gold</b>.`},
@@ -581,7 +581,7 @@ function card(s,t){
  const name=TIERS.find(x=>x[0]==t)[1], p=picks(s.id);
  const rk=s.ramp?(p?` <span class="rk">upgrade</span>`:''):(p?` <span class="rk">rank ${'I'.repeat(p+1)}</span>`:'');
  // ramp upgrades show the step from what you hold to the new tier, for example 12% -> 16%
- const txt=s.ramp&&p&&s.up?s.up(sk(s.id),s.v[t]):s.d(s.v[t]);
+ const txt=s.ramp&&p&&s.up?s.up(sk(s.id),s.v[t]):s.d(s.v[t],p);
  return `<span class="tier">${name}</span><b>${s.n}${rk}</b><small>${txt}</small>`;
 }
 function pickSkill(title,sub,next,force){
@@ -606,6 +606,7 @@ function learn(id,t,mode){
  // ramp picks replace the old tier, so only the difference is added
  if(id=='plate')G.armor+=G.skills[id]-old;
  if(id=='eye')G.crit+=G.skills[id]-old;
+ if(id=='flint')G.shots=[...(G.shots||[]),v]; // Twin Flintlocks: one shot per pick, each at its own card's value
  hud();
 }
 
@@ -706,11 +707,13 @@ function fight(kind,done){
   q('#bl').textContent=logLine();
   hit(N,cr||d>=E.max*.2);fx(N,'-'+d,cr?'#f5c84a':'#fff',cr,'2d6',cr?'CRIT':'CUTLASS');if(sk('cutlass'))light('cutlass');
   if(cr){light('eye');shake();await stop(100)}
-  if(sk('flint')&&round%3==0){await wait(220);const pr=rollD(2),d2=Math.round(G.atk*sk('flint')*swing(pr)*bane);E.hp-=d2;upd();hit(N,false);fx(N,'-'+d2,'#ffd27a',false,'2d6','PISTOLS');light('flint');line.push(`Pistols ${pool(pr,6)}`);q('#bl').textContent=logLine()}
+  if(sk('flint')&&round%3==0){await wait(220);const shots=G.shots||[sk('flint')],ns=shots.length,hits=[];let d2=0;
+   for(const [k,v] of shots.entries()){if(k)await wait(90);const pr=rollD(2),dd=Math.round(G.atk*v*swing(pr)*bane);E.hp-=dd;d2+=dd;hits.push(pr[0]+pr[1]);upd();hit(N,false)}
+   fx(N,'-'+d2,'#ffd27a',false,ns>1?ns+'x 2d6':'2d6',ns>1?'PISTOLS x'+ns:'PISTOLS');light('flint');line.push(ns>1?`Pistols x${ns} 2d6=${hits.join(',')}`:`Pistols 2d6=${hits[0]}`);q('#bl').textContent=logLine()}
   if(sk('bleed')){await wait(220);bleed+=sk('bleed');const br=rollD(bleed,d4),bd=Math.round(br.reduce((a,b)=>a+b,0)*bane);E.hp-=bd;upd();fx(N,'-'+bd,'#ff6b6b',false,bleed+'d4','BLEED');light('bleed');line.push(`Bleed ${pool(br,4)}`);q('#bl').textContent=logLine()}
   if(sk('exec')&&E.hp>0&&E.hp<E.max*.35&&kind!='boss'&&Math.random()<sk('exec')){light('exec');hit(N,true);fx(N,'EXECUTE','#ff4a3a',true);shake();q('#bl').textContent='Execute! One clean stroke ends it.';E.hp=0;upd();return finish(true,true)}
   if(E.hp<=0){q('#bl').textContent=E.n+' falls!';return finish(true)}
-  await wait(Math.max(200,560-120-(sk('flint')&&round%3==0?220:0)-(sk('bleed')?220:0)));
+  await wait(Math.max(200,560-120-(sk('flint')&&round%3==0?220+90*((G.shots||[]).length-1):0)-(sk('bleed')?220:0)));
   lunge(N);await wait(120);
   const ed=Math.max(1,Math.round(E.atk*(1-sk('parry'))*rnd(.85,1.15)-G.armor));G.hp-=ed;upd();
   const heavy=ed>=G.maxHp*.12;hit(P,heavy);fx(P,'-'+ed,'#ff8a73',heavy,'',heavy?'HEAVY HIT':'HIT');if(heavy)shake();light('parry');light('plate');
