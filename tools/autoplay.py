@@ -28,6 +28,7 @@ END_TITLES = ("Lost at sea", "Admiral defeated!")  # update if end screens are r
 TIER_LABELS = ".ov .cd .tier"  # rarity band on each draft card
 TIERS = ("Common", "Uncommon", "Rare", "Legendary", "Mythic")
 BOSS_TITLE = "Navy Admiral"  # combat title of the roll-30 boss
+SURGEON_BELOW = 0.6  # the bot hires the Ship surgeon only below this share of max HP
 RUN_SECONDS = 600  # wall-clock cap per run so a stalled browser can never hang the test
 LOGS = pathlib.Path(__file__).resolve().parent.parent / "logs"
 
@@ -78,7 +79,10 @@ def play(browser, url, build):
                 if name in seen:
                     seen[name] += 1
             if title == "Port":
-                buys = [b for b in btns if "Weigh" not in b.inner_text()]
+                # Ship surgeon can be hired again and again, so only heal while below SURGEON_BELOW of max HP
+                hp = re.search(r"HP (\d+) / (\d+)", page.inner_text(".ov .md"))
+                hurt = hp and int(hp.group(1)) < SURGEON_BELOW * int(hp.group(2))
+                buys = [b for b in btns if "Weigh" not in b.inner_text() and (hurt or "Ship surgeon" not in b.inner_text())]
                 (buys[0] if buys else btns[-1]).click()
             elif title == "The Bones":
                 pot = page.inner_text("#pp")
