@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pirate Dice Prototype</title>
-<meta name="claude:search" content="A playable browser prototype of a semi-idle pirate roguelite. Roll two dice to sail a ring of sea tiles, board enemy ships and raid coves where your Pirate Captain auto-duels rival pirates, Navy marines and cursed skeletons, pick 1 of 3 upgrades on level-up, shop at ports, gamble in taverns, and duel the Navy Admiral after 30 rolls. Board-game style, like a dice roguelite or a Monopoly-style auto battler.">
+<meta name="claude:search" content="A playable browser prototype of a semi-idle pirate roguelite. Roll a d20 to sail a ring of sea tiles, board enemy ships and raid coves where your Pirate Captain auto-duels rival pirates, Navy marines and cursed skeletons, pick a combat upgrade on level-up, shop at ports, gamble in taverns, and duel the Navy Admiral after 30 rolls. Board-game style, like a dice roguelite or a board-game auto battler.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
 /* VOICE: gritty, salt-stained, a captain's logbook
@@ -735,7 +735,7 @@ function shop(done){
   {k:'mhp',t:'Hearty rations',s:()=>'<b>+15 max HP</b> and heal <b>15 HP</b>.',c:()=>Math.round((45+n('mhp')*22)*f),fn:()=>{G.maxHp+=15;G.hp+=15}},
   {k:'can',t:'Whetstone and steel',s:()=>'<b>+3 Attack</b>.',c:()=>Math.round((50+n('can')*25)*f),fn:()=>{G.atk+=3}},
   {k:'arm',t:'Leather jerkin',s:()=>'<b>+1 Armor</b>.',c:()=>Math.round((45+n('arm')*25)*f),fn:()=>{G.armor+=1}},
-  {k:'off',t:'Hire a fencing master',s:()=>'Choose <b>1 of 3 upgrades</b>.',c:()=>Math.round((55+n('off')*25)*f),fn:null}];
+  {k:'off',t:'Hire a fencing master',s:()=>'Choose <b>a combat upgrade</b>.',c:()=>Math.round((55+n('off')*25)*f),fn:null}];
  const render=()=>modal(`<h2>Port</h2><p class="big">${G.gold} gold</p><p style="text-align:center">HP ${G.hp} / ${G.maxHp}</p><p class="rule">One of each per visit, but the <b>Ship surgeon</b> can be hired again and again. Prices rise each time you buy.</p>`,
   items.map(it=>({label:opt(it.t,it.s(),done1(it.k)?'Bought':it.c()+' gold'),cls:done1(it.k)?'opt bought':'opt',off:done1(it.k)||G.gold<it.c()||(it.k=='rep'&&G.hp>=G.maxHp),fn:()=>{G.gold-=it.c();G.buys[it.k]=n(it.k)+1;visit[it.k]=1;hud();if(it.fn){it.fn();hud();render()}else pickSkill('Fencing master','Choose 1 upgrade:',render)}})).concat([{label:'Weigh anchor',cls:'go',fn:()=>{hud();done()}}]));
  render();
@@ -866,7 +866,7 @@ function chest(earned,scroll){
 $('#spd').onclick=()=>{SPEED=SPEED==1?2:1;$('#spd').textContent='x'+SPEED};
 showD20(20);
 G={hp:120,maxHp:120,atk:12,armor:2,crit:.05,gold:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{}};hud();place();
-modal(`<h2>Pirate Dice</h2><p>Roll to sail the ring. Board ships and raid coves, where your Captain duels whoever stands on deck. Shop at ports, gamble in taverns, and pick 1 of 3 upgrades every level.</p><p>After <b>30 rolls</b> the Navy Admiral boards your ship. Defeat the Admiral.</p>`,[{label:'Set sail',cls:'go',fn:newRun},{label:opt("Captain's chest",`Talent Track. ${META.d} doubloons, Captain's Rank ${capRank()}.`),fn:()=>chest(0)}]);
+modal(`<h2>Pirate Dice</h2><p>Roll to sail the ring. Board ships and raid coves, where your Captain duels whoever stands on deck. Shop at ports, gamble in taverns, and pick a combat upgrade every level.</p><p>After <b>30 rolls</b> the Navy Admiral boards your ship. Defeat the Admiral.</p>`,[{label:'Set sail',cls:'go',fn:newRun},{label:opt("Captain's chest",`Talent Track. ${META.d} doubloons, Captain's Rank ${capRank()}.`),fn:()=>chest(0)}]);
 }
 </script>
 </body>
