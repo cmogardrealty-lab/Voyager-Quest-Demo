@@ -333,17 +333,17 @@ const RARITY={
  min:     {c:15,  u:0, r:0,   l:0,   m:0}};
 const TIERS=[['c','Common'],['u','Uncommon'],['r','Rare'],['l','Legendary'],['m','Mythic']];
 const MAXPICK=3; // each upgrade can be drafted up to 3 times; values add up
-/* ramp upgrades (Parry, Iron Breastplate, Keen Eye) do not stack: each pick replaces the last with a higher tier, Common up to Legendary.
+/* ramp upgrades (Parry, Iron Breastplate, Keen Eye, Rum Flask) do not stack: each pick replaces the last with a higher tier, up to the top tier.
    Once you hold a tier, that tier and every lower one leave the draft for that upgrade. */
 const TI=t=>TIERS.findIndex(x=>x[0]==t), topTier=s=>Object.keys(s.v).sort((a,b)=>TI(b)-TI(a))[0];
 const pct=v=>Math.round(v*1000)/10+'%'; // 0.015 shows as 1.5%
-const RUM_CAP=.25; // Rum Flask heals at most 25% of max HP per battle, however many you stack
+const RUM_CAP=.25; // Rum Flask heals at most 25% of max HP per battle (its Mythic tier)
 /* v: the value each tier grants (only listed tiers can be offered). d(v): the card text for that value. */
 const SK=[
  {id:'cutlass',n:'Heavy Cutlass',v:{c:.1,u:.15,r:.2,l:.35,m:.5},d:v=>`Cutlass strikes deal <b>+${pct(v)} damage</b>.`},
  {id:'parry',n:'Parry',ramp:1,v:{c:.08,u:.12,r:.16,l:.22},d:v=>`Enemy hits deal <b>${pct(v)} less damage</b>.`,up:(a,b)=>`Enemy hits deal less damage <b class="step">${pct(a)} -> ${pct(b)}</b>.`},
  {id:'bleed',n:'Serrated Blade',v:{u:1,r:2,l:3},d:v=>`Every round, apply <b>${v} Bleed</b>. Each <b>Bleed</b> deals <b>1d4</b> damage per round.`},
- {id:'rum',n:'Rum Flask',v:{u:.08,r:.12,l:.18},d:v=>`After every battle you win, heal <b>${pct(v)} max HP</b>. Caps at ${pct(RUM_CAP)}.`},
+ {id:'rum',n:'Rum Flask',ramp:1,v:{c:.05,u:.1,r:.15,l:.2,m:.25},d:v=>`After every battle you win, heal <b>${pct(v)} max HP</b>.`,up:(a,b)=>`Heal after every battle you win <b class="step">${pct(a)} -> ${pct(b)}</b> of max HP.`},
  {id:'tough',n:'Tough as Nails',v:{c:20,u:30,r:45,l:70},d:v=>`Choose one: <b>+${v} max HP</b>, or heal <b>${v} HP</b>.`},
  {id:'plate',n:'Iron Breastplate',ramp:1,v:{c:1,u:2,r:3,l:5},d:v=>`<b>+${v} Armor</b>. Blocks ${v} damage per enemy hit.`,up:(a,b)=>`Breastplate Armor <b class="step">+${a} -> +${b}</b>. Blocks ${b} damage per enemy hit.`},
  {id:'eye',n:'Keen Eye',ramp:1,v:{c:.05,u:.08,r:.12,l:.18},d:v=>`<b>+${pct(v)} Crit</b> chance. <b>Crits</b> deal double damage.`,up:(a,b)=>`Crit chance from Keen Eye <b class="step">+${pct(a)} -> +${pct(b)}</b>. <b>Crits</b> deal double damage.`},
