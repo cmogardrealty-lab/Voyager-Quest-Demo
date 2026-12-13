@@ -132,6 +132,7 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .boss{position:relative;text-align:center;background:#0b1220e6;border:1px solid #9b2c2c99;border-radius:5px;padding:3px 12px;font-weight:900;font-size:14px}
 .boss em{color:#e05a5a;font-style:normal;font-size:18px}
 .log{position:relative;font-size:14px;font-weight:700;min-height:2.8em;margin:8px 4px 0;text-shadow:0 1px 2px #000a}
+.rolln{display:block;font:400 34px/1.15 'Pirata One',Georgia,serif;color:var(--gold);letter-spacing:.02em;text-shadow:0 2px 0 #000,0 0 8px #0008}
 .tok{position:absolute;left:0;top:0;width:calc(var(--ts)*1.08);aspect-ratio:4/3;transition:left .16s,top .16s;pointer-events:none;filter:drop-shadow(0 3px 2px #0008);z-index:3}
 .tok svg{width:100%;height:100%}
 .shake{animation:shk .45s}
@@ -405,6 +406,8 @@ function place(){const el=$('#t'+G.pos),cx=el.offsetLeft+el.offsetWidth/2,cy=el.
  cam.style.transform=`translate(${CAM.x}px,${CAM.y}px)`}
 const ro=new ResizeObserver(()=>G&&place());ro.observe(bw);
 const log=t=>{$('#log').textContent=t};
+// the roll shows as one stylized number in the status line, no sentence
+const logRoll=n=>{$('#log').innerHTML=`<b class="rolln" aria-label="You rolled ${n}">${n}</b>`};
 /* tile label: tap or focus a tile, or land on one, to see its name and effect */
 const tip=document.createElement('div');tip.className='tip';tip.setAttribute('role','status');bw.appendChild(tip);
 let tipT=0,tipAt=-1;
@@ -613,7 +616,7 @@ function learn(id,t,mode){
 $('#roll').onclick=()=>{
  if(busy||!G||G.rolls<=0)return;busy=true;$('#roll').disabled=true;
  const n=d20(),dz=$('#d20');dz.classList.remove('roll');void dz.offsetWidth;dz.classList.add('roll');hideTip();
- let k=0;const sp=setInterval(()=>{showD20(d20());if(++k>6){clearInterval(sp);showD20(n);turnStart(G.used+1,n);log(`You roll ${n}. Sailing ${n} tile${n>1?'s':''}.`);G.rolls--;G.used++;hud();move(n,()=>land(endTurn))}},75);
+ let k=0;const sp=setInterval(()=>{showD20(d20());if(++k>6){clearInterval(sp);showD20(n);turnStart(G.used+1,n);logRoll(n);G.rolls--;G.used++;hud();move(n,()=>land(endTurn))}},75);
 };
 /* move n tiles. Once per lap (a lap starts each time you sail onto tile 0), sailing past a Port mid-roll
    stops there for a shop visit, then the remaining tiles resume. Landing on a Port is a normal stop and does not use it. */
