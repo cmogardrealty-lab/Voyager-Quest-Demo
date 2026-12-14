@@ -9,7 +9,15 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 - Single self-contained file: `index.html` (HTML, CSS, JS inline, no build step, no dependencies).
 - Only external load: Google Fonts (Pirata One, Nunito). The game must still work if fonts fail.
 - Meta progress saved in `localStorage` key `pdl-meta-v1` as `{v: 2, d, hp, atk, arm}` (doubloons and Talent Track ranks). Older saves used `{d, hull, can, purse}` and then `{d, hp, atk, purse}`; the loader migrates both so nobody loses doubloons or stat investments. Old purse ranks are refunded as doubloons at what they cost (30, 60, 90, and so on), because starting gold is now a free perk. Always wrap storage in try/catch. If keys are renamed, migrate old saves.
-- Phone-first: designed for a 390px wide portrait screen, max width 480px.
+- Phone-first: designed for a 390px wide portrait screen, max width 480px. The play screen fills the viewport exactly (`.wrap` is a `100dvh` flex column) and must never scroll on 360x740 or 390x844.
+
+## Play screen layout (top to bottom)
+
+- Top bar: Help (`#howb`, How to play) on the left, Active Power-ups strip (`#pups`, chips in `#sks`) on the right. Tapping the strip opens the Power-ups drawer (`powerUps()`), which shows each held upgrade at its current value (`puText()`). Past `PU_MAX` chips the rest fold into `+N`.
+- Map window `#bw`: takes every spare pixel (`flex:1`). Only the window grows: tile size (`--ts`), the camera and ship movement are unchanged. Overlays inside it: Admiral countdown badge `#boss` (top-left), Map key `#keyb` and battle speed `#spd` (top-right), event line `#log` (bottom, hidden when empty), and the die `#die`.
+- Bottom HUD `#hud`: XP bar with level, HP bar, then 4 equal stat boxes (Attack, Armor, Crit, Gold).
+- Roll button `#roll`: full width, anchored at the bottom.
+- When adding UI, keep it inside this column or in an overlay. Re-run the viewport check (360x740 and 390x844, `scrollHeight == innerHeight`) after any layout change.
 
 ## Code map (inside the single script block)
 
@@ -20,12 +28,12 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 - `RARITY`, `TIERS`: draft odds per tier (Common, Uncommon, Rare, Legendary, Mythic), rising with level, port visits and rolls used. Tune odds here.
 - `SK`: upgrade definitions. `v` holds the value per tier, `d(v)` builds the card text from that value. Up to 3 picks per upgrade (`MAXPICK`) unless `max` says otherwise, values add up. A `ramp` upgrade (Parry, Iron Breastplate, Keen Eye) does not stack: each pick replaces the last with a higher tier, and held tiers leave the draft. Execute and Last Stand are Mythic only, 1 pick each. Sea Legs is Uncommon, 1 pick: half storm damage, +1 Trade wind tile, +25% Calm seas gold. Tough as Nails asks for max HP or a heal (`toughChoice()`). Rum Flask heals after each won battle, capped by `RUM_CAP`. `drawCards()` rolls the 1-of-3 draft, `learn(id, tier)` applies it.
 - `newRun()`, `G`: run state.
-- Roll flow: `#roll` click rolls the d20 (`d20()`, `showD20()`), then `move()`, `land()`, `endTurn()`. `move()` handles the once-per-lap mid-roll Port stop.
+- Roll flow: `#roll` click rolls the d20 (`d20()`, `showD20()`), tumbles the die over the map (`dieRoll()`), settles it (`dieSettle()`, which then docks it as a small badge at the top of the map showing the roll), then `move()`, `land()`, `endTurn()`. The die's colours all come from `--die-*` CSS custom properties set per `.die[data-skin]`. `DIE_SKINS` lists the skins and `setDieSkin(id)` applies one: a future collectible skin is one CSS rule plus one entry. `move()` handles the once-per-lap mid-roll Port stop.
 - `fight(kind, done)`: the Captain's auto-duel in a modal, run as a timed sequence per round. Strikes and Twin Flintlocks roll 2d6 for their swing (2 is 85%, 7 is 100%, 12 is 115%), each Bleed stack rolls 1d4, and each damage callout is a 3-line stack: value, dice pool (2d6, 9d4) and type (CUTLASS, CRIT, PISTOLS, BLEED, HIT, RUM), in 3 lanes `LANE_H` apart. The battle log shows each round as `R3 · Strike 2d6=9 · Bleed 9d4=25`. `FOES` holds base enemy stats and flat XP per tier. `foeStats(kind)` scales HP, Attack, Armor and gold with `F() = 1 + 0.03 * rollsUsed + 0.0009 * rollsUsed^2` (x1.39 at roll 10, x1.96 at 20, x2.71 at 30). XP does not scale. The boss does not scale.
 - `TRACK`: the Doubloon Talent Track. `stats` holds each stat's per-rank value, cost (`base + step x ranks bought`) and max rank. `perks` unlock at Captain's Rank thresholds (total ranks). `capRank()`, `perk(id)`, `rankCost(t)` read it. Tune progression here.
 - `shop()`, `tavern()`, `mystery()`, `over()`: the other screens. At a port each item can be bought once per visit, except the Ship surgeon, which can be hired again and again (its price still rises each time) so spare gold can always buy healing. `chest(earned)` opens the chest on the run's doubloons and shows the Talent Track.
 - `modal(html, opts)`: generic overlay with option buttons. An option with `keep` runs without closing the overlay.
-- Help for playtesters, added at the owner's request: `howTo(back)` is the How to play pop-up (header button `#howb` and the start screen), `mapKey()` is the Map key pop-up (`#keyb`, pinned in the board corner) built from `LEGEND`. `startScreen()` draws the start screen with its Playable Gameplay Demo tag. Help screens are not logged as turn events. Keep their text in step with the rules when mechanics change.
+- Help for playtesters, added at the owner's request: `howTo(back)` is the How to play pop-up (top bar Help button `#howb` and the start screen), `mapKey()` is the Map key pop-up (`#keyb`, pinned in the map corner) built from `LEGEND`. `startScreen()` draws the start screen with its Playable Gameplay Demo tag. Help screens and the Power-ups drawer are not logged as turn events (`turnScreen()` skips their titles). Keep their text in step with the rules when mechanics change.
 - Telemetry: `window.__RUN_LOG__` records every run automatically: metadata, tester (`human`, or `ai` when `window.__TESTER_MODE__` is set), build tag (`BUILD`, or `window.__BUILD__`) and one `turns[]` entry per roll plus the Admiral, with auto notes. Hooks: `logStart()` in `newRun()`, `turnStart()` on each roll, `turnEnd()` in `endTurn()`, and `logFinish()` in `over()`. The modal titles of a turn become its event name. `assessRun()` writes the strengths and shortcomings. Finished runs go to `localStorage` key `pdl-run-logs-v1` (newest 30). `getRunLogs()`, `exportRunLogsCSV()` and `runLogRows(log)` give the data. The end screen's Save run log link downloads the run as CSV.
 
 ## Progression design (roguelite, not a fresh-run roguelike)
@@ -38,7 +46,7 @@ Inspiration: Rogue Legends (mobile). The appeal is the loop: roll, land, auto-re
 ## Board and movement
 
 - 40-tile perimeter ring on an 11x11 grid. The board is larger than the screen: a clipped sea-chart viewport follows the ship and keeps it centered, instead of shrinking all 40 tiles to fit. Tiles stay large enough to read and tap on 360px and 390px portrait screens.
-- The board has sea-chart grid lines and a compass rose landmark in the middle. The Admiral countdown and the event log sit outside the viewport so they are always visible.
+- The board has sea-chart grid lines and a compass rose landmark in the middle. The Admiral countdown and the event line sit as overlays inside the map frame, so they are always visible without taking extra height.
 - Movement is a single d20 roll: 1 to 20 tiles, 10.5 on average. 30 rolls per run.
 - Tile labels (tap or land) stay inside the visible viewport.
 - Once per lap (a lap starts on tile 0), sailing past a Port mid-roll stops there for a shop visit, then the rest of the roll continues tile by tile.

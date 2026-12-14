@@ -14,11 +14,11 @@
    LAYOUT: HUD, board, big roll button, one phone column */
 :root{color-scheme:dark;--sea:#1e293b;--deep:#0f172a;--ink:#e7dcc6;--red:#9b2c2c;--red2:#b83a3a;--gold:#c9a24a;--brass:#b08d3c;--iron:#4b5563;--card:#e7dcc6;--cardink:#1f1a14;--line:#2a2118}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:linear-gradient(#94a3b80d 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,#94a3b80d 1px,transparent 1px) 0 0/32px 32px,linear-gradient(#94a3b812 1px,transparent 1px) 0 0/160px 160px,linear-gradient(90deg,#94a3b812 1px,transparent 1px) 0 0/160px 160px,radial-gradient(120% 80% at 50% 0%,var(--sea),var(--deep) 70%) fixed;background-color:var(--deep);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;min-height:100vh;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:linear-gradient(#94a3b80d 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,#94a3b80d 1px,transparent 1px) 0 0/32px 32px,linear-gradient(#94a3b812 1px,transparent 1px) 0 0/160px 160px,linear-gradient(90deg,#94a3b812 1px,transparent 1px) 0 0/160px 160px,radial-gradient(120% 80% at 50% 0%,var(--sea),var(--deep) 70%) fixed;background-color:var(--deep);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;line-height:1.05}
-.wrap{max-width:480px;margin:0 auto;padding:12px 12px 28px}
+.wrap{max-width:480px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:7px;padding:8px 10px calc(6px + env(safe-area-inset-bottom));overflow:hidden}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}
  .fig.hw svg,.fig.hr svg{animation:fl .3s!important}.fig.hr svg{animation-name:flr!important}.ski.on{animation:glow .5s!important}.fx>span{animation:fxfade 1s forwards!important}}
 </style>
@@ -76,6 +76,9 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
   <symbol id="s-eye" viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/></symbol>
   <symbol id="s-flint" viewBox="0 0 24 24"><path d="M3 8h15l2 2v2h-9l-2 3v5H5l1-6-3-2z"/></symbol>
   <symbol id="s-exec" viewBox="0 0 24 24"><path d="M12 3a7 7 0 00-7 7c0 2.4 1.2 4 3 5v4h8v-4c1.8-1 3-2.6 3-5a7 7 0 00-7-7z"/><path d="M9.5 10.5h.01M14.5 10.5h.01M11 19v-2M13 19v-2"/></symbol>
+  <symbol id="s-tough" viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 6-8 11-8 11zM12 9v6M9 12h6"/></symbol>
+  <symbol id="s-plunder" viewBox="0 0 24 24"><path d="M9 4h6l-2 3h-2zM11 7c-5 2-7 6-7 9a5 5 0 005 5h6a5 5 0 005-5c0-3-2-7-7-9M12 11v7M14 12.5h-3a1.5 1.5 0 000 3h2a1.5 1.5 0 010 3h-3"/></symbol>
+  <symbol id="s-sea" viewBox="0 0 24 24"><path d="M2 16c2.5-2.5 5 2.5 7.5 0s5 2.5 7.5 0 3.5 1.5 5 0M12 3v9M8 7h8M7 12c1 1.5 3 2 5 2s4-.5 5-2"/></symbol>
   <symbol id="s-last" viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 6-8 11-8 11zM12 8l-1.5 4h3L12 16"/></symbol>
   <symbol id="ship" viewBox="0 0 64 48">
    <path d="M33 5c11 3 13 13 11 22H33z" fill="var(--sl,#d8ccb2)"/>
@@ -89,26 +92,26 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
  </defs>
 </svg>
 
-<div class="wrap">
+<div class="wrap" id="play">
 <style>
-.hud{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;margin-bottom:10px}
-.lv{background:#0f172a;border:1px solid #b08d3c88;color:var(--gold);border-radius:6px;font-size:15px;padding:4px 10px;font-weight:900;white-space:nowrap}
-.bar{position:relative;height:26px;background:#0b1220;border:1px solid #0008;border-radius:4px;overflow:hidden;box-shadow:inset 0 1px 3px #000c}
-.bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#c24848,var(--red) 60%,#6e1d1d);transition:width .35s}
-.bar b{position:relative;display:block;text-align:center;font-size:14px;line-height:24px;font-weight:900;color:#f3ead8;text-shadow:0 1px 2px #000,0 0 3px #000}
-.xpb{height:6px;grid-column:1/-1;background:#0b1220;border-radius:2px;overflow:hidden}
-.xpb i{display:block;height:100%;background:linear-gradient(90deg,#8a6d2c,var(--gold));transition:width .35s}
-.stats{grid-column:1/-1;display:flex;gap:5px;flex-wrap:wrap}
-.chip{display:flex;align-items:center;gap:5px;background:#0f172acc;border:1px solid #64748b55;border-radius:5px;padding:3px 7px;font-weight:900;font-size:14px;white-space:nowrap}
-.chip svg{width:14px;height:14px;fill:none;stroke:#94a3b8;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.chip.g svg{stroke:var(--gold)}
-.chip.g{color:var(--gold)}
-</style>
-<div class="topbar"><button class="hbtn" id="howb" type="button">How to play</button></div>
-<div class="hud" id="hud"></div>
+/* PLAY SCREEN: one phone column that fills the viewport exactly, so the page never scrolls.
+   Top to bottom: top bar (Help, Power-ups) / map window (takes every spare pixel) / XP bar / HP bar / 4 stat boxes / Roll.
+   The map window only changes size: tile size (--ts), the camera and ship movement are untouched, place() re-centers on resize. */
+.topbar{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+.tbtn{min-height:44px;display:flex;align-items:center;gap:7px;background:#0f172acc;border:1px solid #64748b66;border-radius:8px;color:var(--ink);padding:4px 10px;box-shadow:0 2px 6px #0006;text-align:left}
+.tbtn.help{border-color:#b08d3c99;color:var(--gold);font-weight:900;font-size:15px;padding:4px 12px 4px 8px}
+.tbtn.help .q{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid currentColor;font:900 14px Nunito,system-ui,sans-serif}
+.pups{display:grid;grid-template-rows:auto auto;gap:2px;justify-items:start;padding:3px 9px}
+.pups .pl{font-size:9.5px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#94a3b8;line-height:1.1}
+.sks{display:flex;gap:3px;align-items:center;min-height:22px;max-width:100%;overflow:hidden}
+.pu{--tc:#94a3b8;position:relative;flex:none;width:22px;height:22px;display:grid;place-items:center;border:1.5px solid var(--tc);border-radius:5px;background:#0b1220}
+.pu svg{width:15px;height:15px;fill:none;stroke:#e7dcc6;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pu i{position:absolute;right:-3px;bottom:-4px;font:900 9px/1 Nunito,system-ui,sans-serif;font-style:normal;background:var(--tc);color:#0b1220;border-radius:3px;padding:1px 2px}
+.pu.more{width:auto;padding:0 4px;font-size:11px;font-weight:900;border-color:#64748b}
+.pu.tu{--tc:#3fa37f}.pu.tr{--tc:#4a78b8}.pu.tl{--tc:#c9a24a}.pu.tm{--tc:#d0564f}
+.pue{font-size:12.5px;font-weight:700;color:#94a3b8}
 
-<style>
-.boardw{--ts:62px;--tg:6px;--pad:240px;position:relative;width:100%;height:min(92vw,380px);overflow:hidden;user-select:none;border:2px solid var(--line);border-radius:8px;background:#0f172a;box-shadow:0 4px 14px #0009}
+.boardw{--ts:62px;--tg:6px;--pad:240px;position:relative;flex:1 1 0;min-height:220px;width:100%;overflow:hidden;user-select:none;border:2px solid var(--line);border-radius:8px;background:#0f172a;box-shadow:0 4px 14px #0009}
 .boardw::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 28px #000c;border-radius:6px;z-index:5}
 .cam{position:absolute;left:0;top:0;padding:var(--pad);will-change:transform;transition:transform .22s ease-out;
  background:linear-gradient(#94a3b812 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,#94a3b812 1px,transparent 1px) 0 0/34px 34px,linear-gradient(#94a3b81c 1px,transparent 1px) 0 0/170px 170px,linear-gradient(90deg,#94a3b81c 1px,transparent 1px) 0 0/170px 170px,radial-gradient(closest-side,#1e293b,#0f172a)}
@@ -128,49 +131,92 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .mid{grid-area:2/2/11/11;margin:8px;border-radius:6px;border:1px dashed #64748b40;background:radial-gradient(circle,#1e293b 0,#0f172a00 70%);position:relative;overflow:hidden}
 .mid svg.cmp{position:absolute;left:50%;top:50%;width:78%;aspect-ratio:1;transform:translate(-50%,-50%)}
 .mid .rh{position:absolute;inset:0;width:100%;height:100%}
-.voy{display:flex;justify-content:center;margin:0 0 8px}
-.log{text-align:center}
-.boss{position:relative;text-align:center;background:#0b1220e6;border:1px solid #9b2c2c99;border-radius:5px;padding:3px 12px;font-weight:900;font-size:14px}
-.boss em{color:#e05a5a;font-style:normal;font-size:18px}
-.log{position:relative;font-size:14px;font-weight:700;min-height:2.8em;margin:8px 4px 0;text-shadow:0 1px 2px #000a}
-.rolln{display:block;font:400 34px/1.15 'Pirata One',Georgia,serif;color:var(--gold);letter-spacing:.02em;text-shadow:0 2px 0 #000,0 0 8px #0008}
 .tok{position:absolute;left:0;top:0;width:calc(var(--ts)*1.08);aspect-ratio:4/3;transition:left .16s,top .16s;pointer-events:none;filter:drop-shadow(0 3px 2px #0008);z-index:3}
 .tok svg{width:100%;height:100%}
 .shake{animation:shk .45s}
 @keyframes shk{20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,0)}}
 .pop{position:absolute;z-index:9;font-weight:900;font-size:20px;pointer-events:none;text-shadow:0 2px 0 #000,0 0 6px #000;animation:pop 1s forwards;white-space:nowrap}
 @keyframes pop{0%{transform:translate(-50%,0) scale(.6);opacity:0}15%{transform:translate(-50%,-8px) scale(1.15);opacity:1}100%{transform:translate(-50%,-46px) scale(1);opacity:0}}
-</style>
-<div class="voy"><div class="boss" id="boss"></div></div>
-<div class="boardw" id="bw">
- <div class="cam" id="cam"><div class="board" id="board"></div></div>
- <button class="hbtn keyb" id="keyb" type="button">Map key</button>
-</div>
-<div class="log" id="log" role="status">Roll the d20 to set sail.</div>
+/* map overlays: Admiral badge top-left, Map key and battle speed top-right, event text along the bottom */
+.boss{position:absolute;z-index:6;top:6px;left:6px;display:flex;align-items:baseline;gap:5px;background:#0b1220e6;border:1px solid #9b2c2c99;border-radius:6px;padding:3px 9px;font-weight:900;font-size:12.5px;line-height:1.3;box-shadow:0 2px 4px #0008;pointer-events:none}
+.boss em{color:#ff8a73;font-style:normal;font-size:17px;line-height:1}
+.mapr{position:absolute;z-index:6;top:6px;right:6px;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.keyb{box-shadow:0 2px 4px #0008}
+.spd{min-height:30px;background:#0b1220e6;border:1px solid #64748b88;border-radius:999px;color:var(--ink);font:800 12.5px Nunito,system-ui,sans-serif;padding:4px 11px;box-shadow:0 2px 4px #0008}
+.log{position:absolute;z-index:6;left:8px;right:8px;bottom:8px;text-align:center;font-size:13.5px;font-weight:700;line-height:1.3;background:#0b1220e0;border:1px solid #64748b55;border-radius:6px;padding:6px 10px;box-shadow:0 3px 8px #000a;pointer-events:none;text-shadow:0 1px 2px #000a}
+.log:empty{display:none}
 
-<style>
-.ctrl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:12px}
-.d20{width:64px;height:64px;filter:drop-shadow(0 3px 0 #0008)}
-.d20 .f{fill:#e7dcc6;stroke:var(--line);stroke-width:2;stroke-linejoin:round}
-.d20 .e{fill:none;stroke:#2a211866;stroke-width:1.2}
-.d20 text{font:900 19px Nunito,system-ui,sans-serif;fill:#6e1d1d;text-anchor:middle}
-.d20.roll{animation:tum .6s}
-@keyframes tum{30%{transform:rotate(140deg) translateY(-10px)}70%{transform:rotate(300deg)}}
-.rollb{background:linear-gradient(#a83434,var(--red) 55%,#7a2121);color:#f3ead8;border:2px solid var(--brass);border-radius:8px;font-family:"Pirata One",serif;font-size:30px;min-height:64px;text-shadow:0 2px 0 #0008;box-shadow:inset 0 -6px 0 #0005,0 4px 0 #3e1010}
+/* DIE: tumbles in the middle of the map, settles, then docks as a small badge at the top of the map showing the last roll.
+   Skins: every colour comes from the --die-* custom properties, set per skin by [data-skin]. A new collectible skin is one
+   CSS rule plus an entry in DIE_SKINS (script), applied with setDieSkin(id). */
+.die{--die-face:#efe4cc;--die-face2:#cdb994;--die-edge:#2a2118;--die-facet:#2a211855;--die-ink:#5a1414;--die-halo:#000a;
+ position:absolute;z-index:8;left:50%;top:50%;width:108px;height:108px;transform:translate(-50%,-50%);pointer-events:none;
+ opacity:0;visibility:hidden;transition:top .38s cubic-bezier(.3,.7,.3,1),transform .38s cubic-bezier(.3,.7,.3,1),opacity .2s}
+.die[data-skin="brass"]{--die-face:#e9c86a;--die-face2:#a87b22;--die-edge:#3d2a08;--die-facet:#3d2a0866;--die-ink:#2a1a04}
+.die[data-skin="obsidian"]{--die-face:#3a4152;--die-face2:#141821;--die-edge:#05070b;--die-facet:#ffffff22;--die-ink:#f3ead8}
+.die.on{opacity:1;visibility:visible}
+.die::before{content:"";position:absolute;inset:-22%;border-radius:50%;background:radial-gradient(closest-side,var(--die-halo),#0000);transition:opacity .3s}
+.die .db{position:absolute;inset:0;filter:drop-shadow(0 6px 4px #000b)}
+.die svg{width:100%;height:100%;overflow:visible}
+.die .f{fill:url(#dieg);stroke:var(--die-edge);stroke-width:2.2;stroke-linejoin:round}
+.die .e{fill:none;stroke:var(--die-facet);stroke-width:1.1;stroke-linejoin:round}
+.die .cf{fill:var(--die-face);stroke:var(--die-facet);stroke-width:1.1}
+.die .dn{position:absolute;left:0;right:0;top:41%;text-align:center;font:900 31px/1 Nunito,system-ui,sans-serif;color:var(--die-ink);letter-spacing:-.5px;text-shadow:0 1px 0 #fff6}
+.die.roll .db{animation:tumble .53s cubic-bezier(.25,.6,.4,1)}
+.die.roll .dn{filter:blur(.6px)}
+.die.set .db{animation:settle .3s ease-out}
+.die.dock{top:29px;transform:translate(-50%,-50%) scale(.48)}
+.die.dock::before{opacity:0}
+@keyframes tumble{0%{transform:perspective(300px) translateY(-70px) rotateX(70deg) rotateZ(-220deg) scale(.55)}
+ 35%{transform:perspective(300px) translateY(8px) rotateX(-40deg) rotateY(30deg) rotateZ(-90deg) scale(1.05)}
+ 55%{transform:perspective(300px) translateY(-14px) rotateX(25deg) rotateY(-20deg) rotateZ(-30deg) scale(.95)}
+ 80%{transform:perspective(300px) translateY(2px) rotateX(-8deg) rotateZ(8deg) scale(1.02)}
+ 100%{transform:none}}
+@keyframes settle{0%{transform:scale(1.14)}60%{transform:scale(.96)}100%{transform:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* bottom HUD: XP, HP, 4 equal stat boxes */
+.hud{flex:none;display:grid;gap:6px}
+.xpr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center}
+.lv{background:#0f172a;border:1px solid #b08d3c88;color:var(--gold);border-radius:6px;font-size:13px;line-height:18px;padding:0 8px;font-weight:900;white-space:nowrap}
+.xpb{position:relative;height:18px;background:#0b1220;border:1px solid #0008;border-radius:4px;overflow:hidden;box-shadow:inset 0 1px 3px #000c}
+.xpb i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#8a6d2c,var(--gold));transition:width .35s}
+.xpb b,.bar b{position:relative;display:block;text-align:center;font-weight:900;color:#f3ead8;text-shadow:0 1px 2px #000,0 0 3px #000}
+.xpb b{font-size:11.5px;line-height:16px}
+.bar{position:relative;height:26px;background:#0b1220;border:1px solid #0008;border-radius:4px;overflow:hidden;box-shadow:inset 0 1px 3px #000c}
+.bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#c24848,var(--red) 60%,#6e1d1d);transition:width .35s}
+.bar b{font-size:14px;line-height:24px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.st{display:grid;justify-items:center;background:#0f172acc;border:1px solid #64748b55;border-radius:6px;padding:4px 2px 3px}
+.st b{display:flex;align-items:center;gap:4px;font-size:16px;font-weight:900;line-height:1.2;white-space:nowrap}
+.st svg{width:14px;height:14px;fill:none;stroke:#94a3b8;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.st small{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#94a3b8;line-height:1.2}
+.st.g b{color:var(--gold)}.st.g svg{stroke:var(--gold)}
+
+.rollb{flex:none;width:100%;background:linear-gradient(#a83434,var(--red) 55%,#7a2121);color:#f3ead8;border:2px solid var(--brass);border-radius:10px;font-family:"Pirata One",serif;font-size:32px;line-height:1;min-height:60px;text-shadow:0 2px 0 #0008;box-shadow:inset 0 -6px 0 #0005,0 4px 0 #3e1010;margin-bottom:4px}
 .rollb:active{transform:translateY(3px);box-shadow:inset 0 -3px 0 #0005,0 1px 0 #3e1010}
 .rollb:disabled{filter:grayscale(.6) brightness(.8)}
-.spd{background:#0f172a;border:1px solid #64748b88;border-radius:8px;color:var(--ink);font-weight:900;padding:0 12px}
-.sks{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.sk{background:#0f172acc;border:1px solid #b08d3c66;color:#e7dcc6;border-radius:5px;padding:3px 9px;font-size:13px;font-weight:700}
-.note{font-size:13px;opacity:.7;margin-top:14px}
+/* short phones: give the map the room */
+@media (max-height:700px){.tbtn{min-height:40px}.rollb{min-height:54px;font-size:28px}.st{padding:2px}}
 </style>
-<div class="ctrl">
- <svg class="d20" id="d20" viewBox="0 0 60 60" role="img" aria-label="d20"><path class="f" d="M30 3l24 13.5v27L30 57 6 43.5v-27z"/><path class="e" d="M30 14l15 25H15zM30 3v11M54 16.5 45 39M6 16.5 15 39M30 57l-15-18M30 57l15-18M6 43.5 15 39M54 43.5 45 39"/><text id="d20n" x="30" y="35">20</text></svg>
- <button class="rollb" id="roll">Roll</button>
- <button class="spd" id="spd" aria-label="Battle speed">x1</button>
+<div class="topbar">
+ <button class="tbtn help" id="howb" type="button" aria-label="Help: how to play"><span class="q" aria-hidden="true">?</span>Help</button>
+ <button class="tbtn pups" id="pups" type="button" aria-label="Active power-ups"><span class="pl">Power-ups</span><span class="sks" id="sks"></span></button>
 </div>
-<div class="sks" id="sks"></div>
-<p class="note">Tap any tile to read it.</p>
+<div class="boardw" id="bw">
+ <div class="cam" id="cam"><div class="board" id="board"></div></div>
+ <div class="boss" id="boss"></div>
+ <div class="mapr"><button class="hbtn keyb" id="keyb" type="button">Map key</button><button class="spd" id="spd" type="button" aria-label="Battle speed">Fights x1</button></div>
+ <div class="log" id="log" role="status">Roll the d20 to set sail.</div>
+ <div class="die" id="die" data-skin="bone"><div class="db"><svg viewBox="0 0 60 60" aria-hidden="true">
+  <defs><linearGradient id="dieg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--die-face)"/><stop offset="1" stop-color="var(--die-face2)"/></linearGradient></defs>
+  <path class="f" d="M30 2l25 14v28L30 58 5 44V16z"/>
+  <path class="cf" d="M30 9l19 32H11z"/>
+  <path class="e" d="M30 2v7M55 16 49 41M5 16l6 25M30 58 11 41M30 58l19-17M5 44l6-3M55 44l-6-3M5 16l25-7 25 7"/></svg>
+  <b class="dn" id="dn">20</b></div><span class="sr" id="dsr" aria-live="polite"></span></div>
+</div>
+<div class="hud" id="hud"></div>
+<button class="rollb" id="roll" type="button">Roll</button>
 </div>
 
 <style>
@@ -183,17 +229,16 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .opt{display:block;width:100%;text-align:left;background:#f1e8d6;color:var(--cardink);border:1.5px solid var(--line);border-radius:5px;padding:10px 12px;margin:8px 0;box-shadow:0 3px 0 #2a211855}
 .opt:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 #2a211855}
 .opt:disabled{opacity:.45}
-.topbar{display:flex;justify-content:flex-end;margin:0 0 4px}
 .hbtn{min-height:30px;line-height:1;background:#0f172acc;border:1px solid #b08d3c99;color:var(--gold);border-radius:999px;font:800 13px Nunito,system-ui,sans-serif;padding:4px 12px;cursor:pointer}
 .hbtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.keyb{position:absolute;top:6px;right:6px;z-index:5;box-shadow:0 2px 4px #0008}
 .demo{text-align:center;font:800 11px Nunito,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#7a5a12;margin:-2px 0 10px!important}
 .help .hs{font:400 22px 'Pirata One',Georgia,serif;color:#6e1d1d;margin:12px 0 2px}
 .help .hp{margin:0 0 4px;font-size:14.5px;line-height:1.4}
 .lgr{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #2a211822}
-.lgr b{display:block;font-size:15px}.lgr small{display:block;font-size:13px;line-height:1.3;color:#4a3f31}
+.lgr>span>b{display:block;font-size:15px}.lgr small b{color:#2a2118}.lgr small{display:block;font-size:13px;line-height:1.3;color:#4a3f31}
 .lgt{--c:#94a3b8;width:40px;height:40px;border-radius:5px;display:grid;place-items:center;background:linear-gradient(#1e293b,#111a2b);border:1.5px solid var(--c);box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--c) 45%,#0000)}
 .lgt svg{width:62%;height:62%;fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
+.put{font-size:10.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#7a5a12;margin-left:3px;white-space:nowrap}
 .lgt .lgn{color:#ff8a73;font:900 16px Nunito,system-ui,sans-serif}
 .opt.dl{border:2px solid var(--brass);background:#f6ecd2;text-align:center}.opt.dl>b{color:#6e1d1d}
 .step{white-space:nowrap} /* ramp card step, for example 12% -> 16%, stays on one line */
@@ -211,7 +256,6 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .cd.tm{background:linear-gradient(#f1e8d6,#ecd8cc)}
 .tier{display:block;margin:0 -12px 6px -16px;padding:2px 12px 2px 16px;background:var(--tc);color:#f3ead8;font-size:11px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;text-shadow:0 1px 0 #0006}
 .rk{font-size:13px;font-weight:700;color:#5a4e3e}
-.sk.tu{border-color:#2f7d62}.sk.tr{border-color:#4a78b8}.sk.tl{border-color:#c9a24a}.sk.tm{border-color:#c0392b}
 .opt .r{float:right;font-weight:900;color:#7a5a12;white-space:nowrap}
 .go{width:100%;background:linear-gradient(#4b5563,#374151);color:#f3ead8;border:2px solid var(--brass);border-radius:6px;font-weight:900;font-size:18px;margin-top:6px;box-shadow:0 4px 0 #1f2937}
 .bat{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;position:relative}
@@ -424,8 +468,8 @@ function place(){const el=$('#t'+G.pos),cx=el.offsetLeft+el.offsetWidth/2,cy=el.
  cam.style.transform=`translate(${CAM.x}px,${CAM.y}px)`}
 const ro=new ResizeObserver(()=>G&&place());ro.observe(bw);
 const log=t=>{$('#log').textContent=t};
-// the roll shows as one stylized number in the status line, no sentence
-const logRoll=n=>{$('#log').innerHTML=`<b class="rolln" aria-label="You rolled ${n}">${n}</b>`};
+// the roll shows on the die over the map, so the event line clears for the turn's own news
+const logRoll=n=>{$('#log').textContent='';$('#dsr').textContent='You rolled '+n};
 /* tile label: tap or focus a tile, or land on one, to see its name and effect */
 const tip=document.createElement('div');tip.className='tip';tip.setAttribute('role','status');bw.appendChild(tip);
 let tipT=0,tipAt=-1;
@@ -454,15 +498,40 @@ function pop(host,text,col){const p=document.createElement('div');p.className='p
  const hb=host.getBoundingClientRect(),pb=(host.closest('.md')||bw).getBoundingClientRect();
  p.style.left=(hb.left-pb.left+hb.width/2)+'px';p.style.top=(hb.top-pb.top+hb.height*.3)+'px';(host.closest('.md')||bw).appendChild(p);setTimeout(()=>p.remove(),1000)}
 const d20=()=>1+Math.floor(Math.random()*20);
-const showD20=n=>{$('#d20n').textContent=n;$('#d20').setAttribute('aria-label','d20 shows '+n)};
+const showD20=n=>{$('#dn').textContent=n};
+/* DIE_SKINS: collectible die looks. Each id matches a .die[data-skin] CSS rule that sets the --die-* colours.
+   Unlocks are not built yet: setDieSkin(id) is the one hook a future skin picker calls. */
+const DIE_SKINS={bone:'Bone',brass:'Brass',obsidian:'Obsidian'};
+const setDieSkin=id=>{if(DIE_SKINS[id])$('#die').dataset.skin=id};
+let dieT=0;
+// tumble in the middle of the map while the numbers spin, then settle and dock as a small badge showing the roll
+function dieRoll(){const d=$('#die');clearTimeout(dieT);d.classList.remove('dock','set','roll');void d.offsetWidth;d.classList.add('on','roll')}
+function dieSettle(){const d=$('#die');d.classList.remove('roll');d.classList.add('set');dieT=setTimeout(()=>d.classList.add('dock'),RM()?0:380)}
+function dieHide(){clearTimeout(dieT);$('#die').classList.remove('on','roll','set','dock')}
 
+const PU_MAX=8; // power-up chips shown in the top bar before the rest fold into +N
 function hud(){
- const hp=Math.max(0,G.hp);
- $('#hud').innerHTML=`<div class="lv">Lv ${G.lvl}</div><div class="bar"><i style="width:${hp/G.maxHp*100}%"></i><b>${hp} / ${G.maxHp} HP</b></div>
- <div class="xpb"><i style="width:${G.xp/xpNext()*100}%"></i></div>
- <div class="stats"><span class="chip"><svg><use href="#c-atk"/></svg>Attack ${G.atk}</span><span class="chip"><svg><use href="#c-arm"/></svg>Armor ${G.armor}</span><span class="chip"><svg><use href="#c-crit"/></svg>Crit ${Math.round(G.crit*100)}%</span><span class="chip g"><svg><use href="#c-gold"/></svg>${G.gold} gold</span></div>`;
- $('#boss').innerHTML=G.rolls>0?`The Admiral boards in <em>${G.rolls}</em> rolls`:'The Admiral is here';
- $('#sks').innerHTML=Object.keys(G.skills).map(k=>`<span class="sk t${G.tiers[k]||'c'}">${SK.find(s=>s.id==k).n} ${'I'.repeat(picks(k))}</span>`).join('');
+ const hp=Math.max(0,G.hp),st=(ic,v,l,c)=>`<div class="st${c||''}"><b><svg aria-hidden="true"><use href="#c-${ic}"/></svg>${v}</b><small>${l}</small></div>`;
+ $('#hud').innerHTML=`<div class="xpr"><span class="lv">Lv ${G.lvl}</span><div class="xpb"><i style="width:${Math.min(100,G.xp/xpNext()*100)}%"></i><b>${G.xp} / ${xpNext()} XP</b></div></div>
+ <div class="bar"><i style="width:${hp/G.maxHp*100}%"></i><b>${hp} / ${G.maxHp} HP</b></div>
+ <div class="stats">${st('atk',G.atk,'Attack')}${st('arm',G.armor,'Armor')}${st('crit',Math.round(G.crit*100)+'%','Crit')}${st('gold',G.gold,'Gold',' g')}</div>`;
+ $('#boss').innerHTML=G.rolls>0?`Admiral in <em>${G.rolls}</em>`:'Admiral boards';
+ $('#boss').setAttribute('aria-label',G.rolls>0?`The Admiral boards in ${G.rolls} rolls`:'The Admiral is here');
+ const ks=Object.keys(G.skills),cut=ks.length>PU_MAX?PU_MAX-1:PU_MAX;
+ $('#sks').innerHTML=ks.length?ks.slice(0,cut).map(k=>{const s=SK.find(x=>x.id==k);return `<span class="pu t${G.tiers[k]||'c'}" title="${s.n}"><svg aria-hidden="true"><use href="#s-${k}"/></svg>${!s.ramp&&picks(k)>1?`<i>${picks(k)}</i>`:''}</span>`}).join('')+(ks.length>cut?`<span class="pu more">+${ks.length-cut}</span>`:''):'<span class="pue">None yet</span>';
+ $('#pups').setAttribute('aria-label',`Active power-ups: ${ks.length?ks.map(k=>SK.find(x=>x.id==k).n).join(', '):'none yet'}`);
+}
+/* Power-ups drawer: what each held upgrade does right now, at its current total value */
+function puText(s){const v=G.skills[s.id];
+ if(s.id=='flint'){const sh=G.shots||[v];return `Every 3rd round, fire <b>${sh.length} shot${sh.length>1?'s':''}</b>: ${sh.map(x=>`<b>${pct(x)}</b>`).join(', ')} of your Attack.`}
+ if(s.id=='tough')return `Chosen <b>${picks(s.id)} time${picks(s.id)>1?'s':''}</b>, for max HP or healing.`;
+ return s.d(v)}
+function powerUps(){
+ const ks=Object.keys(G.skills);
+ modal(`<h2>Power-ups</h2>${ks.length?ks.map(k=>{const s=SK.find(x=>x.id==k),t=G.tiers[k]||'c';
+  return `<div class="lgr"><span class="lgt pu t${t}" style="--c:var(--tc)"><svg><use href="#s-${k}"/></svg></span><span><b>${s.n} <span class="put">${TIERS.find(x=>x[0]==t)[1]}${!s.ramp&&picks(k)>1?` x${picks(k)}`:''}</span></b><small>${puText(s)}</small></span></div>`}).join('')
+  :'<p style="text-align:center">No power-ups yet. Each <b>level up</b> and each <b>Fencing master</b> at a Port lets you choose a combat upgrade.</p>'}`,
+  [{label:'Close',cls:'go'}],o=>o.querySelector('.md').classList.add('help'));
 }
 const xpNext=()=>14+G.lvl*10;
 
@@ -500,7 +569,7 @@ function turnStart(rollNum,d20){
 }
 const note=t=>{if(TURN&&!TURN.autoNotes.includes(t))TURN.autoNotes.push(t)};
 function turnTile(t){if(TURN)TURN.tile+=(TURN.tile?' > ':'')+TY[t][0]}
-function turnScreen(title){if(TURN&&title&&title!='Level up!'&&title!='Tough as Nails'&&title!='How to play'&&title!='Map key'&&!TURN.screens.includes(title))TURN.screens.push(title)}
+function turnScreen(title){if(TURN&&title&&title!='Level up!'&&title!='Tough as Nails'&&title!='How to play'&&title!='Map key'&&title!='Power-ups'&&!TURN.screens.includes(title))TURN.screens.push(title)}
 function turnEnd(){
  if(!TURN)return;const T=TURN;TURN=null;
  T.hpAfter=Math.max(0,G.hp);T.goldAfter=G.gold;T.levelAfter=G.lvl;
@@ -569,7 +638,7 @@ function newRun(){
  const mh=120+META.hp*15; // keep in step with TRACK.stats per-rank values
  G={hp:mh,maxHp:mh,atk:12+META.atk*2,armor:2+META.arm,crit:.05+(perk('crit')?.05:0),gold:perk('purse')?30:0,reroll:perk('reroll')?1:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{},cleared:false,kills:0,loot:0,esc:0,xpAll:0};
  BOARD.forEach((t,i)=>setTile(i,t));
- hud();place();log('Roll the d20 to set sail.');busy=false;$('#roll').disabled=false;logStart();
+ hud();place();dieHide();log('Roll the d20 to set sail.');busy=false;$('#roll').disabled=false;logStart();
 }
 function addGold(v){v=gold(v);G.gold+=v;G.loot+=v;pop(tok,'+'+v+' gold','#e0bb5c');return v}
 function gainXP(v,next){G.xp+=v;G.xpAll+=v;lvlCheck(next)}
@@ -633,8 +702,8 @@ function learn(id,t,mode){
 
 $('#roll').onclick=()=>{
  if(busy||!G||G.rolls<=0)return;busy=true;$('#roll').disabled=true;
- const n=d20(),dz=$('#d20');dz.classList.remove('roll');void dz.offsetWidth;dz.classList.add('roll');hideTip();
- let k=0;const sp=setInterval(()=>{showD20(d20());if(++k>6){clearInterval(sp);showD20(n);turnStart(G.used+1,n);logRoll(n);G.rolls--;G.used++;hud();move(n,()=>land(endTurn))}},75);
+ const n=d20();dieRoll();hideTip();
+ let k=0;const sp=setInterval(()=>{showD20(d20());if(++k>6){clearInterval(sp);showD20(n);dieSettle();turnStart(G.used+1,n);logRoll(n);G.rolls--;G.used++;hud();move(n,()=>land(endTurn))}},75);
 };
 /* move n tiles. Once per lap (a lap starts each time you sail onto tile 0), sailing past a Port mid-roll
    stops there for a shop visit, then the remaining tiles resume. Landing on a Port is a normal stop and does not use it. */
@@ -884,16 +953,16 @@ function chest(earned,scroll){
  const step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/dur));n.textContent=Math.round(from+(to-from)*(1-(1-k)*(1-k)));if(k<1&&o.isConnected)requestAnimationFrame(step)};
  requestAnimationFrame(step);
 }
-$('#spd').onclick=()=>{SPEED=SPEED==1?2:1;$('#spd').textContent='x'+SPEED};
+$('#spd').onclick=()=>{SPEED=SPEED==1?2:1;$('#spd').textContent='Fights x'+SPEED};
 showD20(20);
 G={hp:120,maxHp:120,atk:12,armor:2,crit:.05,gold:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{}};hud();place();
 /* How to play and Map key: short help for new players, opened from the header, the board corner and the start screen */
 const helpSec=(t,b)=>`<h3 class="hs">${t}</h3><p class="hp">${b}</p>`;
 function howTo(back){
  modal(`<h2>How to play</h2>
-  ${helpSec('The voyage',`Tap <b>Roll</b> to throw the d20 and sail 1 to 20 tiles around the chart. You have <b>30 rolls</b>, then the <b>Navy Admiral</b> boards your ship. Once per lap, sailing past a <b>Port</b> stops you there to shop before the rest of the roll. Tap any tile to read it.`)}
+  ${helpSec('The voyage',`Tap <b>Roll</b> to throw the d20 and sail 1 to 20 tiles around the chart. You have <b>30 rolls</b>, then the <b>Navy Admiral</b> boards your ship: the badge in the map corner counts them down. Once per lap, sailing past a <b>Port</b> stops you there to shop before the rest of the roll. Tap any tile to read it.`)}
   ${helpSec('Combat and stats',`Fights play out on their own. <b>Attack</b> sets your strike damage, rolled on 2d6. <b>Crit</b> is the chance a strike deals double. <b>Armor</b> blocks damage from each enemy hit, but every hit still deals at least <b>${pct(ARMOR_FLOOR)}</b> of its damage. At <b>0 HP</b> the run ends.`)}
-  ${helpSec('Leveling and ports',`Winning fights earns XP. Each level up heals <b>10% max HP</b> and lets you choose <b>a combat upgrade</b>. A <b>Fencing master</b> at a Port sells one too. At a Port, buy each item once per visit, but hire the <b>Ship surgeon</b> as often as you can pay.`)}
+  ${helpSec('Leveling and ports',`Winning fights earns XP. Each level up heals <b>10% max HP</b> and lets you choose <b>a combat upgrade</b>. A <b>Fencing master</b> at a Port sells one too. Tap <b>Power-ups</b> at the top to see what yours do. At a Port, buy each item once per visit, but hire the <b>Ship surgeon</b> as often as you can pay.`)}
   ${helpSec("Captain's chest",`When a run ends, your gold becomes <b>doubloons</b>, won or lost. Spend them in the <b>Captain's chest</b> on permanent talents: max HP, Attack and Armor. Every talent rank raises your <b>Captain's Rank</b>, which unlocks perks for every future run.`)}`,
   [{label:'Got it',cls:'go',fn:()=>back&&back()}],o=>o.querySelector('.md').classList.add('help'));
 }
@@ -913,7 +982,7 @@ function mapKey(){
   ${row('<b class="lgn">30</b>','#d0564f','Navy Admiral','The boss. Boards your ship after your 30th roll.')}`,
   [{label:'Close',cls:'go'}],o=>o.querySelector('.md').classList.add('help'));
 }
-$('#howb').onclick=()=>howTo();$('#keyb').onclick=mapKey;
+$('#howb').onclick=()=>howTo();$('#keyb').onclick=mapKey;$('#pups').onclick=()=>{if(!busy)powerUps()};
 function startScreen(){
  modal(`<h2>Pirate Dice</h2><p class="demo">Playable Gameplay Demo</p><p>Roll to sail the ring. Board ships and raid coves, where your Captain duels whoever stands on deck. Shop at ports, gamble in taverns, and pick a combat upgrade every level.</p><p>After <b>30 rolls</b> the Navy Admiral boards your ship. Defeat the Admiral.</p>`,[{label:'Set sail',cls:'go',fn:newRun},{label:opt('How to play','The voyage, fights, ports and the chest in 1 minute.'),fn:()=>howTo(startScreen)},{label:opt("Captain's chest",`Talent Track. ${META.d} doubloons, Captain's Rank ${capRank()}.`),fn:()=>chest(0)}]);
 }
