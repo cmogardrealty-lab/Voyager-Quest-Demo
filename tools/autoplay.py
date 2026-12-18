@@ -1,8 +1,9 @@
 """Headless smoke test for Pirate Dice.
 
-Usage: python tools/autoplay.py index.html [runs] [--meta hp=3,atk=3,arm=2] [--logs DIR]
+Usage: python tools/autoplay.py index.html [runs] [--meta hp=3,atk=3,arm=2] [--level 2] [--logs DIR]
   --meta  start every run with these Talent Track ranks (doubloons 0), to test a grown Captain.
           Without it every run is a fresh save: the Run 1 benchmark.
+  --level 2  unlock and play Level 2 (Coastal Watch Docks, 300 tiles). Default: Level 1.
   --logs  write the log files to DIR instead of logs/ (useful when batches run side by side).
 Plays full runs by clicking the roll button and the first sensible option
 in every overlay. Prints how each run ended and any page errors.
@@ -27,10 +28,10 @@ from playwright.sync_api import Error as PWError, sync_playwright
 ROLL = "#roll"          # roll button
 OVERLAY_TITLE = ".ov h2"  # title of the open overlay
 OVERLAY_BTNS = ".ov button:not([disabled])"
-END_TITLES = ("Lost at sea", "Admiral defeated!")  # update if end screens are renamed
+END_TITLES = ("Lost at sea", "Admiral defeated!", "Harbor Guard Captain defeated!")  # update if end screens are renamed
 TIER_LABELS = ".ov .cd .tier"  # rarity band on each draft card
 TIERS = ("Common", "Uncommon", "Rare", "Legendary", "Mythic")
-BOSS_TITLE = "Navy Admiral"  # combat title of the roll-30 boss
+BOSS_TITLES = ("Navy Admiral", "Harbor Guard Captain")  # combat titles of the level bosses
 SURGEON_BELOW = 0.6  # the bot hires the Ship surgeon only below this share of max HP
 RUN_SECONDS = 600  # wall-clock cap per run so a stalled browser can never hang the test
 LOGS = pathlib.Path(__file__).resolve().parent.parent / "logs"
@@ -55,12 +56,12 @@ def tap(el):
         pass
 
 
-def play(browser, url, build, meta=None):
+def play(browser, url, build, meta=None, level=1):
     page = browser.new_page(viewport={"width": 390, "height": 844})
     page.set_default_timeout(15000)
     page.add_init_script(f"window.__TESTER_MODE__='ai';window.__BUILD__={json.dumps(build)};")
-    if meta:
-        save = json.dumps({"v": 2, "d": 0, **meta})
+    if meta or level == 2:
+        save = json.dumps({"v": 2, "d": 0, **(meta or {}), **({"u2": 1, "sel": 2} if level == 2 else {})})
         page.add_init_script(f"try{{localStorage.setItem('pdl-meta-v1',{json.dumps(save)})}}catch(e){{}}")
     started = time.time()
     errors = []
@@ -82,7 +83,7 @@ def play(browser, url, build, meta=None):
             title_el = page.query_selector(OVERLAY_TITLE)
             if title_el:
                 title = title_el.inner_text()
-                boss = boss or title == BOSS_TITLE
+                boss = boss or title in BOSS_TITLES
                 if title in END_TITLES:
                     result = title + " | " + page.inner_text("#hud").replace("\n", " ")
                     break
@@ -136,11 +137,13 @@ def play(browser, url, build, meta=None):
 
 def main():
     global LOGS
-    args, meta = [], None
+    args, meta, level = [], None, 1
     it = iter(sys.argv[1:])
     for a in it:
         if a == "--meta":
             meta = {k: int(v) for k, v in (x.split("=") for x in next(it).split(","))}
+        elif a == "--level":
+            level = int(next(it))
         elif a == "--logs":
             LOGS = pathlib.Path(next(it)).resolve()
         else:
@@ -154,13 +157,13 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
         for i in range(runs):
-            result, errors, seen, boss, rows = play(browser, path.as_uri(), build, meta)
+            result, errors, seen, boss, rows = play(browser, path.as_uri(), build, meta, level)
             if rows:
                 logged.append(rows)
                 save_rows(rows)
             total_errors += len(errors)
             reached += boss
-            won += result.startswith(END_TITLES[1])
+            won += result.startswith(END_TITLES[1:])
             print(f"run {i + 1}: {result}", flush=True)
             print("  cards offered: " + ", ".join(f"{k} {v}" for k, v in seen.items()))
             for e in errors:
@@ -168,7 +171,7 @@ def main():
         browser.close()
     print(f"reached boss: {reached}/{runs}, won: {won}/{runs}")
     print(f"page errors: {total_errors}")
-    write_report(logged, runs, build, meta)
+    write_report(logged, runs, build, meta, level)
     print(f"logs: {LOGS / 'run-summary.csv'}, {LOGS / 'turn-by-turn.csv'}, {LOGS / 'latest-test-report.md'}")
     sys.exit(1 if total_errors else 0)
 
@@ -204,12 +207,13 @@ def tally(items, n):
     return [f"- {k}: {v} of {n} run{'s' if n != 1 else ''}" for k, v in groups.most_common()] or ["- Nothing to note."]
 
 
-def write_report(logged, runs, build, meta=None):
+def write_report(logged, runs, build, meta=None, level=1):
     LOGS.mkdir(exist_ok=True)
     S = [r["summary"] for r in logged]
     n = len(S)
     wins = sum(s["Result"] == "WIN" for s in S)
-    boss = sum(any(t["Roll #"] == "Admiral" for t in r["turns"]) for r in logged)
+    boss = sum(s.get("Reached Boss") == "yes" for s in S)
+    boss_name = "Harbor Guard Captain" if level == 2 else "Admiral"
     errs = sum(int(s["Page Errors"] or 0) for s in S)
     avg = lambda k: round(sum(float(s[k] or 0) for s in S) / n, 1) if n else 0
     deaths = Counter()
@@ -224,16 +228,17 @@ def write_report(logged, runs, build, meta=None):
     lines = [
         "# Autoplay test report",
         "",
-        f"{now}, build {build}. {runs} AI run{'s' if runs != 1 else ''} "
+        f"{now}, build {build}. Level {level}. {runs} AI run{'s' if runs != 1 else ''} "
         + (f"with talents {', '.join(f'{k} {v}' for k, v in meta.items())} (Captain's Rank {sum(meta.values())})." if meta
            else "on a fresh save (no talents), so this is the Run 1 benchmark."),
         "",
         "## Results",
         "",
         f"- Page errors: {errs}",
-        f"- Reached the Admiral: {boss} of {n}",
-        f"- Beat the Admiral: {wins} of {n}",
-        f"- Average final roll: {avg('Final Roll')} of 30",
+        f"- Reached the {boss_name}: {boss} of {n}",
+        f"- Beat the {boss_name}: {wins} of {n}",
+        f"- Average final roll: {avg('Final Roll')}" + ("" if level == 2 else " of 30"),
+        *([f"- Average final tile: {round(sum(int(str(s['Final Tile']).split(' ')[0] or 0) for s in S) / n, 1) if n else 0} of 300"] if level == 2 else []),
         f"- Average ending level: {avg('Ending Level')}",
         "",
         "## Where the engine ran well",
