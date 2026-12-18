@@ -664,6 +664,8 @@ function assessRun(L){
  L.strengths=good;L.shortcomings=bad;
 }
 function getRunLogs(){try{const a=JSON.parse(localStorage.getItem(LOGS_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+/* testers who beat the Admiral before Level 2 existed: a Level 1 win in the saved run logs (newest 30) unlocks Level 2 on load */
+if(!META.u2&&getRunLogs().some(L=>L&&L.result=='WIN'&&(L.level||1)==1)){META.u2=1;META.sel=2;save()}
 /* rows for one run: summary (one row) and turns (one row per roll), with the same columns as the autoplay CSV files */
 function runLogRows(L){
  const S=L.endingStats||{},t=L.talents||{};
