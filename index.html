@@ -251,6 +251,32 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .opt.lvo{padding:8px 12px;margin:6px 0}.opt.lvo>b{font-size:15.5px}.opt.lvo small{font-size:13px}
 .opt.lvo.on{border:2px solid var(--brass);background:#f6ecd2}.opt.lvo.on .r{color:#2f7d62}
 .unl{text-align:center;margin:4px 0 8px;padding:6px 10px;border:1.5px dashed var(--brass);border-radius:6px;font-weight:700}
+/* Level Select: dark navy panel, brass frame, a grid of numbered level tiles with a sub-label and a status line each */
+.md.lvs{background:radial-gradient(120% 80% at 50% 0%,#1e2b48 0,#0f172a 70%);color:var(--ink);border:3px solid var(--brass);outline:1px solid #b08d3c55;outline-offset:-8px}
+.md.lvs h2{color:var(--gold);border-bottom-color:#b08d3c55}
+.lvs .lvh{text-align:center;font-size:13px;font-weight:800;color:#94a3b8;margin:-2px 0 12px!important}.lvs .lvh b{color:var(--gold)}
+.lvg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lvt{position:relative;display:grid;justify-items:center;align-content:start;gap:2px;min-height:112px;padding:8px 4px 7px;border-radius:8px;background:linear-gradient(#1e293b,#111a2b);border:2px solid #64748b66;color:var(--ink);box-shadow:inset 0 -4px 0 #0006,0 3px 0 #0008;cursor:pointer}
+.lvt .ln{font:400 40px/1 "Pirata One",Georgia,serif;color:var(--gold);text-shadow:0 2px 0 #000a}
+.lvt .ls{font-size:12px;font-weight:900;line-height:1.15;text-align:center}
+.lvt .lst{margin-top:auto;font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8;white-space:nowrap}
+.lvt.clr .lst{color:#7fb08f}.lvt.new .lst{color:#e0bb5c}
+.lvt.on{background:radial-gradient(130% 100% at 50% 40%,var(--card) 55%,#d4c4a3 100%);border-color:var(--brass);color:var(--cardink);box-shadow:0 0 0 2px #b08d3c66,0 3px 0 #0008}
+.lvt.on .ln{color:#6e1d1d;text-shadow:none}.lvt.on .lst{color:#5a4e3e}.lvt.on.clr .lst{color:#2f7d62}
+.lvt.lk{opacity:.55}.lvt.lk .ln{color:#64748b}
+.lvt.lk::after{content:"";position:absolute;top:7px;right:6px;width:12px;height:9px;background:#94a3b8;border-radius:2px}
+.lvt.lk::before{content:"";position:absolute;top:1px;right:9px;width:6px;height:7px;border:2px solid #94a3b8;border-bottom:0;border-radius:5px 5px 0 0}
+.lvt.prev{outline:2px dashed #94a3b8;outline-offset:2px}
+.lvt:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.lvd{margin:14px 0 4px;padding:10px 12px;border:1.5px solid #b08d3c66;border-radius:6px;background:#0b1220b3;min-height:86px}
+.lvd b.lvn{display:block;font:400 22px/1.1 "Pirata One",Georgia,serif;color:var(--gold)}
+.lvd p{margin:4px 0 0!important;font-size:13.5px;line-height:1.35}.lvd .rec{color:#94a3b8;font-weight:800;font-size:12.5px}
+.md.lvs .reslink{color:var(--ink)}
+/* threat toast: one centered card over the map, shown once (Level 3, just after roll 5) */
+.toast{position:absolute;z-index:8;left:50%;top:27%;transform:translate(-50%,-50%) scale(.9);min-width:220px;text-align:center;background:#0b1220f2;border:2px solid #d0564f;border-radius:8px;padding:10px 16px;box-shadow:0 0 22px #d0564f66,0 6px 16px #000c;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .25s,transform .25s}
+.toast.on{opacity:1;visibility:visible;transform:translate(-50%,-50%)}
+.toast b{display:block;white-space:nowrap;font:400 24px/1.1 "Pirata One",Georgia,serif;color:#ff8a73;letter-spacing:.5px}
+.toast span{display:block;margin-top:2px;font-size:15px;font-weight:900;color:var(--ink)}
 .opt.bought:disabled{opacity:.6;background:#e2d6bd;border-style:dashed}
 .opt.bought .r{color:#2f7d62}
 .rule{text-align:center;font-size:13px;font-weight:700;color:#5a4e3e;margin:-6px 0 4px!important}
@@ -357,8 +383,17 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.random()*(b-a), d6=()=>1+Math.floor(Math.random()*6), d4=()=>1+Math.floor(Math.random()*4);
 const TY={port:['Port','#7fb08f'],merchant:['Merchant ship','#c9a24a'],rival:['Rival pirate','#d0564f'],storm:['Storm','#9aa6b6'],myst:['Mystery','#a993cf'],tavern:['Tavern','#d08a4a'],navy:['Navy patrol','#6f95d1'],cove:['Cursed cove','#a8bb93'],calm:['Calm seas','#6aa3bf'],wind:['Trade wind','#79bfa4'],muster:['Watch Captain muster','#e8c35a'],boss2:['Harbor Guard Captain','#ff6a55']};
-/* LEVELS: Level 1 is the 40-tile ring (30 rolls, then the Admiral). Level 2 unlocks when the Admiral falls. */
-const LEVELS={1:{n:'The Ring',d:'40-tile loop. 30 rolls, then the Navy Admiral.'},2:{n:'Coastal Watch Docks',d:'300 tiles, one way. Watch Captain at tile 150, Harbor Guard Captain at tile 300.'}};
+/* LEVELS: Level 1 is the 40-tile ring (30 rolls, then the Admiral). Beating a level's boss unlocks the next one.
+   s: short label under the Level Select tile, boss: FOES key of the level boss, short: its name on the countdown badge,
+   bounty: doubloons for a win (on top of banked gold), lock: how to unlock it. */
+const LEVELS={
+ 1:{n:'The Ring',s:'The Ring',boss:'boss',short:'Admiral',bounty:60,d:'40-tile loop. 30 rolls, then the Navy Admiral.',
+  won:'Admiral defeated!',vic:"The Admiral's colors hit the deck. Every port on the chart will know your name."},
+ 2:{n:'Coastal Watch Docks',s:'Watch Docks',boss:'boss2',short:'Boss',bounty:80,d:'300 tiles, one way. Watch Captain at tile 150, Harbor Guard Captain at tile 300.',
+  lock:'Defeat the Navy Admiral on Level 1 to unlock.',won:'Harbor Guard Captain defeated!',vic:'The harbor chain drops. Coastal Watch Docks is yours.'},
+ 3:{n:'The Ironclad Bastion',s:'Ironclad Bastion',boss:'boss3',short:'Warden',bounty:100,d:'40-tile loop crawling with Navy patrols. 30 rolls, then Warden Halberd.',
+  lock:'Defeat the Harbor Guard Captain on Level 2 to unlock.',won:'Warden Halberd defeated!',vic:"The Bastion's iron gates swing open. The whole channel is yours."}};
+const LV_MAX=3, LV_SOON=3; // playable levels, then locked "Uncharted" placeholder tiles on the Level Select grid
 /* LEVEL 2: a 300-tile one-way run in 4 zones of 75 tiles. Each zone's counts are shuffled with weights (remaining count),
    never 3 of one type in a row. fixed: tile number -> type. Tile 0 is the starting dock and is never landed on. */
 const L2_LEN=300, L2_MUSTER=150, L2_BOSS=300;
@@ -367,13 +402,14 @@ const L2_ZONES=[
  {from:76, counts:{merchant:12,rival:12,navy:8, cove:8, calm:9, wind:6,myst:7,tavern:6,storm:5},fixed:{125:'port',150:'muster'}},
  {from:151,counts:{merchant:9, rival:12,navy:14,cove:10,calm:6, wind:5,myst:7,tavern:5,storm:6},fixed:{180:'port'}},
  {from:226,counts:{merchant:6, rival:10,navy:18,cove:12,calm:4, wind:4,myst:7,tavern:4,storm:8},fixed:{265:'port',300:'boss2'}}];
-function genL2(){
+/* genBoard: shared by Level 2 and Level 3. Each zone runs from tile `from` for `len` tiles (75 by default). Tile 0 is a Port. */
+function genBoard(zones){
  const out=['port'];
- for(const z of L2_ZONES){
+ for(const z of zones){
   let zone=null;
   for(let tries=0;tries<200&&!zone;tries++){ // a dead end (only a type that would make 3 in a row is left) retries the zone; the last try drops the rule so a board always exists
    const left={...z.counts},a=[];let ok=true;
-   for(let i=z.from;i<z.from+75;i++){
+   for(let i=z.from;i<z.from+(z.len||75);i++){
     if(z.fixed[i]){a.push(z.fixed[i]);continue}
     const prev=[...out,...a],p1=prev[prev.length-1],p2=prev[prev.length-2];
     const can=Object.keys(left).filter(t=>left[t]>0&&!(tries<199&&t==p1&&t==p2)),tot=can.reduce((s,t)=>s+left[t],0);
@@ -384,6 +420,13 @@ function genL2(){
   out.push(...zone)}
  return out;
 }
+const genL2=()=>genBoard(L2_ZONES);
+/* LEVEL 3: The Ironclad Bastion. The Level 1 ring (Ports on opposite corners, tiles 0 and 20), redrawn each run with the same
+   weighted shuffle and no-3-in-a-row rule. Versus Level 1: Navy patrol 4 -> 9, Merchant ship 7 -> 5, Calm seas 3 -> 1, Trade wind 3 -> 2.
+   No escalation. Just after roll 5 one toast warns of a threat in 10 rolls, then nothing until roll 15, when the Dockside Executioner attacks. */
+const L3_ZONES=[{from:1,len:39,counts:{navy:9,merchant:5,rival:5,cove:4,myst:5,storm:4,tavern:3,wind:2,calm:1},fixed:{20:'port'}}];
+const genL3=()=>genBoard(L3_ZONES);
+const L3_WARN=5, L3_AMBUSH=15;
 /* serpentine layout: runs of L2_W tiles, joined by one connector tile at each turn, so tile i sits at [row, col] */
 const L2_W=5;
 const l2Cell=i=>{const p=Math.floor(i/(L2_W+1)),j=i%(L2_W+1),odd=p%2;return j<L2_W?[2*p,odd?L2_W-1-j:j]:[2*p+1,odd?0:L2_W-1]};
@@ -465,19 +508,25 @@ const TRACK={
   {rank:4, id:'reroll',n:"Gambler's luck",  d:'Once per run, <b>reroll</b> a draft for free.'},
   {rank:6, id:'heal',  n:'Field surgeon',   d:'Level-ups heal <b>25%</b> of max HP instead of 10%.'},
   {rank:9, id:'crit',  n:'Steady hand',     d:'Start every run with <b>+5% Crit</b>.'},
-  {rank:12,id:'bane',  n:"Admiral's bane",  d:'Deal <b>+15% damage</b> to the Navy Admiral and the Harbor Guard Captain.'}]};
+  {rank:12,id:'bane',  n:"Admiral's bane",  d:'Deal <b>+15% damage</b> to every level boss: the Navy Admiral, the Harbor Guard Captain and Warden Halberd.'}]};
 /* save v2: {v:2, d, hp, atk, arm, u2, sel} (u2 and sel were added later and default to 0 and 1). v1 saves were {d, hp, atk, purse}; v0 saves were {d, hull, can, purse}.
    Old stat ranks keep their value (15 HP and 2 Attack per rank). Old purse ranks are refunded as doubloons,
    at what they cost (30, 60, 90...), since starting gold is now a free perk. */
-let META={v:2,d:0,hp:0,atk:0,arm:0,u2:0,sel:1}; // u2: Level 2 unlocked, sel: level the next voyage sails
+/* save v3 adds u3 (Level 3 unlocked), clr (wins per level) and best (furthest roll per level, furthest tile on Level 2). All default to 0,
+   and an unlocked level implies the one before it was cleared, so a v2 save keeps its record. */
+const lvRec=()=>({1:0,2:0,3:0});
+let META={v:3,d:0,hp:0,atk:0,arm:0,u2:0,u3:0,sel:1,clr:lvRec(),best:lvRec()}; // u2/u3: Level 2/3 unlocked, sel: level the next voyage sails
 try{const old=JSON.parse(localStorage.getItem('pdl-meta-v1')||'{}');
  if('hull'in old){old.hp=(old.hp||0)+old.hull;delete old.hull}
  if('can'in old){old.atk=(old.atk||0)+old.can;delete old.can}
  if(!old.v&&old.purse>0){for(let k=0;k<old.purse;k++)old.d=(old.d||0)+30*(k+1)}
- delete old.purse;old.v=2;
+ delete old.purse;old.v=3;
  for(const k of['d','hp','atk','arm'])old[k]=Math.max(0,Math.floor(+old[k]||0));
- old.u2=old.u2?1:0;old.sel=old.u2&&old.sel==2?2:1;
+ old.u2=old.u2?1:0;old.u3=old.u3?1:0;old.sel=old.sel==3&&old.u3?3:old.sel==2&&old.u2?2:1;
+ for(const o of['clr','best']){const s=old[o]&&typeof old[o]=='object'?old[o]:{};old[o]=lvRec();for(const k in old[o])old[o][k]=Math.max(0,Math.floor(+s[k]||0))}
+ if(old.u2)old.clr[1]=Math.max(1,old.clr[1]);if(old.u3)old.clr[2]=Math.max(1,old.clr[2]);
  Object.assign(META,old)}catch(e){}
+const lvOpen=k=>k==1||(k==2&&!!META.u2)||(k==3&&!!META.u3);
 const capRank=()=>TRACK.stats.reduce((a,t)=>a+META[t.k],0), perk=id=>capRank()>=TRACK.perks.find(p=>p.id==id).rank;
 const rankCost=t=>t.base+t.step*META[t.k];
 const save=()=>{try{localStorage.setItem('pdl-meta-v1',JSON.stringify(META))}catch(e){}};
@@ -486,14 +535,14 @@ const save=()=>{try{localStorage.setItem('pdl-meta-v1',JSON.stringify(META))}cat
 const hasMeta=()=>META.d>0||capRank()>0;
 function confirmReset(){
  const r=capRank();
- modal(`<h2>Start over at Rank 0?</h2><p style="text-align:center">This clears <b>${META.d} doubloons</b> and <b>${r} talent rank${r==1?'':'s'}</b>. Captain's Rank drops to <b>0</b> and every rank perk locks again.${META.u2?' Level 2 stays unlocked.':''}</p><p style="text-align:center">Saved run logs are kept. This cannot be undone.</p>`,[
+ modal(`<h2>Start over at Rank 0?</h2><p style="text-align:center">This clears <b>${META.d} doubloons</b> and <b>${r} talent rank${r==1?'':'s'}</b>. Captain's Rank drops to <b>0</b> and every rank perk locks again.${META.u2?' Unlocked levels and level records stay.':''}</p><p style="text-align:center">Saved run logs are kept. This cannot be undone.</p>`,[
   {label:opt('Keep my progress','Back to the chest.'),fn:()=>chest(0)},
   {label:opt('Reset to Rank 0','Clear all talents and doubloons.'),cls:'opt danger',fn:()=>{Object.assign(META,{d:0,hp:0,atk:0,arm:0});save();chest(0)}}]);
 }
 save();
 let G,busy=false,SPEED=1;
 /* prog(): how far into the run you are, in rolls. Level 2 counts tile progress instead (tile 300 = roll 30), so lucky rolls cannot skip the curve. */
-const L2=()=>G&&G.lv==2, prog=()=>L2()?G.pos/10:G.used;
+const L2=()=>G&&G.lv==2, L3=()=>G&&G.lv==3, prog=()=>L2()?G.pos/10:G.used;
 const sk=id=>G.skills[id]||0, picks=id=>G.picks[id]||0, F=()=>{const u=prog();return 1+u*0.03+u*u*0.0009+0.01*Math.max(0,u-20)}, // enemy strength: x1.39 at roll 10, x1.96 at roll 20, x2.81 at roll 30 (extra ramp after roll 20)
   gold=v=>Math.round(v*(1+sk('plunder')));
 
@@ -524,6 +573,12 @@ const logRoll=n=>{$('#log').textContent='';$('#dsr').textContent='You rolled '+n
 /* tile label: tap or focus a tile, or land on one, to see its name and effect */
 const tip=document.createElement('div');tip.className='tip';tip.setAttribute('role','status');bw.appendChild(tip);
 let tipT=0,tipAt=-1;
+/* toast: a short two-line notice centered over the map that fades on its own and never blocks a roll */
+const toastEl=document.createElement('div');toastEl.className='toast';toastEl.setAttribute('role','status');bw.appendChild(toastEl);
+let toastT=0;
+function toast(head,sub,ms){toastEl.innerHTML=`<b></b><span></span>`;toastEl.querySelector('b').textContent=head;toastEl.querySelector('span').textContent=sub;
+ toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),ms||3600)}
+const toastOff=()=>{clearTimeout(toastT);toastEl.classList.remove('on')};
 function showTip(i,ms){
  const t=TILES[i],el=$('#t'+i);hideTip();tipAt=i;el.classList.add('sel');
  tip.innerHTML=`<b style="color:${TY[t][1]}">${TY[t][0]}</b>${tileInfo(t)}`;tip.style.setProperty('--c',TY[t][1]);tip.classList.add('on');
@@ -561,13 +616,14 @@ function dieSettle(){const d=$('#die');d.classList.remove('roll');d.classList.ad
 function dieHide(){clearTimeout(dieT);$('#die').classList.remove('on','roll','set','dock')}
 
 const PU_MAX=8; // power-up chips shown in the top bar before the rest fold into +N
-/* top-left badge: Admiral countdown in rolls on Level 1, tiles to the next landmark on Level 2 (updates as the ship sails) */
+/* top-left badge: boss countdown in rolls on Levels 1 and 3, tiles to the next landmark on Level 2 (updates as the ship sails) */
 function bossPill(){
  if(L2()){const who=G.muster?'Boss':'Muster',left=(G.muster?L2_BOSS:L2_MUSTER)-G.pos;
   $('#boss').innerHTML=left>0?`${who} in <em>${left}</em> tiles`:`${who} here`;
   $('#boss').setAttribute('aria-label',`Tile ${G.pos} of ${L2_LEN}. ${G.muster?'Harbor Guard Captain':'Watch Captain'} ${left>0?`in ${left} tiles`:'here'}`)}
- else{$('#boss').innerHTML=G.rolls>0?`Admiral in <em>${G.rolls}</em>`:'Admiral boards';
-  $('#boss').setAttribute('aria-label',G.rolls>0?`The Admiral boards in ${G.rolls} rolls`:'The Admiral is here')}
+ else{const who=LEVELS[G.lv||1].short,bn=FOES[bossKind()].n; // Level 1 and Level 3: rolls until the boss. The Level 3 ambush gets no badge.
+  $('#boss').innerHTML=G.rolls>0?`${who} in <em>${G.rolls}</em>`:`${who} boards`;
+  $('#boss').setAttribute('aria-label',G.rolls>0?`${bn} boards in ${G.rolls} rolls`:`${bn} is here`)}
 }
 function hud(){
  const hp=Math.max(0,G.hp),st=(ic,v,l,c)=>`<div class="st${c||''}"><b><svg aria-hidden="true"><use href="#c-${ic}"/></svg>${v}</b><small>${l}</small></div>`;
@@ -627,7 +683,7 @@ function turnStart(rollNum,d20){
 }
 const note=t=>{if(TURN&&!TURN.autoNotes.includes(t))TURN.autoNotes.push(t)};
 function turnTile(t){if(TURN)TURN.tile+=(TURN.tile?' > ':'')+TY[t][0]}
-function turnScreen(title){if(TURN&&title&&title!='Level up!'&&title!='Tough as Nails'&&title!='How to play'&&title!='Map key'&&title!='Power-ups'&&!TURN.screens.includes(title))TURN.screens.push(title)}
+function turnScreen(title){if(TURN&&title&&title!='Level up!'&&title!='Tough as Nails'&&title!='How to play'&&title!='Map key'&&title!='Power-ups'&&title!='Level Select'&&!TURN.screens.includes(title))TURN.screens.push(title)}
 function turnEnd(){
  if(!TURN)return;const T=TURN;TURN=null;
  T.hpAfter=Math.max(0,G.hp);T.goldAfter=G.gold;T.levelAfter=G.lvl;T.posAfter=G.pos;
@@ -648,7 +704,7 @@ function logFinish(win){
 /* plain-language strengths and shortcomings, worked out from the run log */
 function assessRun(L){
  const S=L.endingStats,T=L.turns,count=t=>T.filter(x=>x.autoNotes.includes(t)).length;
- const boss=T.find(x=>x.boss), bn=FOES[L.level==2?'boss2':'boss'].n, death=T.find(x=>x.autoNotes.some(n=>n.startsWith('Killed by')));
+ const boss=T.find(x=>x.boss), bn=FOES[(LEVELS[L.level]||LEVELS[1]).boss].n, death=T.find(x=>x.autoNotes.some(n=>n.startsWith('Killed by')));
  const low=count('Dropped below 25% HP'), waste=count('Level up at full HP'), drafts=T.reduce((a,x)=>a+x.upgradeDrafted.length,0);
  const good=[],bad=[];
  if(L.result=='WIN')good.push(`Beat the ${bn} with ${S.hp} / ${S.maxHp} HP left`);
@@ -665,12 +721,13 @@ function assessRun(L){
 }
 function getRunLogs(){try{const a=JSON.parse(localStorage.getItem(LOGS_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
 /* testers who beat the Admiral before Level 2 existed: a Level 1 win in the saved run logs (newest 30) unlocks Level 2 on load */
-if(!META.u2&&getRunLogs().some(L=>L&&L.result=='WIN'&&(L.level||1)==1)){META.u2=1;META.sel=2;save()}
+if(!META.u2&&getRunLogs().some(L=>L&&L.result=='WIN'&&(L.level||1)==1)){META.u2=1;META.sel=2;META.clr[1]=Math.max(1,META.clr[1]);save()}
+if(META.u2&&!META.u3&&getRunLogs().some(L=>L&&L.result=='WIN'&&L.level==2)){META.u3=1;META.sel=3;META.clr[2]=Math.max(1,META.clr[2]);save()}
 /* rows for one run: summary (one row) and turns (one row per roll), with the same columns as the autoplay CSV files */
 function runLogRows(L){
  const S=L.endingStats||{},t=L.talents||{};
  const lv=L.level||1;
- const summary={'Run ID':L.runId,'Timestamp':L.timestamp,'Tester':L.tester,'Build':L.commit,'Level':lv,'Level Name':LEVELS[lv].n,'Captain Rank':L.captainRank,
+ const summary={'Run ID':L.runId,'Timestamp':L.timestamp,'Tester':L.tester,'Build':L.commit,'Level':lv,'Level Name':(LEVELS[lv]||{n:'Unknown'}).n,'Captain Rank':L.captainRank,
   'Talents':`HP ${t.hp||0}, ATK ${t.atk||0}, ARM ${t.arm||0}${t.perks&&t.perks.length?'; '+t.perks.join(', '):''}`,
   'Final Roll':L.finalRoll,'Final Tile':lv==2?`${L.finalTile||0} / ${L2_LEN}`:'','Reached Boss':L.reachedBoss?'yes':'no','Result':L.result||'UNFINISHED','Ending HP':S.hp!=null?`${S.hp} / ${S.maxHp}`:'','Ending ATK':S.atk??'',
   'Ending ARM':S.arm??'','Ending Gold':S.gold??'','Ending Level':S.level??'','Page Errors':L.pageErrors,
@@ -694,16 +751,22 @@ function saveRunLog(){
 }
 window.getRunLogs=getRunLogs;window.exportRunLogsCSV=exportRunLogsCSV;window.runLogRows=runLogRows;
 // test hook for scripted checks (tools/), only when a tester mode is set
-if(window.__TESTER_MODE__)window.__PD__={G:()=>G,tiles:()=>TILES,genL2,foeStats:k=>foeStats(k),setPos:i=>{G.pos=i;place();hud()}};
+if(window.__TESTER_MODE__)window.__PD__={G:()=>G,tiles:()=>TILES,genL2,foeStats:k=>foeStats(k),setPos:i=>{G.pos=i;place();hud()},over:w=>over(w)};
 
 /* run flow */
 function newRun(){
  const mh=120+META.hp*15; // keep in step with TRACK.stats per-rank values
  G={hp:mh,maxHp:mh,atk:12+META.atk*2,armor:2+META.arm,crit:.05+(perk('crit')?.05:0),gold:perk('purse')?30:0,reroll:perk('reroll')?1:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{},cleared:false,kills:0,loot:0,esc:0,xpAll:0,
-  lv:META.u2&&META.sel==2?2:1,muster:false};
+  lv:lvOpen(META.sel)?META.sel:1,muster:false,warned:false,amb:false};
  if(G.lv==2)G.rolls=Infinity; // Level 2 has no roll limit: the run ends at the Harbor Guard Captain on tile 300
- TILES=G.lv==2?genL2():[...BOARD];buildBoard(G.lv);
- hud();place();dieHide();log(G.lv==2?'Coastal Watch Docks. Roll the d20 to set sail.':'Roll the d20 to set sail.');busy=false;$('#roll').disabled=false;logStart();
+ TILES=G.lv==2?genL2():G.lv==3?genL3():[...BOARD];buildBoard(G.lv);
+ hud();place();dieHide();toastOff();log(G.lv==1?'Roll the d20 to set sail.':LEVELS[G.lv].n+'. Roll the d20 to set sail.');busy=false;$('#roll').disabled=false;logStart();
+ if(G.lv==3)l3Intro();
+}
+/* Level 3 intro: shown each time a Bastion voyage starts */
+function l3Intro(){
+ modal(`<h2>${LEVELS[3].n}</h2><p style="text-align:center">Word of your conquests has spread. The Navy has <b>increased its garrison patrols</b> across the channel: expect far more <b>Navy patrols</b> on this chart.</p><p style="text-align:center">After <b>30 rolls</b>, <b>${FOES.boss3.n}</b> storms your ship.</p>`,
+  [{label:'Set sail',cls:'go'}]);
 }
 function addGold(v){v=gold(v);G.gold+=v;G.loot+=v;pop(tok,'+'+v+' gold','#e0bb5c');return v}
 function gainXP(v,next){G.xp+=v;G.xpAll+=v;lvlCheck(next)}
@@ -786,8 +849,13 @@ function move(n,done){let s=0;const st=()=>{if(L2()){G.pos++;bossPill()}else{G.p
 function endTurn(){
  hud();
  if(G.hp<=0)return over(false);
- if(!L2()&&G.rolls<=0){turnEnd();return setTimeout(()=>{turnStart('Admiral',null);if(TURN)TURN.tile='Navy flagship';log('The Navy flagship draws alongside. The Admiral boards!');fight('boss',()=>over(G.hp>0))},500)}
- if(!L2())escalate();turnEnd();
+ /* Level 3 silent ambush: one toast just after roll 5, then nothing until roll 15, when the Dockside Executioner attacks.
+    amb is set before the fight, so a drawn duel cannot start it again when endTurn runs once more. */
+ if(L3()&&G.used==L3_WARN&&!G.warned){G.warned=true;note('Threat warning');toast('A threat is approaching',`${L3_AMBUSH-L3_WARN} rolls`)}
+ if(L3()&&G.used>=L3_AMBUSH&&!G.amb){G.amb=true;note('Dockside Executioner ambush');log(`The ${FOES.muster3.n} drops onto your deck from the Bastion walls!`);return setTimeout(()=>fight('muster3',endTurn),500)}
+ if(!L2()&&G.rolls<=0){turnEnd();const l3=L3();return setTimeout(()=>{turnStart(LEVELS[G.lv].short,null);if(TURN)TURN.tile=l3?'Bastion gate':'Navy flagship';
+  log(l3?`The Bastion gate grinds open. ${FOES.boss3.n} storms aboard!`:'The Navy flagship draws alongside. The Admiral boards!');fight(bossKind(),()=>over(G.hp>0))},500)}
+ if(G.lv==1)escalate();turnEnd();
  busy=false;$('#roll').disabled=false;
 }
 function land(done,noWind){
@@ -818,8 +886,11 @@ const FOES={
  boss:{n:'Navy Admiral',tier:'Boss',hp:900,atk:28,ar:3,g:150,xp:100,st:'deck',hat:'h-bicorne',v:'--coat:#1b2a4a;--pants:#e7e2d4;--skin:#d1a582;--belt:#111;--trim:#c9a24a'},
  /* Level 2 landmarks: fixed stats, they never scale */
  muster2:{n:'Watch Captain',tier:'Mini-boss',hp:440,atk:18,ar:3,g:90,xp:80,fixed:1,st:'deck',hat:'h-shako',v:'--coat:#2d4a3a;--pants:#d9d2bf;--skin:#c99a72;--belt:#e7e2d4;--trim:#c9a24a'},
- boss2:{n:'Harbor Guard Captain',tier:'Boss',hp:970,atk:29,ar:4,g:150,xp:100,fixed:1,st:'deck',hat:'h-bicorne',v:'--coat:#4a1b1b;--pants:#e7e2d4;--skin:#b58663;--belt:#111;--trim:#e0bb5c'}};
-const BOSSES=['boss','boss2'], bossKind=()=>L2()?'boss2':'boss';
+ boss2:{n:'Harbor Guard Captain',tier:'Boss',hp:970,atk:29,ar:4,g:150,xp:100,fixed:1,st:'deck',hat:'h-bicorne',v:'--coat:#4a1b1b;--pants:#e7e2d4;--skin:#b58663;--belt:#111;--trim:#e0bb5c'},
+ /* Level 3: fixed stats, they never scale. The Executioner ambushes after roll 15, the Warden boards after roll 30. */
+ muster3:{n:'Dockside Executioner',tier:'Mini-boss',hp:520,atk:20,ar:4,g:100,xp:80,fixed:1,st:'deck',hat:'',v:'--coat:#1c1c1f;--pants:#2a2320;--skin:#a8805f;--belt:#5a1a1a;--trim:#6b1f1f'},
+ boss3:{n:'Warden Halberd',tier:'Boss',hp:1150,atk:32,ar:6,g:160,xp:100,fixed:1,st:'deck',hat:'h-bicorne',v:'--coat:#3a4250;--pants:#d9d2bf;--skin:#c99a72;--belt:#111;--trim:#c7ccd4'}};
+const BOSSES=['boss','boss2','boss3'], bossKind=()=>(LEVELS[G&&G.lv]||LEVELS[1]).boss;
 const CAPT='--coat:#6b1f1f;--pants:#2a2320;--skin:#c99a72;--trim:#b08d3c';
 const figure=(hat,v)=>`<div class="fig"><svg viewBox="0 0 64 80" style="${v}"><use href="#fig"/>${hat?`<use href="#${hat}"/>`:''}</svg></div>`;
 const FIGHT_SK=['cutlass','eye','flint','bleed','exec','parry','plate','rum','last']; // skills with a combat trigger get an icon under the Captain
@@ -834,7 +905,7 @@ function fight(kind,done){
  const b=FOES[kind];
  const E=foeStats(kind);E.hp=E.max;if(TURN){TURN.foe=E.n;if(BOSSES.includes(kind))TURN.boss=true}
  let round=0,bleed=0,endd=false,stood=false;
- const bane=BOSSES.includes(kind)&&perk('bane')?1.15:1; // Admiral's bane perk: both level bosses
+ const bane=BOSSES.includes(kind)&&perk('bane')?1.15:1; // Admiral's bane perk: every level boss (not the musters)
  const icons=FIGHT_SK.filter(k=>sk(k)).map(k=>`<span class="ski" data-sk="${k}" title="${SK.find(s=>s.id==k).n}"><svg><use href="#s-${k}"/></svg></span>`).join('');
  const o=modal(`<h2>${E.n}</h2><div class="stage ${b.st}" style="--t:${1/SPEED}"><div class="bat"><div class="side" id="ps"><div class="fx"></div>${figure('h-tricorn',CAPT)}<div class="nm">Captain</div><div class="bar"><i id="pb"></i><b id="pt"></b></div><div class="skr">${icons}</div></div>
   <div class="side e" id="es"><div class="fx"></div>${figure(b.hat,b.v)}<div class="nm">${E.n}</div><div class="bar"><i id="eb"></i><b id="et"></b></div><div class="skr"></div></div></div></div><div class="blog" id="bl">Steel drawn...</div>`,[]);
@@ -861,7 +932,7 @@ function fight(kind,done){
   setTimeout(()=>{o.remove();hud();
   if(!win){G.hp=Math.min(G.hp,0);note('Killed by '+E.n);if(TURN&&BOSSES.includes(kind))TURN.bossLeft=`${Math.max(0,Math.round(E.hp))} / ${E.max} HP`;return done()}
   G.kills++;
-  if(kind=='muster2'){G.muster=true;note('Watch Captain defeated')}
+  if(kind=='muster2'||kind=='muster3'){G.muster=true;note(E.n+' defeated')}
   if(BOSSES.includes(kind)){G.cleared=true;const g=gold(E.g);G.gold+=g;G.loot+=g;G.xpAll+=E.xp;return done()}
   const g=addGold(E.g*(exec?1.6:1));log(`${exec?'Executed':'Defeated'}: ${E.n}. +${g} gold.${rumH>0?` Rum Flask heals ${rumH} HP.`:''}`);gainXP(E.xp,done)},rumH>0?1000:700)};
  /* one round at 1x is about 1100 ms: Captain strikes at 0, each proc gets its own 220 ms beat, enemy strikes at 560 */
@@ -924,7 +995,7 @@ function mystery(done){
     [opt('Search the wreck',`<b>60%</b>: find <b>${gold(40*f)} gold</b>. <b>40%</b>: a hidden reef deals <b>${Math.round(12*f)} damage</b>.`),()=>{if(Math.random()<.6){const g=addGold(40*f);log(`Gold in the hold! +${g} gold.`)}else{const d=Math.round(12*f);G.hp-=d;pop(tok,'-'+d,'#ff8a73');log(`You slip on the reef and lose ${d} HP.`)}}],
     [opt('Sail on','Nothing happens.'),()=>log('You leave the wreck to the gulls.')]]],
   ()=>['Message in a bottle','A treasure map, if you take the long way round.',[
-    [opt('Follow the map',L2()?`Gain an <b>upgrade</b>. The detour costs <b>${Math.round(G.maxHp*.15)} HP</b>.`:'Gain an <b>upgrade</b>. The Admiral comes <b>2 rolls sooner</b>.'),null,'map'],
+    [opt('Follow the map',L2()?`Gain an <b>upgrade</b>. The detour costs <b>${Math.round(G.maxHp*.15)} HP</b>.`:`Gain an <b>upgrade</b>. ${L3()?FOES.boss3.n:'The Admiral'} comes <b>2 rolls sooner</b>.`),null,'map'],
     [opt('Toss it back','Nothing happens.'),()=>log('Back into the sea it goes.')]]],
   ()=>['A cursed idol','Jade eyes, warm to the touch. Your crew mutters.',[
     [opt('Take it','<b>+6 Attack</b> and <b>-20 max HP</b>.'),()=>{G.atk+=6;G.maxHp=Math.max(30,G.maxHp-20);G.hp=Math.min(G.hp,G.maxHp);log('The idol hums. Your blade feels hungry.')}],
@@ -974,16 +1045,17 @@ function spoils(done){
 /* run end and meta */
 function over(win){
  busy=true;$('#roll').disabled=true;logFinish(win);
- const l2=L2(), banked=Math.round(G.gold/5), bonus=win?(l2?80:60):G.used, earned=banked+bonus;
- const unlock=win&&!l2&&!META.u2; // first Admiral win unlocks Level 2 and makes it the next voyage
- META.d+=earned;if(unlock){META.u2=1;META.sel=2}save();
+ const lv=G.lv, l2=lv==2, Lv=LEVELS[lv], banked=Math.round(G.gold/5), bonus=win?Lv.bounty:G.used, earned=banked+bonus;
+ const unlock=win&&lv<LV_MAX&&!lvOpen(lv+1)?lv+1:0; // first boss win on a level unlocks the next one and makes it the next voyage
+ META.d+=earned;if(win)META.clr[lv]++;META.best[lv]=Math.max(META.best[lv],l2?G.pos:G.used);
+ if(unlock){META['u'+unlock]=1;META.sel=unlock}save();
  const ups=Object.values(G.picks).reduce((a,b)=>a+b,0);
  const row=(k,v)=>`<li><span>${k}</span><i></i><b>${v}</b></li>`;
  modal(`<div class="ribbon">Captain's Log</div>
   <svg class="crest" aria-hidden="true"><use href="#${win?'i-rival':'i-cove'}"/></svg>
-  <h2>${win?(l2?'Harbor Guard Captain defeated!':'Admiral defeated!'):'Lost at sea'}</h2>
-  <p class="verdict">${win?(l2?'The harbor chain drops. Coastal Watch Docks is yours.':"The Admiral's colors hit the deck. Every port on the chart will know your name."):`Your Captain went down fighting on roll ${G.used}${l2?`, tile ${G.pos} of ${L2_LEN}`:''}. The crew will drink to your name tonight.`}</p>
-  ${unlock?`<p class="unl">Level 2 unlocked: <b>${LEVELS[2].n}</b></p>`:''}
+  <h2>${win?Lv.won:'Lost at sea'}</h2>
+  <p class="verdict">${win?Lv.vic:`Your Captain went down fighting on roll ${G.used}${l2?`, tile ${G.pos} of ${L2_LEN}`:''}. The crew will drink to your name tonight.`}</p>
+  ${unlock?`<p class="unl">Level ${unlock} unlocked: <b>${LEVELS[unlock].n}</b></p>`:''}
   <ul class="ledger">${l2?row('Tiles sailed',G.pos+' of '+L2_LEN)+row('Rolls used',G.used):row('Rolls sailed',G.used+' of 30')}${row('Rank reached','Level '+G.lvl)}${row('Foes defeated',G.kills)}${row('XP earned',G.xpAll)}${row('Gold plundered',G.loot)}${row('Upgrades drafted',ups)}</ul>
   <ul class="ledger sum">${row('Gold in the hold, '+G.gold+' / 5',banked)}${row(win?'Victory bounty':'Rolls survived',bonus)}${row('Doubloons earned','+'+earned)}</ul>`,
   [{label:"Open the Captain's chest",cls:'go',fn:()=>chest(earned)},{label:opt('Save run log','Download this run as a CSV file to send back.'),cls:'opt dl',keep:true,fn:saveRunLog}],o=>o.querySelector('.md').classList.add('endlog',win?'won':'lost'));
@@ -999,10 +1071,32 @@ const CHEST_SVG=`<svg class="chest" viewBox="0 0 120 92" aria-hidden="true">
  <rect x="54" y="47" width="12" height="14" rx="1.5" fill="#c9a24a" stroke="#1f140b" stroke-width="1.5"/><path d="M60 52v4" stroke="#1f140b" stroke-width="2"/>
  <g class="lid"><path d="M18 44C18 24 102 24 102 44z" fill="#6b4529" stroke="#1f140b" stroke-width="2"/><path d="M18 40c4-14 80-14 84 0" stroke="#b08d3c" stroke-width="4" fill="none"/></g>
 </svg>`;
-/* level picker: one option per level. Level 2 shows as locked until the Admiral falls. back() redraws the screen it sits on. */
-const lvOpts=back=>[1,2].map(k=>{const locked=k==2&&!META.u2,on=META.sel==k&&!locked;
- return {label:opt(`Level ${k}: ${LEVELS[k].n}`,locked?'Defeat the Navy Admiral to unlock.':LEVELS[k].d,on?'Selected':locked?'Locked':''),cls:'opt lvo'+(on?' on':''),off:locked,
-  fn:()=>{META.sel=k;save();back()}}});
+/* Level Select: a grid of numbered level tiles (playable levels, then locked "Uncharted" placeholders).
+   Tapping an unlocked tile makes it the next voyage (saved at once). A locked tile only previews its unlock rule.
+   back() redraws the screen it was opened from. */
+const lvStat=k=>!lvOpen(k)?'Locked':META.clr[k]?(META.clr[k]>1?`Cleared x${META.clr[k]}`:'Cleared'):META.best[k]?(k==2?`Best tile ${META.best[k]}`:`Best roll ${META.best[k]}`):'New';
+const lvRecord=k=>META.clr[k]?`Cleared ${META.clr[k]} time${META.clr[k]>1?'s':''}.`:META.best[k]?(k==2?`Best: tile ${META.best[k]} of ${L2_LEN}.`:`Best: roll ${META.best[k]} of 30.`):'Not sailed yet.';
+const lvOpt=()=>({label:opt('Level select',`Level ${META.sel}: ${LEVELS[META.sel].n}. ${lvOpen(2)?'Switch levels any time.':'More levels unlock as you win.'}`),cls:'opt lvo'});
+function levelSelect(back){
+ let view=META.sel;
+ const tileH=k=>{const L=LEVELS[k];
+  if(!L)return `<button class="lvt lk" data-lv="${k}" aria-label="Level ${k}, uncharted, locked"><span class="ln">${k}</span><span class="ls">Uncharted</span><span class="lst">Soon</span></button>`;
+  const st=lvStat(k),cls=!lvOpen(k)?' lk':META.clr[k]?' clr':META.best[k]?'':' new';
+  return `<button class="lvt${cls}" data-lv="${k}" aria-label="Level ${k}, ${L.n}, ${st}"><span class="ln">${k}</span><span class="ls">${L.s}</span><span class="lst">${st}</span></button>`};
+ const detail=k=>{const L=LEVELS[k];
+  if(!L)return `<b class="lvn">Level ${k}: Uncharted</b><p>Uncharted waters. More levels are on the way.</p>`;
+  return `<b class="lvn">Level ${k}: ${L.n}</b><p>${L.d}</p><p class="rec">${lvOpen(k)?lvRecord(k):L.lock}</p>`};
+ const o=modal(`<h2>Level Select</h2><p class="lvh">Captain's Rank <b>${capRank()}</b> · <b>${META.d}</b> doubloons. Talents carry to every level.</p>
+  <div class="lvg">${Array.from({length:LV_MAX+LV_SOON},(_,i)=>tileH(i+1)).join('')}</div><div class="lvd" aria-live="polite"></div>`,
+  [{label:'',cls:'go',keep:true,fn:o=>{if(!lvOpen(view))return;META.sel=view;save();o.remove();newRun()}},{label:'Back',cls:'reslink',fn:()=>back()}],
+  o=>o.querySelector('.md').classList.add('lvs'));
+ const draw=()=>{const open=lvOpen(view)&&LEVELS[view],go=o.querySelector('.go');
+  o.querySelectorAll('.lvt').forEach(b=>{const k=+b.dataset.lv;b.classList.toggle('on',k==META.sel);b.classList.toggle('prev',k==view&&k!=META.sel)});
+  o.querySelector('.lvd').innerHTML=detail(view);
+  go.disabled=!open;go.textContent=open?'Set sail: '+LEVELS[view].n:'Locked'};
+ o.querySelectorAll('.lvt').forEach(b=>b.addEventListener('click',()=>{view=+b.dataset.lv;if(lvOpen(view)&&LEVELS[view]){META.sel=view;save()}draw()}));
+ draw();
+}
 function chest(earned,scroll){
  earned=+earned||0;
  const rank=capRank(), next=TRACK.perks.find(p=>p.rank>rank), prev=[...TRACK.perks].reverse().find(p=>p.rank<=rank);
@@ -1021,7 +1115,7 @@ function chest(earned,scroll){
   ${TRACK.stats.map(stat).join('')}
   <div class="sect">Rank perks</div>
   <ul class="perks">${TRACK.perks.map(perkRow).join('')}</ul>`,
-  [{label:'Set sail: '+LEVELS[META.sel].n,cls:'go',fn:newRun},...(META.u2?lvOpts(()=>chest(0)):[]),...(hasMeta()?[{label:'Reset talents & doubloons',cls:'reslink',fn:confirmReset}]:[])],
+  [{label:'Set sail: '+LEVELS[META.sel].n,cls:'go',fn:newRun},{...lvOpt(),fn:()=>levelSelect(()=>chest(0))},...(hasMeta()?[{label:'Reset talents & doubloons',cls:'reslink',fn:confirmReset}]:[])],
   o=>{o.querySelectorAll('[data-buy]').forEach(b=>b.addEventListener('click',()=>{
     const t=TRACK.stats.find(x=>x.k==b.dataset.buy),c=rankCost(t);if(META.d<c||META[t.k]>=t.max)return;
     META.d-=c;META[t.k]++;save();const sc=o.querySelector('.md').scrollTop;o.remove();chest(0,sc)}));
@@ -1037,21 +1131,21 @@ function chest(earned,scroll){
 }
 $('#spd').onclick=()=>{SPEED=SPEED==1?2:1;$('#spd').textContent='Fights x'+SPEED};
 showD20(20);
-G={hp:120,maxHp:120,atk:12,armor:2,crit:.05,gold:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{}};hud();place();
+G={lv:1,hp:120,maxHp:120,atk:12,armor:2,crit:.05,gold:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{}};hud();place();
 /* How to play and Map key: short help for new players, opened from the header, the board corner and the start screen */
 const helpSec=(t,b)=>`<h3 class="hs">${t}</h3><p class="hp">${b}</p>`;
 function howTo(back){
  modal(`<h2>How to play</h2>
-  ${helpSec('The voyage',`Tap <b>Roll</b> to throw the d20 and sail 1 to 20 tiles around the chart. You have <b>30 rolls</b>, then the <b>Navy Admiral</b> boards your ship: the badge in the map corner counts them down. Once per lap, sailing past a <b>Port</b> stops you there to shop before the rest of the roll. Tap any tile to read it. Beat the Admiral to unlock <b>Level 2: ${LEVELS[2].n}</b>, a one-way run of <b>${L2_LEN} tiles</b>: the <b>Watch Captain</b> stops you at tile ${L2_MUSTER} and the <b>Harbor Guard Captain</b> waits at tile ${L2_BOSS}. There, foes grow with the distance you sail.`)}
+  ${helpSec('The voyage',`Tap <b>Roll</b> to throw the d20 and sail 1 to 20 tiles around the chart. You have <b>30 rolls</b>, then the <b>Navy Admiral</b> boards your ship: the badge in the map corner counts them down. Once per lap, sailing past a <b>Port</b> stops you there to shop before the rest of the roll. Tap any tile to read it. Beat the Admiral to unlock <b>Level 2: ${LEVELS[2].n}</b>, a one-way run of <b>${L2_LEN} tiles</b>: the <b>Watch Captain</b> stops you at tile ${L2_MUSTER} and the <b>Harbor Guard Captain</b> waits at tile ${L2_BOSS}. There, foes grow with the distance you sail. Beat the Harbor Guard Captain to unlock <b>Level 3: ${LEVELS[3].n}</b>, a ring crawling with <b>Navy patrols</b> where <b>${FOES.boss3.n}</b> boards after 30 rolls. Switch between unlocked levels from <b>Level select</b>.`)}
   ${helpSec('Combat and stats',`Fights play out on their own. <b>Attack</b> sets your strike damage, rolled on 2d6. <b>Crit</b> is the chance a strike deals double. <b>Armor</b> blocks damage from each enemy hit, but every hit still deals at least <b>${pct(ARMOR_FLOOR)}</b> of its damage. At <b>0 HP</b> the run ends.`)}
   ${helpSec('Leveling and ports',`Winning fights earns XP. Each level up heals <b>10% max HP</b> and lets you choose <b>a combat upgrade</b>. A <b>Fencing master</b> at a Port sells one too. Tap <b>Power-ups</b> at the top to see what yours do. At a Port, buy each item once per visit, but hire the <b>Ship surgeon</b> as often as you can pay.`)}
   ${helpSec("Captain's chest",`When a run ends, your gold becomes <b>doubloons</b>, won or lost. Spend them in the <b>Captain's chest</b> on permanent talents: max HP, Attack and Armor. Every talent rank raises your <b>Captain's Rank</b>, which unlocks perks for every future run.`)}`,
   [{label:'Got it',cls:'go',fn:()=>back&&back()}],o=>o.querySelector('.md').classList.add('help'));
 }
-const legend=()=>{const l2=L2();return [['port',`Shop for healing, stats and upgrades. Passing one mid-roll stops you${l2?'':' once per lap'}.`],
+const legend=()=>{const l2=L2(),l3=L3();return [['port',`Shop for healing, stats and upgrades. Passing one mid-roll stops you${l2?'':' once per lap'}.`],
  ['merchant','Basic fight. Easy gold and XP.'],
- ['rival',l2?'Fighter duel. More of them deeper in the docks.':`Fighter duel. Calm seas turn into Rival pirates at roll ${ESCALATE[0].at}.`],
- ['navy',l2?'Fighter duel. The last stretch is crawling with them.':`Fighter duel. Trade winds turn into Navy patrols at roll ${ESCALATE[1].at}.`],
+ ['rival',l2?'Fighter duel. More of them deeper in the docks.':l3?'Fighter duel.':`Fighter duel. Calm seas turn into Rival pirates at roll ${ESCALATE[0].at}.`],
+ ['navy',l2?'Fighter duel. The last stretch is crawling with them.':l3?'Fighter duel. The Bastion garrison patrols every channel.':`Fighter duel. Trade winds turn into Navy patrols at roll ${ESCALATE[1].at}.`],
  ['cove','Elite duel with a Cursed skeleton. The most XP.'],
  ['myst','A random event. Take a risk or walk away.'],
  ['storm','Lose 10% of your max HP.'],
@@ -1062,14 +1156,17 @@ const legend=()=>{const l2=L2();return [['port',`Shop for healing, stats and upg
 function mapKey(){
  const row=(icon,c,n,d)=>`<div class="lgr"><span class="lgt" style="--c:${c}">${icon}</span><span><b>${n}</b><small>${d}</small></span></div>`;
  modal(`<h2>Map key</h2>${legend().map(([k,d])=>row(`<svg><use href="#i-${k}"/></svg>`,TY[k][1],TY[k][0],d)).join('')}
-  ${L2()?'':row('<b class="lgn">30</b>','#d0564f','Navy Admiral','The boss. Boards your ship after your 30th roll.')}`,
+  ${L2()?'':row('<b class="lgn">30</b>','#d0564f',FOES[bossKind()].n,'The boss. Boards your ship after your 30th roll.')}`,
   [{label:'Close',cls:'go'}],o=>o.querySelector('.md').classList.add('help'));
 }
 $('#howb').onclick=()=>howTo();$('#keyb').onclick=mapKey;$('#pups').onclick=()=>{if(!busy)powerUps()};
 function startScreen(){
- const l2=META.u2&&META.sel==2;
- modal(`<h2>Pirate Dice</h2><p class="demo">Playable Gameplay Demo</p><p>Roll to sail the ${l2?'docks':'ring'}. Board ships and raid coves, where your Captain duels whoever stands on deck. Shop at ports, gamble in taverns, and pick a combat upgrade every level.</p><p>${l2?`<b>${LEVELS[2].n}</b>: sail <b>${L2_LEN} tiles</b>. Beat the Watch Captain at tile ${L2_MUSTER}, then the Harbor Guard Captain at tile ${L2_BOSS}.`:'After <b>30 rolls</b> the Navy Admiral boards your ship. Defeat the Admiral.'}</p>`,
-  [{label:'Set sail',cls:'go',fn:newRun},...lvOpts(startScreen),{label:opt('How to play','The voyage, fights, ports and the chest in 1 minute.'),fn:()=>howTo(startScreen)},{label:opt("Captain's chest",`Talent Track. ${META.d} doubloons, Captain's Rank ${capRank()}.`),fn:()=>chest(0)}]);
+ const lv=lvOpen(META.sel)?META.sel:1;
+ const goal={1:'After <b>30 rolls</b> the Navy Admiral boards your ship. Defeat the Admiral.',
+  2:`<b>${LEVELS[2].n}</b>: sail <b>${L2_LEN} tiles</b>. Beat the Watch Captain at tile ${L2_MUSTER}, then the Harbor Guard Captain at tile ${L2_BOSS}.`,
+  3:`<b>${LEVELS[3].n}</b>: Navy patrols guard every channel. After <b>30 rolls</b> ${FOES.boss3.n} boards your ship.`}[lv];
+ modal(`<h2>Pirate Dice</h2><p class="demo">Playable Gameplay Demo</p><p>Roll to sail the ${{1:'ring',2:'docks',3:'Bastion channel'}[lv]}. Board ships and raid coves, where your Captain duels whoever stands on deck. Shop at ports, gamble in taverns, and pick a combat upgrade every level.</p><p>${goal}</p>`,
+  [{label:'Set sail: '+LEVELS[lv].n,cls:'go',fn:newRun},{...lvOpt(),fn:()=>levelSelect(startScreen)},{label:opt('How to play','The voyage, fights, ports and the chest in 1 minute.'),fn:()=>howTo(startScreen)},{label:opt("Captain's chest",`Talent Track. ${META.d} doubloons, Captain's Rank ${capRank()}.`),fn:()=>chest(0)}]);
 }
 startScreen();
 }
