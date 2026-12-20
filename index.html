@@ -247,7 +247,7 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .opt.dl{border:2px solid var(--brass);background:#f6ecd2;text-align:center}.opt.dl>b{color:#6e1d1d}
 .step{white-space:nowrap} /* ramp card step, for example 12% -> 16%, stays on one line */
 .opt.danger{border-color:var(--red);box-shadow:0 3px 0 #9b2c2c55}.opt.danger>b{color:var(--red)}
-.md.startmd{padding-bottom:12px}.telem{text-align:center;font-size:12px;line-height:1.3;white-space:nowrap;opacity:.75;margin:-4px 0 0!important}.telem b{display:inline-block;max-width:6.5em;overflow:hidden;text-overflow:ellipsis;vertical-align:top}.telem .reslink{display:inline;min-height:0;margin:0;padding:8px 4px;font-size:12px;line-height:inherit}
+
 .reslink{display:block;margin:10px auto 0;background:none;border:0;color:inherit;opacity:.7;font:700 13px Nunito,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 12px}
 .opt.lvo{padding:8px 12px;margin:6px 0}.opt.lvo>b{font-size:15.5px}.opt.lvo small{font-size:13px}
 .opt.lvo.on{border:2px solid var(--brass);background:#f6ecd2}.opt.lvo.on .r{color:#2f7d62}
@@ -784,17 +784,14 @@ function saveRunLog(){
    tools/telemetry-apps-script.gs). Fire and forget: payloads wait in a localStorage queue (newest TEL_MAX, one per run ID)
    and are flushed on load, when the device comes back online, and after each run. Autoplay runs (tester "ai") are never sent.
    Until TELEMETRY_WEBHOOK_URL holds a real https URL, runs just wait in the queue. window.__TELEMETRY_URL__ overrides it for tests.
-   Testers can tag their runs: open the game with ?tester=Name once, or tap "change" on the start screen. */
+   Payloads carry only the run and turn rows from runLogRows(), with no tester name. */
 const TELEMETRY_WEBHOOK_URL='https://script.google.com/macros/s/AKfycbyD8GMI_Kkk9oQl2mgSvbVeFW7HPhm3gHSO7AJRa1ad0bCdfRxmmUumANDj3Q_AuatceA/exec';
-const TEL_KEY='pd_telemetry_queue_v1', TEL_MAX=100, TAG_KEY='pd_tester_v1';
+const TEL_KEY='pd_telemetry_queue_v1', TEL_MAX=100;
 const telUrl=()=>{const u=window.__TELEMETRY_URL__||TELEMETRY_WEBHOOK_URL;return /^https:\/\//.test(u)?u:''};
-const cleanTag=t=>String(t||'').replace(/[^\w .@-]/g,'').trim().slice(0,24);
-function testerTag(){try{return cleanTag(localStorage.getItem(TAG_KEY))||'anonymous'}catch(e){return 'anonymous'}}
-function setTesterTag(t){try{t=cleanTag(t);t?localStorage.setItem(TAG_KEY,t):localStorage.removeItem(TAG_KEY)}catch(e){}}
-try{const q=new URLSearchParams(location.search).get('tester');if(q!=null)setTesterTag(q)}catch(e){}
+try{localStorage.removeItem('pd_tester_v1')}catch(e){} // tester names are no longer collected: drop any stored one
 function telPayload(L){
  const R=runLogRows(L);
- return {v:1,runId:L.runId,tag:testerTag(),runHeaders:Object.keys(R.summary),run:Object.values(R.summary),
+ return {v:1,runId:L.runId,runHeaders:Object.keys(R.summary),run:Object.values(R.summary),
   turnHeaders:R.turns.length?Object.keys(R.turns[0]):[],turns:R.turns.map(t=>Object.values(t))};
 }
 const telQueue=()=>{try{const a=JSON.parse(localStorage.getItem(TEL_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
@@ -1254,12 +1251,7 @@ function startScreen(){
   3:`<b>${LEVELS[3].n}</b>: Navy patrols guard every channel. After <b>30 rolls</b> ${FOES.boss3.n} boards your ship.`,
   4:`<b>${LEVELS[4].n}</b>: the Navy tightens its net as the hunt drags on. After <b>30 rolls</b> ${FOES.boss4.n} boards your ship.`}[lv];
  modal(`<h2>Pirate Dice</h2><p class="demo">Playable Gameplay Demo</p><p>Roll to sail the ${{1:'ring',2:'docks',3:'Bastion channel',4:'blockaded channel'}[lv]}. Board ships and raid coves, where your Captain duels whoever stands on deck. Shop at ports, gamble in taverns, and pick a combat upgrade every level.</p><p>${goal}</p>`,
-  [{label:'Set sail: '+LEVELS[lv].n,cls:'go',fn:newRun},{...lvOpt(),fn:()=>levelSelect(startScreen)},{label:opt('How to play','The voyage, fights, ports and the chest in 1 minute.'),fn:()=>howTo(startScreen)},{label:opt("Captain's chest",`Talent Track. ${META.d} doubloons, Captain's Rank ${capRank()}.`),fn:()=>chest(0)}],
-  o=>{const m=o.querySelector('.md'),t=document.createElement('p');t.className='telem';m.classList.add('startmd');
-   t.innerHTML=`Run logs auto-send anonymously. Tester: <b></b> <button class="reslink" type="button">change</button>`;
-   t.querySelector('b').textContent=testerTag();
-   t.querySelector('button').onclick=()=>{const v=prompt('Tester name for your run logs (leave empty for anonymous):',testerTag()=='anonymous'?'':testerTag());if(v!=null){setTesterTag(v);t.querySelector('b').textContent=testerTag()}};
-   m.appendChild(t)});
+  [{label:'Set sail: '+LEVELS[lv].n,cls:'go',fn:newRun},{...lvOpt(),fn:()=>levelSelect(startScreen)},{label:opt('How to play','The voyage, fights, ports and the chest in 1 minute.'),fn:()=>howTo(startScreen)},{label:opt("Captain's chest",`Talent Track. ${META.d} doubloons, Captain's Rank ${capRank()}.`),fn:()=>chest(0)}]);
 }
 startScreen();
 }
