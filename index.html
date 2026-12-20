@@ -785,7 +785,7 @@ function saveRunLog(){
    and are flushed on load, when the device comes back online, and after each run. Autoplay runs (tester "ai") are never sent.
    Until TELEMETRY_WEBHOOK_URL holds a real https URL, runs just wait in the queue. window.__TELEMETRY_URL__ overrides it for tests.
    Testers can tag their runs: open the game with ?tester=Name once, or tap "change" on the start screen. */
-const TELEMETRY_WEBHOOK_URL='<PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE>';
+const TELEMETRY_WEBHOOK_URL='https://script.google.com/macros/s/AKfycbyD8GMI_Kkk9oQl2mgSvbVeFW7HPhm3gHSO7AJRa1ad0bCdfRxmmUumANDj3Q_AuatceA/exec';
 const TEL_KEY='pd_telemetry_queue_v1', TEL_MAX=100, TAG_KEY='pd_tester_v1';
 const telUrl=()=>{const u=window.__TELEMETRY_URL__||TELEMETRY_WEBHOOK_URL;return /^https:\/\//.test(u)?u:''};
 const cleanTag=t=>String(t||'').replace(/[^\w .@-]/g,'').trim().slice(0,24);
