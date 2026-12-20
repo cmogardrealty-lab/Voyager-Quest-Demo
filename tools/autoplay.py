@@ -1,11 +1,13 @@
 """Headless smoke test for Pirate Dice.
 
-Usage: python tools/autoplay.py index.html [runs] [--meta hp=3,atk=3,arm=2] [--level 2|3|4] [--logs DIR]
+Usage: python tools/autoplay.py index.html [runs] [--meta hp=3,atk=3,arm=2] [--level 2|3|4|5] [--logs DIR]
   --meta  start every run with these Talent Track ranks (doubloons 0), to test a grown Captain.
           Without it every run is a fresh save: the Run 1 benchmark.
   --level 2  unlock and play Level 2 (Coastal Watch Docks, 300 tiles). Default: Level 1.
   --level 3  unlock and play Level 3 (The Ironclad Bastion, 40-tile ring, Executioner ambush after roll 15).
   --level 4  unlock and play Level 4 (The Hunter's Blockade, 40-tile ring, Lieutenant after roll 15, Navy patrols spread).
+  --level 5  unlock and play Level 5 (The Forked Straits, 3 lanes between 2 Harbor Gates, Gatekeeper after roll 15).
+             At each Harbor Gate the bot picks a random lane, so every lane gets played.
   --logs  write the log files to DIR instead of logs/ (useful when batches run side by side).
 Plays full runs by clicking the roll button and the first sensible option
 in every overlay. Prints how each run ended and any page errors.
@@ -18,6 +20,7 @@ Requires: pip install playwright && playwright install chromium
 import csv
 import datetime
 import json
+import random
 import pathlib
 import re
 import subprocess
@@ -30,10 +33,10 @@ from playwright.sync_api import Error as PWError, sync_playwright
 ROLL = "#roll"          # roll button
 OVERLAY_TITLE = ".ov h2"  # title of the open overlay
 OVERLAY_BTNS = ".ov button:not([disabled])"
-END_TITLES = ("Lost at sea", "Admiral defeated!", "Harbor Guard Captain defeated!", "Warden Halberd defeated!", "Captain Chaloner Ogle defeated!")  # update if end screens are renamed
+END_TITLES = ("Lost at sea", "Admiral defeated!", "Harbor Guard Captain defeated!", "Warden Halberd defeated!", "Captain Chaloner Ogle defeated!", "Commodore Varrick defeated!")  # update if end screens are renamed
 TIER_LABELS = ".ov .cd .tier"  # rarity band on each draft card
 TIERS = ("Common", "Uncommon", "Rare", "Legendary", "Mythic")
-BOSS_TITLES = ("Navy Admiral", "Harbor Guard Captain", "Warden Halberd", "Captain Chaloner Ogle")  # combat titles of the level bosses
+BOSS_TITLES = ("Navy Admiral", "Harbor Guard Captain", "Warden Halberd", "Captain Chaloner Ogle", "Commodore Varrick")  # combat titles of the level bosses
 SURGEON_BELOW = 0.6  # the bot hires the Ship surgeon only below this share of max HP
 RUN_SECONDS = 600  # wall-clock cap per run so a stalled browser can never hang the test
 LOGS = pathlib.Path(__file__).resolve().parent.parent / "logs"
@@ -62,17 +65,18 @@ def play(browser, url, build, meta=None, level=1):
     page = browser.new_page(viewport={"width": 390, "height": 844})
     page.set_default_timeout(15000)
     page.add_init_script(f"window.__TESTER_MODE__='ai';window.__BUILD__={json.dumps(build)};")
-    if meta or level > 1:
-        unlock = {"u2": 1, "u3": int(level >= 3), "u4": int(level >= 4), "sel": level} if level > 1 else {}
-        save = json.dumps({"v": 4, "d": 0, **(meta or {}), **unlock})
-        page.add_init_script(f"try{{localStorage.setItem('pdl-meta-v1',{json.dumps(save)})}}catch(e){{}}")
+    # always start from this save, and clear saved run logs: the game unlocks the next level from a win in them on load,
+    # so a win left over from an earlier run would otherwise switch the level mid-batch
+    unlock = {"u2": 1, "u3": int(level >= 3), "u4": int(level >= 4), "u5": int(level >= 5), "sel": level} if level > 1 else {}
+    save = json.dumps({"v": 5, "d": 0, **(meta or {}), **unlock})
+    page.add_init_script(f"try{{localStorage.setItem('pdl-meta-v1',{json.dumps(save)});localStorage.removeItem('pdl-run-logs-v1')}}catch(e){{}}")
     started = time.time()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
     page.wait_for_timeout(400)
     page.click(OVERLAY_BTNS)  # start screen
-    for _ in range(3):  # a level intro (Levels 3 and 4) can open over the board: dismiss it before touching the speed toggle
+    for _ in range(4):  # a level intro (Levels 3 to 5) and the first Harbor Gate (Level 5) can open over the board: dismiss it before touching the speed toggle
         page.wait_for_timeout(300)
         if not page.query_selector(".ov"):
             break
@@ -108,6 +112,8 @@ def play(browser, url, build, meta=None, level=1):
                     hurt = hp and int(hp.group(1)) < SURGEON_BELOW * int(hp.group(2))
                     buys = [b for b in btns if "Weigh" not in b.inner_text() and (hurt or "Ship surgeon" not in b.inner_text())]
                     tap(buys[0] if buys else btns[-1])
+                elif title.startswith("Harbor Gate"):
+                    tap(random.choice(btns))  # Level 5 lane choice: random, so every lane gets played
                 elif title == "The Bones":
                     pot = page.inner_text("#pp")
                     m = re.search(r"(\d+)", pot)
@@ -221,7 +227,7 @@ def write_report(logged, runs, build, meta=None, level=1):
     n = len(S)
     wins = sum(s["Result"] == "WIN" for s in S)
     boss = sum(s.get("Reached Boss") == "yes" for s in S)
-    boss_name = {2: "Harbor Guard Captain", 3: "Warden Halberd", 4: "Captain Chaloner Ogle"}.get(level, "Admiral")
+    boss_name = {2: "Harbor Guard Captain", 3: "Warden Halberd", 4: "Captain Chaloner Ogle", 5: "Commodore Varrick"}.get(level, "Admiral")
     errs = sum(int(s["Page Errors"] or 0) for s in S)
     avg = lambda k: round(sum(float(s[k] or 0) for s in S) / n, 1) if n else 0
     deaths = Counter()
