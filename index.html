@@ -391,13 +391,19 @@ const TY={port:['Port','#7fb08f'],merchant:['Merchant ship','#c9a24a'],rival:['R
    s: short label under the Level Select tile, boss: FOES key of the level boss, short: its name on the countdown badge,
    bounty: doubloons for a win (on top of banked gold), lock: how to unlock it. */
 const LEVELS={
- 1:{n:'The Ring',s:'The Ring',boss:'boss',short:'Admiral',bounty:60,d:'40-tile loop. 30 rolls, then the Navy Admiral.',
+ 1:{n:'The Ring',s:'The Ring',boss:'boss',short:'Admiral',bounty:60,gate:'Navy flagship',arrive:'The Navy flagship draws alongside. The Admiral boards!',d:'40-tile loop. 30 rolls, then the Navy Admiral.',
   won:'Admiral defeated!',vic:"The Admiral's colors hit the deck. Every port on the chart will know your name."},
  2:{n:'Coastal Watch Docks',s:'Watch Docks',boss:'boss2',short:'Boss',bounty:80,d:'300 tiles, one way. Watch Captain at tile 150, Harbor Guard Captain at tile 300.',
   lock:'Defeat the Navy Admiral on Level 1 to unlock.',won:'Harbor Guard Captain defeated!',vic:'The harbor chain drops. Coastal Watch Docks is yours.'},
  3:{n:'The Ironclad Bastion',s:'Ironclad Bastion',boss:'boss3',short:'Warden',bounty:100,d:'40-tile loop crawling with Navy patrols. 30 rolls, then Warden Halberd.',
-  lock:'Defeat the Harbor Guard Captain on Level 2 to unlock.',won:'Warden Halberd defeated!',vic:"The Bastion's iron gates swing open. The whole channel is yours."}};
-const LV_MAX=3, LV_SOON=3; // playable levels, then locked "Uncharted" placeholder tiles on the Level Select grid
+  lock:'Defeat the Harbor Guard Captain on Level 2 to unlock.',won:'Warden Halberd defeated!',vic:"The Bastion's iron gates swing open. The whole channel is yours.",
+  gate:'Bastion gate',arrive:'The Bastion gate grinds open. Warden Halberd storms aboard!',
+  intro:'Word of your conquests has spread. The Navy has <b>increased its garrison patrols</b> across the channel: expect far more <b>Navy patrols</b> on this chart.'},
+ 4:{n:"The Hunter's Blockade",s:"Hunter's Blockade",boss:'boss4',short:'Ogle',bounty:120,d:'40-tile loop. Navy patrols multiply as the hunt drags on. 30 rolls, then Captain Chaloner Ogle.',
+  lock:'Defeat Warden Halberd on Level 3 to unlock.',won:'Captain Chaloner Ogle defeated!',vic:"Ogle's blockade breaks apart. The hunter goes home empty handed and the open sea is yours.",
+  gate:"Ogle's flagship",arrive:"Ogle's flagship closes the net. Captain Chaloner Ogle boards!",
+  intro:'<b>Captain Chaloner Ogle</b> has thrown up a <b>Royal Navy blockade</b> to hunt you down. The longer the hunt drags on, the tighter his patrols close: expect more <b>Navy patrols</b> with every passing roll.'}};
+const LV_MAX=4, LV_SOON=2; // playable levels, then locked "Uncharted" placeholder tiles on the Level Select grid
 /* LEVEL 2: a 300-tile one-way run in 4 zones of 75 tiles. Each zone's counts are shuffled with weights (remaining count),
    never 3 of one type in a row. fixed: tile number -> type. Tile 0 is the starting dock and is never landed on. */
 const L2_LEN=300, L2_MUSTER=150, L2_BOSS=300;
@@ -431,6 +437,12 @@ const genL2=()=>genBoard(L2_ZONES);
 const L3_ZONES=[{from:1,len:39,counts:{navy:9,merchant:5,rival:5,cove:4,myst:5,storm:4,tavern:3,wind:2,calm:1},fixed:{20:'port'}}];
 const genL3=()=>genBoard(L3_ZONES);
 const L3_WARN=5, L3_AMBUSH=15;
+/* LEVEL 4: The Hunter's Blockade. The ring again (Ports at 0 and 20), reshuffled each run with Level 1's tile counts.
+   After roll L4_MUSTER (15) the Hunter's Lieutenant musters the fleet and attacks. After each roll in L4_TIGHTEN, blockade() turns
+   L4_PER (2) random tiles into Navy patrols: never a Port, a Navy patrol or the ship's tile, Calm seas first, then Merchant ships, then anything. */
+const L4_ZONES=[{from:1,len:39,counts:{merchant:7,rival:5,myst:5,navy:4,cove:4,storm:4,calm:3,wind:3,tavern:3},fixed:{20:'port'}}];
+const genL4=()=>genBoard(L4_ZONES);
+const L4_MUSTER=15, L4_TIGHTEN=[15,20,25], L4_PER=2;
 /* serpentine layout: runs of L2_W tiles, joined by one connector tile at each turn, so tile i sits at [row, col] */
 const L2_W=5;
 const l2Cell=i=>{const p=Math.floor(i/(L2_W+1)),j=i%(L2_W+1),odd=p%2;return j<L2_W?[2*p,odd?L2_W-1-j:j]:[2*p+1,odd?0:L2_W-1]};
@@ -512,25 +524,26 @@ const TRACK={
   {rank:4, id:'reroll',n:"Gambler's luck",  d:'Once per run, <b>reroll</b> a draft for free.'},
   {rank:6, id:'heal',  n:'Field surgeon',   d:'Level-ups heal <b>25%</b> of max HP instead of 10%.'},
   {rank:9, id:'crit',  n:'Steady hand',     d:'Start every run with <b>+5% Crit</b>.'},
-  {rank:12,id:'bane',  n:"Admiral's bane",  d:'Deal <b>+15% damage</b> to every level boss: the Navy Admiral, the Harbor Guard Captain and Warden Halberd.'}]};
+  {rank:12,id:'bane',  n:"Admiral's bane",  d:'Deal <b>+15% damage</b> to every level boss: the Navy Admiral, the Harbor Guard Captain, Warden Halberd and Captain Chaloner Ogle.'}]};
 /* save v2: {v:2, d, hp, atk, arm, u2, sel} (u2 and sel were added later and default to 0 and 1). v1 saves were {d, hp, atk, purse}; v0 saves were {d, hull, can, purse}.
    Old stat ranks keep their value (15 HP and 2 Attack per rank). Old purse ranks are refunded as doubloons,
    at what they cost (30, 60, 90...), since starting gold is now a free perk. */
 /* save v3 adds u3 (Level 3 unlocked), clr (wins per level) and best (furthest roll per level, furthest tile on Level 2). All default to 0,
    and an unlocked level implies the one before it was cleared, so a v2 save keeps its record. */
-const lvRec=()=>({1:0,2:0,3:0});
-let META={v:3,d:0,hp:0,atk:0,arm:0,u2:0,u3:0,sel:1,clr:lvRec(),best:lvRec()}; // u2/u3: Level 2/3 unlocked, sel: level the next voyage sails
+/* save v4 adds u4 (Level 4 unlocked) and a 4th slot in clr and best. */
+const lvRec=()=>({1:0,2:0,3:0,4:0});
+let META={v:4,d:0,hp:0,atk:0,arm:0,u2:0,u3:0,u4:0,sel:1,clr:lvRec(),best:lvRec()}; // u2/u3/u4: Level 2/3/4 unlocked, sel: level the next voyage sails
 try{const old=JSON.parse(localStorage.getItem('pdl-meta-v1')||'{}');
  if('hull'in old){old.hp=(old.hp||0)+old.hull;delete old.hull}
  if('can'in old){old.atk=(old.atk||0)+old.can;delete old.can}
  if(!old.v&&old.purse>0){for(let k=0;k<old.purse;k++)old.d=(old.d||0)+30*(k+1)}
- delete old.purse;old.v=3;
+ delete old.purse;old.v=4;
  for(const k of['d','hp','atk','arm'])old[k]=Math.max(0,Math.floor(+old[k]||0));
- old.u2=old.u2?1:0;old.u3=old.u3?1:0;old.sel=old.sel==3&&old.u3?3:old.sel==2&&old.u2?2:1;
+ for(const k of['u2','u3','u4'])old[k]=old[k]?1:0;old.sel=[4,3,2].find(k=>old.sel==k&&old['u'+k])||1;
  for(const o of['clr','best']){const s=old[o]&&typeof old[o]=='object'?old[o]:{};old[o]=lvRec();for(const k in old[o])old[o][k]=Math.max(0,Math.floor(+s[k]||0))}
- if(old.u2)old.clr[1]=Math.max(1,old.clr[1]);if(old.u3)old.clr[2]=Math.max(1,old.clr[2]);
+ for(const k of[2,3,4])if(old['u'+k])old.clr[k-1]=Math.max(1,old.clr[k-1]);
  Object.assign(META,old)}catch(e){}
-const lvOpen=k=>k==1||(k==2&&!!META.u2)||(k==3&&!!META.u3);
+const lvOpen=k=>k==1||(k>1&&k<=LV_MAX&&!!META['u'+k]);
 const capRank=()=>TRACK.stats.reduce((a,t)=>a+META[t.k],0), perk=id=>capRank()>=TRACK.perks.find(p=>p.id==id).rank;
 const rankCost=t=>t.base+t.step*META[t.k];
 const save=()=>{try{localStorage.setItem('pdl-meta-v1',JSON.stringify(META))}catch(e){}};
@@ -546,7 +559,7 @@ function confirmReset(){
 save();
 let G,busy=false,SPEED=1;
 /* prog(): how far into the run you are, in rolls. Level 2 counts tile progress instead (tile 300 = roll 30), so lucky rolls cannot skip the curve. */
-const L2=()=>G&&G.lv==2, L3=()=>G&&G.lv==3, prog=()=>L2()?G.pos/10:G.used;
+const L2=()=>G&&G.lv==2, L3=()=>G&&G.lv==3, L4=()=>G&&G.lv==4, prog=()=>L2()?G.pos/10:G.used;
 const sk=id=>G.skills[id]||0, picks=id=>G.picks[id]||0, F=()=>{const u=prog();return 1+u*0.03+u*u*0.0009+0.01*Math.max(0,u-20)}, // enemy strength: x1.39 at roll 10, x1.96 at roll 20, x2.81 at roll 30 (extra ramp after roll 20)
   gold=v=>Math.round(v*(1+sk('plunder')));
 
@@ -595,6 +608,17 @@ function showTip(i,ms){
  clearTimeout(tipT);tipT=setTimeout(hideTip,ms||3500);
 }
 function setTile(i,t){TILES[i]=t;const el=$('#t'+i);el.style.setProperty('--c',TY[t][1]);el.setAttribute('aria-label',TY[t][0]);el.querySelector('use').setAttribute('href','#i-'+t)}
+/* Level 4 blockade: L4_PER tiles become Navy patrols. Each pick prefers Calm seas, then Merchant ships, then any other tile,
+   and skips Ports, Navy patrols and the ship's own tile. */
+function blockade(){
+ const got=[];
+ for(let n=0;n<L4_PER;n++){
+  const ok=TILES.map((t,i)=>i).filter(i=>TILES[i]!='port'&&TILES[i]!='navy'&&i!=G.pos&&!got.includes(i));
+  const pool=['calm','merchant'].map(t=>ok.filter(i=>TILES[i]==t)).find(a=>a.length)||ok;
+  if(!pool.length)break;got.push(pool[Math.floor(Math.random()*pool.length)])}
+ for(const i of got){note(`Roll ${G.used} blockade: ${TY[TILES[i]][0]} (tile ${i}) to Navy patrol`);setTile(i,'navy');const el=$('#t'+i);el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn')}
+ if(got.length){toast('The blockade tightens','Navy patrols increased');log(`The blockade tightens. ${got.length} more tile${got.length>1?'s':''} turn into Navy patrols.`)}
+}
 function escalate(){
  for(const w of ESCALATE)if(G.used>=w.at&&G.esc<ESCALATE.indexOf(w)+1){G.esc=ESCALATE.indexOf(w)+1;
   for(const i of w.tiles){setTile(i,w.to);const el=$('#t'+i);el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn')}
@@ -727,8 +751,7 @@ function assessRun(L){
 }
 function getRunLogs(){try{const a=JSON.parse(localStorage.getItem(LOGS_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
 /* testers who beat the Admiral before Level 2 existed: a Level 1 win in the saved run logs (newest 30) unlocks Level 2 on load */
-if(!META.u2&&getRunLogs().some(L=>L&&L.result=='WIN'&&(L.level||1)==1)){META.u2=1;META.sel=2;META.clr[1]=Math.max(1,META.clr[1]);save()}
-if(META.u2&&!META.u3&&getRunLogs().some(L=>L&&L.result=='WIN'&&L.level==2)){META.u3=1;META.sel=3;META.clr[2]=Math.max(1,META.clr[2]);save()}
+{const logs=getRunLogs();for(let k=1;k<LV_MAX;k++)if(lvOpen(k)&&!lvOpen(k+1)&&logs.some(L=>L&&L.result=='WIN'&&(L.level||1)==k)){META['u'+(k+1)]=1;META.sel=k+1;META.clr[k]=Math.max(1,META.clr[k]);save()}}
 /* rows for one run: summary (one row) and turns (one row per roll), with the same columns as the autoplay CSV files */
 function runLogRows(L){
  const S=L.endingStats||{},t=L.talents||{};
@@ -763,15 +786,16 @@ if(window.__TESTER_MODE__)window.__PD__={G:()=>G,tiles:()=>TILES,genL2,foeStats:
 function newRun(){
  const mh=120+META.hp*15; // keep in step with TRACK.stats per-rank values
  G={hp:mh,maxHp:mh,atk:12+META.atk*2,armor:2+META.arm,crit:.05+(perk('crit')?.05:0),gold:perk('purse')?30:0,reroll:perk('reroll')?1:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{},cleared:false,kills:0,loot:0,esc:0,xpAll:0,
-  lv:lvOpen(META.sel)?META.sel:1,muster:false,warned:false,amb:false};
+  lv:lvOpen(META.sel)?META.sel:1,muster:false,warned:false,amb:false,tight:0};
  if(G.lv==2)G.rolls=Infinity; // Level 2 has no roll limit: the run ends at the Harbor Guard Captain on tile 300
- TILES=G.lv==2?genL2():G.lv==3?genL3():[...BOARD];buildBoard(G.lv);
+ TILES=({2:genL2,3:genL3,4:genL4}[G.lv]||(()=>[...BOARD]))();buildBoard(G.lv);
  hud();place();dieHide();toastOff();log(G.lv==1?'Roll the d20 to set sail.':LEVELS[G.lv].n+'. Roll the d20 to set sail.');busy=false;$('#roll').disabled=false;logStart();
- if(G.lv==3)l3Intro();
+ if(LEVELS[G.lv].intro)levelIntro();
 }
-/* Level 3 intro: shown each time a Bastion voyage starts */
-function l3Intro(){
- modal(`<h2>${LEVELS[3].n}</h2><p style="text-align:center">Word of your conquests has spread. The Navy has <b>increased its garrison patrols</b> across the channel: expect far more <b>Navy patrols</b> on this chart.</p><p style="text-align:center">After <b>30 rolls</b>, <b>${FOES.boss3.n}</b> storms your ship.</p>`,
+/* level intro (Levels 3 and 4): shown each time one of their voyages starts */
+function levelIntro(){
+ const L=LEVELS[G.lv];
+ modal(`<h2>${L.n}</h2><p style="text-align:center">${L.intro}</p><p style="text-align:center">After <b>30 rolls</b>, <b>${FOES[L.boss].n}</b> boards your ship.</p>`,
   [{label:'Set sail',cls:'go'}]);
 }
 function addGold(v){v=gold(v);G.gold+=v;G.loot+=v;pop(tok,'+'+v+' gold','#e0bb5c');return v}
@@ -859,8 +883,10 @@ function endTurn(){
     amb is set before the fight, so a drawn duel cannot start it again when endTurn runs once more. */
  if(L3()&&G.used==L3_WARN&&!G.warned){G.warned=true;note('Threat warning');toast('A threat is approaching',`${L3_AMBUSH-L3_WARN} rolls`)}
  if(L3()&&G.used>=L3_AMBUSH&&!G.amb){G.amb=true;note('Dockside Executioner ambush');log(`The ${FOES.muster3.n} drops onto your deck from the Bastion walls!`);return setTimeout(()=>fight('muster3',endTurn),500)}
- if(!L2()&&G.rolls<=0){turnEnd();const l3=L3();return setTimeout(()=>{turnStart(LEVELS[G.lv].short,null);if(TURN)TURN.tile=l3?'Bastion gate':'Navy flagship';
-  log(l3?`The Bastion gate grinds open. ${FOES.boss3.n} storms aboard!`:'The Navy flagship draws alongside. The Admiral boards!');fight(bossKind(),()=>over(G.hp>0))},500)}
+ /* Level 4: the Hunter's Lieutenant attacks after roll 15, then the blockade tightens after rolls 15, 20 and 25 (tight counts the ones done) */
+ if(L4()&&G.used>=L4_MUSTER&&!G.amb){G.amb=true;note("Hunter's Lieutenant muster");log(`The ${FOES.muster4.n} musters the patrol boats and boards you!`);return setTimeout(()=>fight('muster4',endTurn),500)}
+ if(L4()&&G.tight<L4_TIGHTEN.length&&G.used>=L4_TIGHTEN[G.tight]){G.tight++;blockade()}
+ if(!L2()&&G.rolls<=0){turnEnd();const L=LEVELS[G.lv];return setTimeout(()=>{turnStart(L.short,null);if(TURN)TURN.tile=L.gate;log(L.arrive);fight(bossKind(),()=>over(G.hp>0))},500)}
  if(G.lv==1)escalate();turnEnd();
  busy=false;$('#roll').disabled=false;
 }
@@ -895,8 +921,11 @@ const FOES={
  boss2:{n:'Harbor Guard Captain',tier:'Boss',hp:970,atk:29,ar:4,g:150,xp:100,fixed:1,st:'deck',hat:'h-bicorne',v:'--coat:#4a1b1b;--pants:#e7e2d4;--skin:#b58663;--belt:#111;--trim:#e0bb5c'},
  /* Level 3: fixed stats, they never scale. The Executioner ambushes after roll 15, the Warden boards after roll 30. */
  muster3:{n:'Dockside Executioner',tier:'Mini-boss',hp:520,atk:20,ar:4,g:100,xp:80,fixed:1,st:'deck',hat:'',v:'--coat:#1c1c1f;--pants:#2a2320;--skin:#a8805f;--belt:#5a1a1a;--trim:#6b1f1f'},
- boss3:{n:'Warden Halberd',tier:'Boss',hp:1150,atk:32,ar:6,g:160,xp:100,fixed:1,st:'deck',hat:'h-bicorne',v:'--coat:#3a4250;--pants:#d9d2bf;--skin:#c99a72;--belt:#111;--trim:#c7ccd4'}};
-const BOSSES=['boss','boss2','boss3'], bossKind=()=>(LEVELS[G&&G.lv]||LEVELS[1]).boss;
+ boss3:{n:'Warden Halberd',tier:'Boss',hp:1150,atk:32,ar:6,g:160,xp:100,fixed:1,st:'deck',hat:'h-bicorne',v:'--coat:#3a4250;--pants:#d9d2bf;--skin:#c99a72;--belt:#111;--trim:#c7ccd4'},
+ /* Level 4: fixed stats, they never scale. The Lieutenant attacks after roll 15, Ogle boards after roll 30. */
+ muster4:{n:"Hunter's Lieutenant",tier:'Mini-boss',hp:620,atk:22,ar:4,g:110,xp:80,fixed:1,st:'deck',hat:'h-tricorn',v:'--coat:#1f3a63;--pants:#e7e2d4;--skin:#c99a72;--belt:#e7e2d4;--trim:#c9a24a'},
+ boss4:{n:'Captain Chaloner Ogle',tier:'Boss',hp:1350,atk:36,ar:5,g:170,xp:100,fixed:1,st:'deck',hat:'h-bicorne',v:'--coat:#14264a;--pants:#e7e2d4;--skin:#d1a582;--belt:#111;--trim:#e0bb5c'}};
+const BOSSES=['boss','boss2','boss3','boss4'], bossKind=()=>(LEVELS[G&&G.lv]||LEVELS[1]).boss;
 const CAPT='--coat:#6b1f1f;--pants:#2a2320;--skin:#c99a72;--trim:#b08d3c';
 const figure=(hat,v)=>`<div class="fig"><svg viewBox="0 0 64 80" style="${v}"><use href="#fig"/>${hat?`<use href="#${hat}"/>`:''}</svg></div>`;
 const FIGHT_SK=['cutlass','eye','flint','bleed','exec','parry','plate','rum','last']; // skills with a combat trigger get an icon under the Captain
@@ -938,7 +967,7 @@ function fight(kind,done){
   setTimeout(()=>{o.remove();hud();
   if(!win){G.hp=Math.min(G.hp,0);note('Killed by '+E.n);if(TURN&&BOSSES.includes(kind))TURN.bossLeft=`${Math.max(0,Math.round(E.hp))} / ${E.max} HP`;return done()}
   G.kills++;
-  if(kind=='muster2'||kind=='muster3'){G.muster=true;note(E.n+' defeated')}
+  if(['muster2','muster3','muster4'].includes(kind)){G.muster=true;note(E.n+' defeated')}
   if(BOSSES.includes(kind)){G.cleared=true;const g=gold(E.g);G.gold+=g;G.loot+=g;G.xpAll+=E.xp;return done()}
   const g=addGold(E.g*(exec?1.6:1));log(`${exec?'Executed':'Defeated'}: ${E.n}. +${g} gold.${rumH>0?` Rum Flask heals ${rumH} HP.`:''}`);gainXP(E.xp,done)},rumH>0?1000:700)};
  /* one round at 1x is about 1100 ms: Captain strikes at 0, each proc gets its own 220 ms beat, enemy strikes at 560 */
@@ -1001,7 +1030,7 @@ function mystery(done){
     [opt('Search the wreck',odds([[.6,`Find <b>${gold(40*f)} gold</b>.`],[.4,`A hidden reef deals <b>${Math.round(12*f)} damage</b>.`]])),()=>{if(Math.random()<.6){const g=addGold(40*f);log(`Gold in the hold! +${g} gold.`)}else{const d=Math.round(12*f);G.hp-=d;pop(tok,'-'+d,'#ff8a73');log(`You slip on the reef and lose ${d} HP.`)}}],
     [opt('Sail on','Nothing happens.'),()=>log('You leave the wreck to the gulls.')]]],
   ()=>['Message in a bottle','A treasure map, if you take the long way round.',[
-    [opt('Follow the map',L2()?`Gain an <b>upgrade</b>. The detour costs <b>${Math.round(G.maxHp*.15)} HP</b>.`:`Gain an <b>upgrade</b>. ${L3()?FOES.boss3.n:'The Admiral'} comes <b>2 rolls sooner</b>.`),null,'map'],
+    [opt('Follow the map',L2()?`Gain an <b>upgrade</b>. The detour costs <b>${Math.round(G.maxHp*.15)} HP</b>.`:`Gain an <b>upgrade</b>. ${G.lv==1?'The Admiral':FOES[bossKind()].n} comes <b>2 rolls sooner</b>.`),null,'map'],
     [opt('Toss it back','Nothing happens.'),()=>log('Back into the sea it goes.')]]],
   ()=>['A cursed idol','Jade eyes, warm to the touch. Your crew mutters.',[
     [opt('Take it','<b>+6 Attack</b> and <b>-20 max HP</b>.'),()=>{G.atk+=6;G.maxHp=Math.max(30,G.maxHp-20);G.hp=Math.min(G.hp,G.maxHp);log('The idol hums. Your blade feels hungry.')}],
@@ -1142,16 +1171,16 @@ G={lv:1,hp:120,maxHp:120,atk:12,armor:2,crit:.05,gold:0,xp:0,lvl:1,pos:0,lap:0,p
 const helpSec=(t,b)=>`<h3 class="hs">${t}</h3><p class="hp">${b}</p>`;
 function howTo(back){
  modal(`<h2>How to play</h2>
-  ${helpSec('The voyage',`Tap <b>Roll</b> to throw the d20 and sail 1 to 20 tiles around the chart. You have <b>30 rolls</b>, then the <b>Navy Admiral</b> boards your ship: the badge in the map corner counts them down. Once per lap, sailing past a <b>Port</b> stops you there to shop before the rest of the roll. Tap any tile to read it. Beat the Admiral to unlock <b>Level 2: ${LEVELS[2].n}</b>, a one-way run of <b>${L2_LEN} tiles</b>: the <b>Watch Captain</b> stops you at tile ${L2_MUSTER} and the <b>Harbor Guard Captain</b> waits at tile ${L2_BOSS}. There, foes grow with the distance you sail. Beat the Harbor Guard Captain to unlock <b>Level 3: ${LEVELS[3].n}</b>, a ring crawling with <b>Navy patrols</b> where <b>${FOES.boss3.n}</b> boards after 30 rolls. Switch between unlocked levels from <b>Level select</b>.`)}
+  ${helpSec('The voyage',`Tap <b>Roll</b> to throw the d20 and sail 1 to 20 tiles around the chart. You have <b>30 rolls</b>, then the <b>Navy Admiral</b> boards your ship: the badge in the map corner counts them down. Once per lap, sailing past a <b>Port</b> stops you there to shop before the rest of the roll. Tap any tile to read it. Beat the Admiral to unlock <b>Level 2: ${LEVELS[2].n}</b>, a one-way run of <b>${L2_LEN} tiles</b>: the <b>Watch Captain</b> stops you at tile ${L2_MUSTER} and the <b>Harbor Guard Captain</b> waits at tile ${L2_BOSS}. There, foes grow with the distance you sail. Beat the Harbor Guard Captain to unlock <b>Level 3: ${LEVELS[3].n}</b>, a ring crawling with <b>Navy patrols</b> where <b>${FOES.boss3.n}</b> boards after 30 rolls. Beat the Warden to unlock <b>Level 4: ${LEVELS[4].n}</b>: after roll 15, ${FOES.muster4.n} attacks and every 5 rolls more tiles turn into <b>Navy patrols</b>, until <b>${FOES.boss4.n}</b> boards after roll 30. Switch between unlocked levels from <b>Level select</b>.`)}
   ${helpSec('Combat and stats',`Fights play out on their own. <b>Attack</b> sets your strike damage, rolled on 2d6. <b>Crit</b> is the chance a strike deals double. <b>Armor</b> blocks damage from each enemy hit, but every hit still deals at least <b>${pct(ARMOR_FLOOR)}</b> of its damage. At <b>0 HP</b> the run ends.`)}
   ${helpSec('Leveling and ports',`Winning fights earns XP. Each level up heals <b>10% max HP</b> and lets you choose <b>a combat upgrade</b>. A <b>Fencing master</b> at a Port sells one too. Tap <b>Power-ups</b> at the top to see what yours do. At a Port, buy each item once per visit, but hire the <b>Ship surgeon</b> as often as you can pay.`)}
   ${helpSec("Captain's chest",`When a run ends, your gold becomes <b>doubloons</b>, won or lost. Spend them in the <b>Captain's chest</b> on permanent talents: max HP, Attack and Armor. Every talent rank raises your <b>Captain's Rank</b>, which unlocks perks for every future run.`)}`,
   [{label:'Got it',cls:'go',fn:()=>back&&back()}],o=>o.querySelector('.md').classList.add('help'));
 }
-const legend=()=>{const l2=L2(),l3=L3();return [['port',`Shop for healing, stats and upgrades. Passing one mid-roll stops you${l2?'':' once per lap'}.`],
+const legend=()=>{const l2=L2(),l3=L3(),l4=L4();return [['port',`Shop for healing, stats and upgrades. Passing one mid-roll stops you${l2?'':' once per lap'}.`],
  ['merchant','Basic fight. Easy gold and XP.'],
- ['rival',l2?'Fighter duel. More of them deeper in the docks.':l3?'Fighter duel.':`Fighter duel. Calm seas turn into Rival pirates at roll ${ESCALATE[0].at}.`],
- ['navy',l2?'Fighter duel. The last stretch is crawling with them.':l3?'Fighter duel. The Bastion garrison patrols every channel.':`Fighter duel. Trade winds turn into Navy patrols at roll ${ESCALATE[1].at}.`],
+ ['rival',l2?'Fighter duel. More of them deeper in the docks.':l3||l4?'Fighter duel.':`Fighter duel. Calm seas turn into Rival pirates at roll ${ESCALATE[0].at}.`],
+ ['navy',l2?'Fighter duel. The last stretch is crawling with them.':l3?'Fighter duel. The Bastion garrison patrols every channel.':l4?`Fighter duel. The blockade adds ${L4_PER} more after rolls ${L4_TIGHTEN.join(', ').replace(/, (\d+)$/,' and $1')}.`:`Fighter duel. Trade winds turn into Navy patrols at roll ${ESCALATE[1].at}.`],
  ['cove','Elite duel with a Cursed skeleton. The most XP.'],
  ['myst','A random event. Take a risk or walk away.'],
  ['storm','Lose 10% of your max HP.'],
@@ -1170,8 +1199,9 @@ function startScreen(){
  const lv=lvOpen(META.sel)?META.sel:1;
  const goal={1:'After <b>30 rolls</b> the Navy Admiral boards your ship. Defeat the Admiral.',
   2:`<b>${LEVELS[2].n}</b>: sail <b>${L2_LEN} tiles</b>. Beat the Watch Captain at tile ${L2_MUSTER}, then the Harbor Guard Captain at tile ${L2_BOSS}.`,
-  3:`<b>${LEVELS[3].n}</b>: Navy patrols guard every channel. After <b>30 rolls</b> ${FOES.boss3.n} boards your ship.`}[lv];
- modal(`<h2>Pirate Dice</h2><p class="demo">Playable Gameplay Demo</p><p>Roll to sail the ${{1:'ring',2:'docks',3:'Bastion channel'}[lv]}. Board ships and raid coves, where your Captain duels whoever stands on deck. Shop at ports, gamble in taverns, and pick a combat upgrade every level.</p><p>${goal}</p>`,
+  3:`<b>${LEVELS[3].n}</b>: Navy patrols guard every channel. After <b>30 rolls</b> ${FOES.boss3.n} boards your ship.`,
+  4:`<b>${LEVELS[4].n}</b>: the Navy tightens its net as the hunt drags on. After <b>30 rolls</b> ${FOES.boss4.n} boards your ship.`}[lv];
+ modal(`<h2>Pirate Dice</h2><p class="demo">Playable Gameplay Demo</p><p>Roll to sail the ${{1:'ring',2:'docks',3:'Bastion channel',4:'blockaded channel'}[lv]}. Board ships and raid coves, where your Captain duels whoever stands on deck. Shop at ports, gamble in taverns, and pick a combat upgrade every level.</p><p>${goal}</p>`,
   [{label:'Set sail: '+LEVELS[lv].n,cls:'go',fn:newRun},{...lvOpt(),fn:()=>levelSelect(startScreen)},{label:opt('How to play','The voyage, fights, ports and the chest in 1 minute.'),fn:()=>howTo(startScreen)},{label:opt("Captain's chest",`Talent Track. ${META.d} doubloons, Captain's Rank ${capRank()}.`),fn:()=>chest(0)}]);
 }
 startScreen();

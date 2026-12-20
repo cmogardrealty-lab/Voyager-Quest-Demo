@@ -1,10 +1,11 @@
 """Headless smoke test for Pirate Dice.
 
-Usage: python tools/autoplay.py index.html [runs] [--meta hp=3,atk=3,arm=2] [--level 2|3] [--logs DIR]
+Usage: python tools/autoplay.py index.html [runs] [--meta hp=3,atk=3,arm=2] [--level 2|3|4] [--logs DIR]
   --meta  start every run with these Talent Track ranks (doubloons 0), to test a grown Captain.
           Without it every run is a fresh save: the Run 1 benchmark.
   --level 2  unlock and play Level 2 (Coastal Watch Docks, 300 tiles). Default: Level 1.
   --level 3  unlock and play Level 3 (The Ironclad Bastion, 40-tile ring, Executioner ambush after roll 15).
+  --level 4  unlock and play Level 4 (The Hunter's Blockade, 40-tile ring, Lieutenant after roll 15, Navy patrols spread).
   --logs  write the log files to DIR instead of logs/ (useful when batches run side by side).
 Plays full runs by clicking the roll button and the first sensible option
 in every overlay. Prints how each run ended and any page errors.
@@ -29,10 +30,10 @@ from playwright.sync_api import Error as PWError, sync_playwright
 ROLL = "#roll"          # roll button
 OVERLAY_TITLE = ".ov h2"  # title of the open overlay
 OVERLAY_BTNS = ".ov button:not([disabled])"
-END_TITLES = ("Lost at sea", "Admiral defeated!", "Harbor Guard Captain defeated!", "Warden Halberd defeated!")  # update if end screens are renamed
+END_TITLES = ("Lost at sea", "Admiral defeated!", "Harbor Guard Captain defeated!", "Warden Halberd defeated!", "Captain Chaloner Ogle defeated!")  # update if end screens are renamed
 TIER_LABELS = ".ov .cd .tier"  # rarity band on each draft card
 TIERS = ("Common", "Uncommon", "Rare", "Legendary", "Mythic")
-BOSS_TITLES = ("Navy Admiral", "Harbor Guard Captain", "Warden Halberd")  # combat titles of the level bosses
+BOSS_TITLES = ("Navy Admiral", "Harbor Guard Captain", "Warden Halberd", "Captain Chaloner Ogle")  # combat titles of the level bosses
 SURGEON_BELOW = 0.6  # the bot hires the Ship surgeon only below this share of max HP
 RUN_SECONDS = 600  # wall-clock cap per run so a stalled browser can never hang the test
 LOGS = pathlib.Path(__file__).resolve().parent.parent / "logs"
@@ -62,8 +63,8 @@ def play(browser, url, build, meta=None, level=1):
     page.set_default_timeout(15000)
     page.add_init_script(f"window.__TESTER_MODE__='ai';window.__BUILD__={json.dumps(build)};")
     if meta or level > 1:
-        unlock = {"u2": 1, "u3": int(level >= 3), "sel": level} if level > 1 else {}
-        save = json.dumps({"v": 3, "d": 0, **(meta or {}), **unlock})
+        unlock = {"u2": 1, "u3": int(level >= 3), "u4": int(level >= 4), "sel": level} if level > 1 else {}
+        save = json.dumps({"v": 4, "d": 0, **(meta or {}), **unlock})
         page.add_init_script(f"try{{localStorage.setItem('pdl-meta-v1',{json.dumps(save)})}}catch(e){{}}")
     started = time.time()
     errors = []
@@ -71,7 +72,7 @@ def play(browser, url, build, meta=None, level=1):
     page.goto(url)
     page.wait_for_timeout(400)
     page.click(OVERLAY_BTNS)  # start screen
-    for _ in range(3):  # a level intro (Level 3) can open over the board: dismiss it before touching the speed toggle
+    for _ in range(3):  # a level intro (Levels 3 and 4) can open over the board: dismiss it before touching the speed toggle
         page.wait_for_timeout(300)
         if not page.query_selector(".ov"):
             break
@@ -220,7 +221,7 @@ def write_report(logged, runs, build, meta=None, level=1):
     n = len(S)
     wins = sum(s["Result"] == "WIN" for s in S)
     boss = sum(s.get("Reached Boss") == "yes" for s in S)
-    boss_name = {2: "Harbor Guard Captain", 3: "Warden Halberd"}.get(level, "Admiral")
+    boss_name = {2: "Harbor Guard Captain", 3: "Warden Halberd", 4: "Captain Chaloner Ogle"}.get(level, "Admiral")
     errs = sum(int(s["Page Errors"] or 0) for s in S)
     avg = lambda k: round(sum(float(s[k] or 0) for s in S) / n, 1) if n else 0
     deaths = Counter()
