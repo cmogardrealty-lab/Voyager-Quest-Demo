@@ -282,6 +282,10 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .rule{text-align:center;font-size:13px;font-weight:700;color:#5a4e3e;margin:-6px 0 4px!important}
 .opt>b{display:block;font-size:17px}
 .opt small{font-size:14px;color:#3a3127}
+/* chance outcomes on event cards: one row per outcome */
+.choice-odds{display:flex;flex-direction:column;gap:2px;margin-top:2px;font-size:.92rem;line-height:1.35}
+.choice-odds-row{display:flex;align-items:baseline;gap:5px}
+.choice-chance{flex:none;font-weight:900;white-space:nowrap;color:#7a5a12}
 .cd{position:relative;padding:0 12px 10px 16px;overflow:hidden;--tc:#5b6573}
 .cd::before{content:"";position:absolute;inset:0 auto 0 0;width:6px;background:var(--tc)}
 .cd.tu{--tc:#2f7d62}.cd.tr{--tc:#2c5282}.cd.tl{--tc:#a67c1a}.cd.tm{--tc:#8b1e1e}
@@ -657,6 +661,8 @@ function modal(html,opts,after){
  o.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const op=opts[+b.dataset.i];if(op.keep){op.fn(o);return}o.remove();op.fn&&op.fn()});
  after&&after(o);return o;
 }
+/* odds([[0.6,'find gold'],[0.4,'take damage']]) lists each chance outcome on its own row */
+const odds=rows=>`<span class="choice-odds">${rows.map(([p,o])=>`<span class="choice-odds-row"><span class="choice-chance">${Math.round(p*100)}% chance:</span><span>${o}</span></span>`).join('')}</span>`;
 const opt=(t,s,r)=>`<b>${r?`<span class="r">${r}</span>`:''}${t}</b>${s?`<small>${s}</small>`:''}`;
 
 /* TELEMETRY: every run keeps a turn-by-turn log in window.__RUN_LOG__, filled in automatically.
@@ -992,7 +998,7 @@ function tavern(done){
 function mystery(done){
  const f=F(), ev=[
   ()=>['A floating wreck','Barrels bob among the timbers. Something could be lashed below.',[
-    [opt('Search the wreck',`<b>60%</b>: find <b>${gold(40*f)} gold</b>. <b>40%</b>: a hidden reef deals <b>${Math.round(12*f)} damage</b>.`),()=>{if(Math.random()<.6){const g=addGold(40*f);log(`Gold in the hold! +${g} gold.`)}else{const d=Math.round(12*f);G.hp-=d;pop(tok,'-'+d,'#ff8a73');log(`You slip on the reef and lose ${d} HP.`)}}],
+    [opt('Search the wreck',odds([[.6,`Find <b>${gold(40*f)} gold</b>.`],[.4,`A hidden reef deals <b>${Math.round(12*f)} damage</b>.`]])),()=>{if(Math.random()<.6){const g=addGold(40*f);log(`Gold in the hold! +${g} gold.`)}else{const d=Math.round(12*f);G.hp-=d;pop(tok,'-'+d,'#ff8a73');log(`You slip on the reef and lose ${d} HP.`)}}],
     [opt('Sail on','Nothing happens.'),()=>log('You leave the wreck to the gulls.')]]],
   ()=>['Message in a bottle','A treasure map, if you take the long way round.',[
     [opt('Follow the map',L2()?`Gain an <b>upgrade</b>. The detour costs <b>${Math.round(G.maxHp*.15)} HP</b>.`:`Gain an <b>upgrade</b>. ${L3()?FOES.boss3.n:'The Admiral'} comes <b>2 rolls sooner</b>.`),null,'map'],
@@ -1009,7 +1015,7 @@ function mystery(done){
     [opt('Sign in gold',`Choose a <b>Legendary</b> upgrade.`,c+' gold'),null,'goldsign',G.gold<c],
     [opt('Close the ledger','Nothing happens.'),()=>log('The clerk sinks back into the dark.')]]]},
   ()=>['Marooned sailor','A ragged sailor waves from a sandbar.',[
-    [opt('Take him aboard',`<b>60%</b>: a good hand, <b>+15 max HP</b> and <b>${Math.round(10*f)} XP</b>. <b>40%</b>: a mutineer, steals up to <b>${Math.round(25*f)} gold</b> and deals <b>${Math.round(10*f)} damage</b>.`),null,'sail'],
+    [opt('Take him aboard',odds([[.6,`A good hand, <b>+15 max HP</b> and <b>${Math.round(10*f)} XP</b>.`],[.4,`A mutineer, steals up to <b>${Math.round(25*f)} gold</b> and deals <b>${Math.round(10*f)} damage</b>.`]])),null,'sail'],
     [opt('Leave him','Nothing happens.'),()=>log('His shouts fade behind you.')]]]];
  const e=ev[Math.floor(Math.random()*ev.length)]();
  if(e=='spoils')return spoils(done);
@@ -1030,7 +1036,7 @@ function mystery(done){
 function spoils(done){
  const f=F(),add=Math.round(20*f),MAXDIG=3;let pot=Math.round(15*f),n=0;
  const risk=()=>.2+.15*n;
- const dig=()=>opt('Dig deeper',`<b>${pct(risk())}</b>: the owners return. Fight a <b>Rival pirate</b> and lose the haul. Otherwise <b>+${add} gold</b>.`);
+ const dig=()=>opt('Dig deeper',odds([[1-risk(),`<b>+${add} gold</b>.`],[risk(),`The owners return. Fight a <b>Rival pirate</b> and lose the haul.`]]));
  log('Abandoned spoils!');
  const o=modal(`<h2>Abandoned spoils</h2><p style="text-align:center">A drifting longboat piled with crates. Fresh blood on the oars.</p><p class="big" id="sh">Haul: ${pot} gold</p>`,
   [{label:dig(),keep:true,fn:o=>{
