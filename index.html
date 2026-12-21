@@ -493,9 +493,9 @@ const L4_MUSTER=15, L4_TIGHTEN=[15,20,25], L4_PER=2;
    Layout: 7 columns. Half 0 runs down the left 3 columns, half 1 up the right 3, short lanes spread their tiles over the same
    L5_ROWS rows. An SVG layer under the tiles draws each lane: bright for the chosen lane, dim for the others. */
 const L5_LANES=[
- {n:'Merchant Shoals',sh:'Shoals',c:'#e0bb5c',len:19,to:'rival',d:'Gold and events.',counts:{merchant:6,calm:3,tavern:3,myst:3,rival:2,storm:1,navy:1}},
- {n:'Admiralty Channel',sh:'Channel',c:'#6f95d1',len:15,to:'navy',d:'The short way, thick with Navy patrols.',counts:{navy:6,wind:3,merchant:2,rival:2,myst:1,cove:1}},
- {n:"Smuggler's Cut",sh:'Cut',c:'#b98be0',len:17,to:'cove',d:'Wrecks, storms and ambushes.',counts:{wreck:4,storm:4,cove:3,rival:3,myst:1,tavern:1,calm:1}}];
+ {n:'Merchant Shoals',sh:'Shoals',c:'#e0bb5c',len:19,to:'rival',d:'Fat merchant sails and rich rumors, for those who linger.',counts:{merchant:6,calm:3,tavern:3,myst:3,rival:2,storm:1,navy:1}},
+ {n:'Admiralty Channel',sh:'Channel',c:'#6f95d1',len:15,to:'navy',d:'The swift road home, if the Navy lets you pass.',counts:{navy:6,wind:3,merchant:2,rival:2,myst:1,cove:1}},
+ {n:"Smuggler's Cut",sh:'Cut',c:'#b98be0',len:17,to:'cove',d:"Broken hulls and foul weather hide a smuggler's fortune.",counts:{wreck:4,storm:4,cove:3,rival:3,myst:1,tavern:1,calm:1}}];
 const L5_ROWS=19, L5_COLS=7, L5_MUSTER=15, L5_ESC=[15,20,25];
 const L5_SEG=[];{let i=2;for(let h=0;h<2;h++)for(let k=0;k<3;k++){L5_SEG.push({h,k,from:i,len:L5_LANES[k].len});i+=L5_LANES[k].len}}
 const seg5=i=>L5_SEG.find(s=>i>=s.from&&i<s.from+s.len); // the lane run holding tile i (none for a Gate)
@@ -997,13 +997,11 @@ function levelIntro(){
  modal(`<h2>${L.n}</h2><p style="text-align:center">${L.intro}</p><p style="text-align:center">After <b>30 rolls</b>, <b>${FOES[L.boss].n}</b> boards your ship.</p>`,
   [{label:'Set sail',cls:'go',fn:L5()?()=>laneChoice(0,()=>{}):null}]);
 }
-/* Level 5 Harbor Gate: choose the lane for the next half. Each option shows its length and what it holds right now. */
+/* Level 5 Harbor Gate: choose the lane for the next half. Each option shows its name, length and a flavor hook, never the tile breakdown. */
 function laneChoice(g,next){
  G.lane[g]=null;laneViz();hud();
- const holds=k=>{const sg=L5_SEG.find(x=>x.h==g&&x.k==k),c={};for(let i=sg.from;i<sg.from+sg.len;i++)c[TILES[i]]=(c[TILES[i]]||0)+1;
-  return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([t,v])=>`${TY[t][0]} x${v}`).join(', ')};
  modal(`<h2>Harbor Gate ${g+1}</h2><p style="text-align:center">The straits fork. Choose your lane to <b>Harbor Gate ${2-g}</b>.</p>`,
-  L5_LANES.map((L,k)=>({label:opt(`<i class="lnd" style="--c:${L.c}"></i>${L.n}`,`${L.d} ${holds(k)}.`,L.len+' tiles'),cls:'opt ln5',fn:()=>{
+  L5_LANES.map((L,k)=>({label:opt(`<i class="lnd" style="--c:${L.c}"></i>${L.n}`,L.d,L.len+' tiles'),cls:'opt ln5',fn:()=>{
    G.lane[g]=k;laneViz();hud();place();laneNote(`Gate ${g+1}: ${L.n}`);if(window.__RUN_LOG__)window.__RUN_LOG__.lanes.push({roll:G.used,gate:g+1,lane:L.n});
    log(`${L.n}. ${L.len} tiles to Harbor Gate ${2-g}.`);next()}})));
 }
