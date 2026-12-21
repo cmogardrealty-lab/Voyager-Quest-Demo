@@ -7,7 +7,8 @@
    The Runs tab gets one row per run and the Turns tab one row per roll. Both start with Received At and Tester Tag,
    then the game's own columns (the same ones as the CSV export). Columns are matched by header name, so new game
    columns are appended to the right automatically. A run ID seen again replaces its earlier rows, so an ABANDONED
-   run that is later finished is not counted twice. */
+   run that is later finished is not counted twice. An ABANDONED copy that arrives after its run's WIN or LOSS
+   (out of order) is ignored, so a finished run is never overwritten. */
 
 const LEAD = ['Received At', 'Tester Tag'];
 
@@ -21,6 +22,7 @@ function doPost(e) {
     const now = new Date(), tag = String(p.tag || 'anonymous').slice(0, 24);
     const runs = sheet_(ss, 'Runs', p.runHeaders || []);
     const turns = sheet_(ss, 'Turns', p.turnHeaders || []);
+    if (resultOf_(p.runHeaders, p.run) === 'ABANDONED' && /^(WIN|LOSS)$/.test(storedResult_(runs, p.runId))) return out_('ok');
     dropRun_(runs, p.runId);
     dropRun_(turns, p.runId);
     append_(runs, p.runHeaders, [p.run], now, tag);
@@ -63,6 +65,22 @@ function dropRun_(sh, runId) {
   if (!col) return;
   const ids = sh.getRange(2, col, last - 1, 1).getValues();
   for (let i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === String(runId)) sh.deleteRow(i + 2);
+}
+
+function resultOf_(headers, row) {
+  const i = (headers || []).indexOf('Result');
+  return i < 0 ? '' : String(row[i] || '');
+}
+
+function storedResult_(sh, runId) {
+  const last = sh.getLastRow();
+  if (last < 2) return '';
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  const id = head.indexOf('Run ID'), res = head.indexOf('Result');
+  if (id < 0 || res < 0) return '';
+  const rows = sh.getRange(2, 1, last - 1, head.length).getValues();
+  for (const r of rows) if (String(r[id]) === String(runId)) return String(r[res] || '');
+  return '';
 }
 
 function out_(msg) {

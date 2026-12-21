@@ -861,13 +861,13 @@ function turnEnd(){
  if(T.hpAfter>0&&T.hpAfter<G.maxHp*.25&&T.hpBefore>=G.maxHp*.25)T.autoNotes.push('Dropped below 25% HP');
  delete T.screens;
 }
-function logFinish(win){
+function logFinish(win,earned){
  const L=window.__RUN_LOG__;if(!L||L.result)return;
  if(win)note(FOES[bossKind()].n+' defeated');
  else if(TURN&&!TURN.autoNotes.some(n=>n.startsWith('Killed by')))note('Killed by '+(TURN.foe||TURN.tile.split(' > ').pop()||'the sea'));
  turnEnd();
  Object.assign(L,{result:win?'WIN':'LOSS',finalRoll:G.used,finalTile:G.pos,reachedBoss:L.turns.some(x=>x.boss),pageErrors:pageErrs,
-  endingStats:{hp:Math.max(0,G.hp),maxHp:G.maxHp,atk:G.atk,arm:G.armor,gold:G.gold,level:G.lvl}});
+  endingStats:{hp:Math.max(0,G.hp),maxHp:G.maxHp,atk:G.atk,arm:G.armor,gold:G.gold,level:G.lvl},doubloons:+earned||0});
  if(L5())L.finalSpot=posName(G.pos);if(L6())L.finalSpot=posName6(G.pos);
  assessRun(L);
  try{const all=getRunLogs();all.push(L);localStorage.setItem(LOGS_KEY,JSON.stringify(all.slice(-LOGS_MAX)))}catch(e){}
@@ -894,15 +894,18 @@ function assessRun(L){
 function getRunLogs(){try{const a=JSON.parse(localStorage.getItem(LOGS_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
 /* testers who beat the Admiral before Level 2 existed: a Level 1 win in the saved run logs (newest 30) unlocks Level 2 on load */
 {const logs=getRunLogs();for(let k=1;k<LV_MAX;k++)if(lvOpen(k)&&!lvOpen(k+1)&&logs.some(L=>L&&L.result=='WIN'&&(L.level||1)==k)){META['u'+(k+1)]=1;META.sel=k+1;META.clr[k]=Math.max(1,META.clr[k]);save()}}
+// who ended a lost run: the newest "Killed by" note in its turns
+const runKiller=L=>{for(const x of [...(L.turns||[])].reverse()){const n=(x.autoNotes||[]).find(n=>n.startsWith('Killed by '));if(n)return n.slice(10)}return ''};
 /* rows for one run: summary (one row) and turns (one row per roll), with the same columns as the autoplay CSV files */
 function runLogRows(L){
  const S=L.endingStats||{},t=L.talents||{};
  const lv=L.level||1;
  const summary={'Run ID':L.runId,'Timestamp':L.timestamp,'Tester':L.tester,'Build':L.commit,'Level':lv,'Level Name':(LEVELS[lv]||{n:'Unknown'}).n,'Captain Rank':L.captainRank,
   'Talents':`HP ${t.hp||0}, ATK ${t.atk||0}, ARM ${t.arm||0}${t.perks&&t.perks.length?'; '+t.perks.join(', '):''}`,
-  'Final Roll':L.finalRoll,'Final Tile':lv==2?`${L.finalTile||0} / ${L2_LEN}`:lv==5||lv==6?L.finalSpot||'':'','Reached Boss':L.reachedBoss?'yes':'no','Result':L.result||'UNFINISHED','Ending HP':S.hp!=null?`${S.hp} / ${S.maxHp}`:'','Ending ATK':S.atk??'',
+  'Final Roll':L.finalRoll,'Final Tile':lv==2?`${L.finalTile||0} / ${L2_LEN}`:lv==5||lv==6?L.finalSpot||'':L.result&&L.finalTile!=null?String(L.finalTile):'','Reached Boss':L.reachedBoss?'yes':'no','Result':L.result||'UNFINISHED','Ending HP':S.hp!=null?`${S.hp} / ${S.maxHp}`:'','Ending ATK':S.atk??'',
   'Ending ARM':S.arm??'','Ending Gold':S.gold??'','Ending Level':S.level??'','Page Errors':L.pageErrors,
-  'Auto Strengths':(L.strengths||[]).join('; '),'Auto Shortcomings':(L.shortcomings||[]).join('; ')};
+  'Auto Strengths':(L.strengths||[]).join('; '),'Auto Shortcomings':(L.shortcomings||[]).join('; '),
+  'Killer':L.result=='LOSS'?runKiller(L):'','Doubloons Earned':L.result=='WIN'||L.result=='LOSS'?L.doubloons??'':''};
  const turns=L.turns.map(x=>({'Run ID':L.runId,'Tester':L.tester,'Level':lv,'Roll #':x.rollNum,'d20':x.d20??'','Tile':x.tile,'Tile # After':x.posAfter??'',
   'Mid-roll Port Stop':x.midRollPortStop?'yes':'no','Action/Foe':x.encounterOrEvent,
   'HP Start->End':`${x.hpBefore}->${x.hpAfter??''}`,'Gold Start->End':`${x.goldBefore}->${x.goldAfter??''}`,
@@ -922,7 +925,8 @@ function saveRunLog(){
 }
 /* AUTO TELEMETRY: each finished run is posted to the Pirate Dice Run Logs Google Sheet (Apps Script web app, see
    tools/telemetry-apps-script.gs). Fire and forget: payloads wait in a localStorage queue (newest TEL_MAX, one per run ID)
-   and are flushed on load, when the device comes back online, and after each run. Autoplay runs (tester "ai") are never sent.
+   and are flushed on load, when the device comes back online, and when a run ends: on level clear (WIN) or death (LOSS).
+   Autoplay runs (tester "ai") are never sent. Every payload is labelled WIN, LOSS or ABANDONED, and one run ID is one row.
    Until TELEMETRY_WEBHOOK_URL holds a real https URL, runs just wait in the queue. window.__TELEMETRY_URL__ overrides it for tests.
    Payloads carry only the run and turn rows from runLogRows(), with no tester name. */
 const TELEMETRY_WEBHOOK_URL='https://script.google.com/macros/s/AKfycbyD8GMI_Kkk9oQl2mgSvbVeFW7HPhm3gHSO7AJRa1ad0bCdfRxmmUumANDj3Q_AuatceA/exec';
@@ -936,7 +940,12 @@ function telPayload(L){
 }
 const telQueue=()=>{try{const a=JSON.parse(localStorage.getItem(TEL_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
 const telStore=q=>{try{localStorage.setItem(TEL_KEY,JSON.stringify(q.slice(-TEL_MAX)))}catch(e){}};
-function telEnqueue(P){const q=telQueue().filter(x=>x&&x.runId!=P.runId);q.push(P);telStore(q)}
+const telResult=P=>{const i=(P&&P.runHeaders||[]).indexOf('Result');return i<0?'':String(P.run[i]||'')};
+const telFinal=P=>/^(WIN|LOSS)$/.test(telResult(P));
+// one payload per run ID: a later copy replaces an earlier one, but an ABANDONED copy never replaces a finished WIN or LOSS
+function telEnqueue(P){const q=telQueue();if(!telFinal(P)&&q.some(x=>x&&x.runId==P.runId&&telFinal(x)))return false;
+ telStore(q.filter(x=>x&&x.runId!=P.runId).concat([P]));return true}
+const telDrop=P=>{const s=JSON.stringify(P);telStore(telQueue().filter(x=>x&&JSON.stringify(x)!=s))};
 let telBusy=false;
 async function telFlush(){
  const url=telUrl();if(!url||telBusy||!navigator.onLine)return;
@@ -944,7 +953,7 @@ async function telFlush(){
  try{for(const P of telQueue()){
   try{await fetch(url,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(P)})}
   catch(e){break} // offline or blocked: keep the rest for the next flush
-  telStore(telQueue().filter(x=>x&&x.runId!=P.runId));
+  telDrop(P); // only this exact copy: a newer one for the same run queued meanwhile still gets sent
  }}finally{telBusy=false}
 }
 function telSend(L){if(!L||L.tester=='ai')return;try{telEnqueue(telPayload(L))}catch(e){return}telFlush()}
@@ -956,7 +965,7 @@ function telAbandon(){
  const A=JSON.parse(JSON.stringify(L));Object.assign(A,{result:'ABANDONED',finalRoll:G.used,finalTile:G.pos,reachedBoss:A.turns.some(x=>x.boss),
   endingStats:{hp:Math.max(0,G.hp),maxHp:G.maxHp,atk:G.atk,arm:G.armor,gold:G.gold,level:G.lvl}});
  if(L5())A.finalSpot=posName(G.pos);if(L6())A.finalSpot=posName6(G.pos);
- const P=telPayload(A);telEnqueue(P);return P;
+ const P=telPayload(A);return telEnqueue(P)?P:null;
 }
 document.addEventListener('visibilitychange',()=>{try{
  if(document.visibilityState=='hidden')telAbandon();
@@ -964,7 +973,7 @@ document.addEventListener('visibilitychange',()=>{try{
 }catch(e){}});
 addEventListener('pagehide',e=>{try{
  if(e.persisted)return;const P=telAbandon(),url=telUrl();
- if(P&&url&&navigator.sendBeacon&&navigator.sendBeacon(url,JSON.stringify(P)))telStore(telQueue().filter(x=>x&&x.runId!=P.runId));
+ if(P&&url&&navigator.sendBeacon&&navigator.sendBeacon(url,JSON.stringify(P)))telDrop(P);
 }catch(err){}});
 addEventListener('online',()=>telFlush());
 setTimeout(telFlush,1500);
@@ -1335,8 +1344,9 @@ function spoils(done){
 
 /* run end and meta */
 function over(win){
- busy=true;$('#roll').disabled=true;logFinish(win);
+ busy=true;$('#roll').disabled=true;
  const lv=G.lv, l2=lv==2, Lv=LEVELS[lv], banked=Math.round(G.gold/5), bonus=win?Lv.bounty:G.used, earned=banked+bonus;
+ logFinish(win,earned); // level clear (boss beaten) or death: the final run goes to the queue and is sent right away
  const unlock=win&&lv<LV_MAX&&!lvOpen(lv+1)?lv+1:0; // first boss win on a level unlocks the next one and makes it the next voyage
  META.d+=earned;if(win)META.clr[lv]++;META.best[lv]=Math.max(META.best[lv],l2?G.pos:G.used);
  if(unlock){META['u'+unlock]=1;META.sel=unlock}save();
