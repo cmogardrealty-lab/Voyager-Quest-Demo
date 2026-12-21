@@ -33,10 +33,10 @@ from playwright.sync_api import Error as PWError, sync_playwright
 ROLL = "#roll"          # roll button
 OVERLAY_TITLE = ".ov h2"  # title of the open overlay
 OVERLAY_BTNS = ".ov button:not([disabled])"
-END_TITLES = ("Lost at sea", "Admiral defeated!", "Harbor Guard Captain defeated!", "Warden Halberd defeated!", "Captain Chaloner Ogle defeated!", "Commodore Varrick defeated!")  # update if end screens are renamed
+END_TITLES = ("Lost at sea", "Admiral defeated!", "Harbor Guard Captain defeated!", "Warden Halberd defeated!", "Captain Chaloner Ogle defeated!", "Calico Jack defeated!")  # update if end screens are renamed
 TIER_LABELS = ".ov .cd .tier"  # rarity band on each draft card
 TIERS = ("Common", "Uncommon", "Rare", "Legendary", "Mythic")
-BOSS_TITLES = ("Navy Admiral", "Harbor Guard Captain", "Warden Halberd", "Captain Chaloner Ogle", "Commodore Varrick")  # combat titles of the level bosses
+BOSS_TITLES = ("Navy Admiral", "Harbor Guard Captain", "Warden Halberd", "Captain Chaloner Ogle", "Calico Jack")  # combat titles of the level bosses
 SURGEON_BELOW = 0.6  # the bot hires the Ship surgeon only below this share of max HP
 RUN_SECONDS = 600  # wall-clock cap per run so a stalled browser can never hang the test
 LOGS = pathlib.Path(__file__).resolve().parent.parent / "logs"
@@ -227,7 +227,7 @@ def write_report(logged, runs, build, meta=None, level=1):
     n = len(S)
     wins = sum(s["Result"] == "WIN" for s in S)
     boss = sum(s.get("Reached Boss") == "yes" for s in S)
-    boss_name = {2: "Harbor Guard Captain", 3: "Warden Halberd", 4: "Captain Chaloner Ogle", 5: "Commodore Varrick"}.get(level, "Admiral")
+    boss_name = {2: "Harbor Guard Captain", 3: "Warden Halberd", 4: "Captain Chaloner Ogle", 5: "Calico Jack"}.get(level, "Admiral")
     errs = sum(int(s["Page Errors"] or 0) for s in S)
     avg = lambda k: round(sum(float(s[k] or 0) for s in S) / n, 1) if n else 0
     deaths = Counter()

@@ -154,6 +154,13 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .boss .b5{padding:1px 6px;border-radius:4px;border:1px solid var(--c);color:var(--c);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
 .tip .tl5{display:block;font-style:normal;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;opacity:.7;margin-bottom:2px}
 .lnd{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);border:1.5px solid #2a2118;margin-right:6px;vertical-align:0}
+.jrev{position:relative;height:180px;display:grid;place-items:center;perspective:500px}
+.jrev .jsail{position:absolute;width:170px;height:170px;opacity:.9;animation:jspin 1.6s cubic-bezier(.2,.7,.3,1) both}
+.jrev .fig{position:relative;width:96px;animation:jrise 1.6s ease-out both}
+.jrev .fig svg{width:100%;height:auto}
+.jtag{text-align:center;margin-top:6px}
+@keyframes jspin{0%{transform:rotateY(0) scale(.4);opacity:0}60%{transform:rotateY(720deg) scale(1.05);opacity:1}100%{transform:rotateY(720deg) scale(1);opacity:.35}}
+@keyframes jrise{0%,45%{transform:translateY(24px) scale(.7);opacity:0}100%{transform:none;opacity:1}}
 .tok{position:absolute;left:0;top:0;width:calc(var(--ts)*1.08);aspect-ratio:4/3;transition:left .16s,top .16s;pointer-events:none;filter:drop-shadow(0 3px 2px #0008);z-index:3}
 .tok svg{width:100%;height:100%}
 .shake{animation:shk .45s}
@@ -423,9 +430,9 @@ const LEVELS={
   lock:'Defeat Warden Halberd on Level 3 to unlock.',won:'Captain Chaloner Ogle defeated!',vic:"Ogle's blockade breaks apart. The hunter goes home empty handed and the open sea is yours.",
   gate:"Ogle's flagship",arrive:"Ogle's flagship closes the net. Captain Chaloner Ogle boards!",
   intro:'<b>Captain Chaloner Ogle</b> has thrown up a <b>Royal Navy blockade</b> to hunt you down. The longer the hunt drags on, the tighter his patrols close: expect more <b>Navy patrols</b> with every passing roll.'},
- 5:{n:'The Forked Straits',s:'Forked Straits',boss:'boss5',short:'Varrick',bounty:140,d:'The straits fork at 2 Harbor Gates: choose 1 of 3 lanes at each. 30 rolls, then Commodore Varrick.',
-  lock:'Defeat Captain Chaloner Ogle on Level 4 to unlock.',won:'Commodore Varrick defeated!',vic:"Varrick's pennant comes down over the Harbor Gates. Every lane of the straits is yours.",
-  gate:"Varrick's flagship",arrive:"Varrick's flagship rams through the Harbor Gate. Commodore Varrick boards!",
+ 5:{n:'The Forked Straits',s:'Forked Straits',boss:'boss5',short:'Jack',bounty:140,d:'The straits fork at 2 Harbor Gates: choose 1 of 3 lanes at each. 30 rolls, then Calico Jack.',
+  lock:'Defeat Captain Chaloner Ogle on Level 4 to unlock.',won:'Calico Jack defeated!',vic:"Calico Jack's colors come down over the Harbor Gates. His stolen gold and every lane of the straits are yours.",
+  gate:"Calico Jack's sloop",arrive:"A calico-sailed sloop slips through the Harbor Gate. Calico Jack boards!",
   intro:'The straits fork at every <b>Harbor Gate</b>. Choose a lane each time: <b>Merchant Shoals</b> for gold and events, the <b>Admiralty Channel</b> for a short crossing thick with <b>Navy patrols</b>, or <b>Smuggler\'s Cut</b> for wrecks, storms and ambushes. After roll 15 the <b>Harbor Gatekeeper</b> attacks, and every lane turns more dangerous after rolls 15, 20 and 25.'}};
 const LV_MAX=5, LV_SOON=1; // playable levels, then locked "Uncharted" placeholder tiles on the Level Select grid
 /* LEVEL 2: a 300-tile one-way run in 4 zones of 75 tiles. Each zone's counts are shuffled with weights (remaining count),
@@ -571,7 +578,7 @@ const TRACK={
   {rank:4, id:'reroll',n:"Gambler's luck",  d:'Once per run, <b>reroll</b> a draft for free.'},
   {rank:6, id:'heal',  n:'Field surgeon',   d:'Level-ups heal <b>25%</b> of max HP instead of 10%.'},
   {rank:9, id:'crit',  n:'Steady hand',     d:'Start every run with <b>+5% Crit</b>.'},
-  {rank:12,id:'bane',  n:"Admiral's bane",  d:'Deal <b>+15% damage</b> to every level boss: the Navy Admiral, the Harbor Guard Captain, Warden Halberd, Captain Chaloner Ogle and Commodore Varrick.'}]};
+  {rank:12,id:'bane',  n:"Admiral's bane",  d:'Deal <b>+15% damage</b> to every level boss: the Navy Admiral, the Harbor Guard Captain, Warden Halberd, Captain Chaloner Ogle and Calico Jack.'}]};
 /* save v2: {v:2, d, hp, atk, arm, u2, sel} (u2 and sel were added later and default to 0 and 1). v1 saves were {d, hp, atk, purse}; v0 saves were {d, hull, can, purse}.
    Old stat ranks keep their value (15 HP and 2 Attack per rank). Old purse ranks are refunded as doubloons,
    at what they cost (30, 60, 90...), since starting gold is now a free perk. */
@@ -1039,7 +1046,7 @@ function endTurn(){
  /* Level 5: the Harbor Gatekeeper attacks after roll 15, then the straits turn foul after rolls 15, 20 and 25 */
  if(L5()&&G.used>=L5_MUSTER&&!G.amb){G.amb=true;note('Harbor Gatekeeper muster');log(`The ${FOES.muster5.n} seals the straits and boards you!`);return setTimeout(()=>fight('muster5',endTurn),500)}
  if(L5()&&G.tight<L5_ESC.length&&G.used>=L5_ESC[G.tight]){G.tight++;foulStraits()}
- if(!L2()&&G.rolls<=0){turnEnd();const L=LEVELS[G.lv];return setTimeout(()=>{turnStart(L.short,null);if(TURN)TURN.tile=L.gate;log(L.arrive);fight(bossKind(),()=>over(G.hp>0))},500)}
+ if(!L2()&&G.rolls<=0){turnEnd();const L=LEVELS[G.lv];return setTimeout(()=>{turnStart(L.short,null);if(TURN)TURN.tile=L.gate;log(L.arrive);const go=()=>fight(bossKind(),()=>over(G.hp>0));L5()?jackReveal(go):go()},500)}
  if(G.lv==1)escalate();turnEnd();
  busy=false;$('#roll').disabled=false;
 }
@@ -1080,9 +1087,14 @@ const FOES={
  /* Level 4: fixed stats, they never scale. The Lieutenant attacks after roll 15, Ogle boards after roll 30. */
  muster4:{n:"Hunter's Lieutenant",tier:'Mini-boss',hp:620,atk:22,ar:4,g:110,xp:80,fixed:1,st:'deck',hat:'h-tricorn',v:'--coat:#1f3a63;--pants:#e7e2d4;--skin:#c99a72;--belt:#e7e2d4;--trim:#c9a24a'},
  boss4:{n:'Captain Chaloner Ogle',tier:'Boss',hp:1350,atk:36,ar:5,g:170,xp:100,fixed:1,st:'deck',hat:'h-bicorne',v:'--coat:#14264a;--pants:#e7e2d4;--skin:#d1a582;--belt:#111;--trim:#e0bb5c'},
- /* Level 5: fixed stats, they never scale. The Gatekeeper attacks after roll 15, Varrick boards after roll 30. */
+ /* Level 5: fixed stats, they never scale. The Gatekeeper attacks after roll 15, Calico Jack boards after roll 30.
+    crit: the foe's own crit chance (a crit hits for critX). skim: Skim the Coffers, see skimCoffers(). */
  muster5:{n:'Harbor Gatekeeper',tier:'Mini-boss',hp:640,atk:22,ar:4,g:120,xp:80,fixed:1,st:'deck',hat:'h-shako',v:'--coat:#3b2f22;--pants:#d9d2bf;--skin:#b58663;--belt:#e7e2d4;--trim:#c7ccd4'},
- boss5:{n:'Commodore Varrick',tier:'Boss',hp:1500,atk:38,ar:6,g:180,xp:100,fixed:1,st:'deck',hat:'h-bicorne',v:'--coat:#2a1f3d;--pants:#e7e2d4;--skin:#c99a72;--belt:#111;--trim:#b98be0'}};
+ boss5:{n:'Calico Jack',tier:'Boss',hp:1600,atk:40,ar:6,g:180,xp:100,fixed:1,crit:.15,critX:1.5,skim:1,st:'deck',hat:'h-tricorn',v:'--coat:#8a3b2a;--pants:#e8dcc0;--skin:#c99a72;--shirt:#e7d3a8;--belt:#2a1a10;--trim:#e0bb5c'}};
+/* Skim the Coffers (Calico Jack): each crit steals max(15, 10% of your gold) capped at 25 and never more than you hold,
+   and adds +1 damage to that hit per 5 gold stolen (max +5). Empty coffers: nothing stolen, no bonus. */
+const SKIM_MIN=15, SKIM_PCT=.1, SKIM_CAP=25, SKIM_PER=5, SKIM_MAXB=5;
+function skimCoffers(){const take=Math.min(G.gold,Math.min(SKIM_CAP,Math.max(SKIM_MIN,Math.floor(G.gold*SKIM_PCT))));G.gold-=take;return {take,bonus:Math.min(SKIM_MAXB,Math.floor(take/SKIM_PER))}}
 const BOSSES=['boss','boss2','boss3','boss4','boss5'], bossKind=()=>(LEVELS[G&&G.lv]||LEVELS[1]).boss;
 const CAPT='--coat:#6b1f1f;--pants:#2a2320;--skin:#c99a72;--trim:#b08d3c';
 const figure=(hat,v)=>`<div class="fig"><svg viewBox="0 0 64 80" style="${v}"><use href="#fig"/>${hat?`<use href="#${hat}"/>`:''}</svg></div>`;
@@ -1097,7 +1109,7 @@ function foeStats(kind){const B=FOES[kind],b=B.early&&prog()<=B.early.until?{...
 function fight(kind,done){
  const b=FOES[kind];
  const E=foeStats(kind);E.hp=E.max;if(TURN){TURN.foe=E.n;if(BOSSES.includes(kind))TURN.boss=true}
- let round=0,bleed=0,endd=false,stood=false;
+ let round=0,bleed=0,endd=false,stood=false,skimT=0,skimN=0;
  const bane=BOSSES.includes(kind)&&perk('bane')?1.15:1; // Admiral's bane perk: every level boss (not the musters)
  const icons=FIGHT_SK.filter(k=>sk(k)).map(k=>`<span class="ski" data-sk="${k}" title="${SK.find(s=>s.id==k).n}"><svg><use href="#s-${k}"/></svg></span>`).join('');
  const o=modal(`<h2>${E.n}</h2><div class="stage ${b.st}" style="--t:${1/SPEED}"><div class="bat"><div class="side" id="ps"><div class="fx"></div>${figure('h-tricorn',CAPT)}<div class="nm">Captain</div><div class="bar"><i id="pb"></i><b id="pt"></b></div><div class="skr">${icons}</div></div>
@@ -1120,6 +1132,7 @@ function fight(kind,done){
  const stop=ms=>RM()?null:new Promise(r=>setTimeout(r,ms)); // hit-stop is real time, not scaled by speed
  upd();
  const finish=(win,exec)=>{endd=true;
+  if(skimN)note(skimT?`${E.n} skimmed ${skimT} gold over ${skimN} crit${skimN>1?'s':''}`:`${E.n} crit ${skimN} time${skimN>1?'s':''} on empty coffers`);
   // Rum Flask: heal after a won battle, shown on the Captain before the duel closes
   let rumH=0;if(win&&sk('rum')){rumH=Math.min(G.maxHp-G.hp,Math.round(G.maxHp*Math.min(RUM_CAP,sk('rum'))));if(rumH>0){G.hp+=rumH;upd();fx(P,'+'+rumH,'#7fe0b0',false,'','RUM');light('rum')}}
   setTimeout(()=>{o.remove();hud();
@@ -1145,8 +1158,12 @@ function fight(kind,done){
   if(E.hp<=0){q('#bl').textContent=E.n+' falls!';return finish(true)}
   await wait(Math.max(200,560-120-(sk('flint')&&round%3==0?220+90*((G.shots||[]).length-1):0)-(sk('bleed')?220:0)));
   lunge(N);await wait(120);
-  const raw=E.atk*(1-sk('parry'))*rnd(.85,1.15), ed=Math.max(1,Math.round(Math.max(raw-G.armor,raw*ARMOR_FLOOR)));G.hp-=ed;upd();
-  const heavy=ed>=G.maxHp*.12;hit(P,heavy);fx(P,'-'+ed,'#ff8a73',heavy,'',heavy?'HEAVY HIT':'HIT');if(heavy)shake();light('parry');light('plate');
+  const ecr=!!b.crit&&Math.random()<b.crit, sc=ecr&&b.skim?skimCoffers():null; // foe crit (Calico Jack), and Skim the Coffers on it
+  const raw=E.atk*(1-sk('parry'))*rnd(.85,1.15)*(ecr?b.critX||1.5:1), ed=Math.max(1,Math.round(Math.max(raw-G.armor,raw*ARMOR_FLOOR)))+(sc?sc.bonus:0);G.hp-=ed;upd();
+  const heavy=ecr||ed>=G.maxHp*.12;hit(P,heavy);fx(P,'-'+ed,'#ff8a73',heavy,'',ecr?(sc&&sc.take?'CRIT +SKIM':'CRIT'):heavy?'HEAVY HIT':'HIT');if(heavy)shake();light('parry');light('plate');
+  if(sc){skimT+=sc.take;skimN++;hud();
+   q('#bl').textContent=sc.take?`${E.n} crits and skims your coffers: -${sc.take} gold, +${sc.bonus} damage.`:`${E.n} crits and reaches for your coffers, but they are empty.`;
+   if(sc.take)fx(N,'+'+sc.take+' gold','#e0bb5c',false,'','SKIM')}
   if(G.hp<=0&&sk('last')&&!stood){stood=true;G.hp=Math.max(1,Math.round(G.maxHp*sk('last')));upd();light('last');fx(P,'LAST STAND','#ff4a3a',true);shake();q('#bl').textContent='Last Stand! The Captain refuses to fall.'}
   if(G.hp<=0){q('#bl').textContent='Your Captain falls!';return finish(false)}
   if(round>=60){q('#bl').textContent='Both fighters stagger apart.';endd=true;return setTimeout(()=>{o.remove();hud();done()},700)}
@@ -1155,6 +1172,15 @@ function fight(kind,done){
  setTimeout(roundFx,600/SPEED);
 }
 
+/* pre-Jack reveal (Level 5): a short spin of the calico sail and Jack's figure, then the duel. Advances on its own after
+   JACK_MS, or at once on Skip. With reduced motion nothing spins. */
+const JACK_MS=1800;
+function jackReveal(next){
+ const J=FOES.boss5;let gone=false;const end=()=>{if(gone)return;gone=true;clearTimeout(t);if(o.isConnected)o.remove();next()};
+ const o=modal(`<h2>Calico Jack</h2><div class="jrev"><svg class="jsail" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6v88M22 22h56l-6 50H28z" stroke="#2a2118" stroke-width="2.5" fill="none"/><path d="M24 24h52l-5 46H29z" fill="#c96a3a"/><path d="M24 24l52 46M76 24L29 70M38 24l-5 46M62 24l-3 46M24 40h51M26 56h48" stroke="#e7d3a8" stroke-width="2"/></svg>${figure(J.hat,J.v)}</div><p class="jtag">The scourge of the straits. <b>His crits skim your coffers.</b></p>`,
+  [{label:'Skip',cls:'go',fn:end}],x=>x.querySelector('.md').classList.add('jmd'));
+ const t=setTimeout(end,RM()?900:JACK_MS);
+}
 /* port shop */
 function shop(done){
  G.ports++;
