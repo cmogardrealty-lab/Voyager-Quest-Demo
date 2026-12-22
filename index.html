@@ -985,7 +985,7 @@ if(window.__TESTER_MODE__)window.__PD__={G:()=>G,tiles:()=>TILES,genL2,foeStats:
 function newRun(){
  const mh=120+META.hp*15; // keep in step with TRACK.stats per-rank values
  G={hp:mh,maxHp:mh,atk:12+META.atk*2,armor:2+META.arm,crit:.05+(perk('crit')?.05:0),gold:perk('purse')?30:0,reroll:perk('reroll')?1:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{},cleared:false,kills:0,loot:0,esc:0,xpAll:0,
-  lv:lvOpen(META.sel)?META.sel:1,muster:false,warned:false,amb:false,tight:0,lane:[null,null],pend:[]};
+  lv:lvOpen(META.sel)?META.sel:1,muster:false,warned:false,amb:false,tight:0,lane:[null,null],fork:0,pend:[]};
  if(G.lv==2)G.rolls=Infinity; // Level 2 has no roll limit: the run ends at the Harbor Guard Captain on tile 300
  TILES=({2:genL2,3:genL3,4:genL4,5:genL5,6:genL6}[G.lv]||(()=>[...BOARD]))();buildBoard(G.lv);
  hud();place();dieHide();toastOff();log(G.lv==1?'Roll the d20 to set sail.':LEVELS[G.lv].n+'. Roll the d20 to set sail.');busy=false;$('#roll').disabled=false;logStart();
@@ -997,13 +997,16 @@ function levelIntro(){
  modal(`<h2>${L.n}</h2><p style="text-align:center">${L.intro}</p><p style="text-align:center">After <b>30 rolls</b>, <b>${FOES[L.boss].n}</b> boards your ship.</p>`,
   [{label:'Set sail',cls:'go',fn:L5()?()=>laneChoice(0,()=>{}):null}]);
 }
-/* Level 5 Harbor Gate: choose the lane for the next half. Each option shows its name, length and a flavor hook, never the tile breakdown. */
+/* Level 5 Harbor Gate: choose the lane for the next half. The options read Lane 1 to 3 with length and flavor hook, never the
+   route name or tile breakdown. Each fork rotates which route sits behind each lane (FORK_ROT), cycling every 3 forks. */
+const FORK_ROT=[[0,1,2],[1,2,0],[2,0,1]];
 function laneChoice(g,next){
  G.lane[g]=null;laneViz();hud();
+ const f=++G.fork,rot=FORK_ROT[(f-1)%3];
  modal(`<h2>Harbor Gate ${g+1}</h2><p style="text-align:center">The straits fork. Choose your lane to <b>Harbor Gate ${2-g}</b>.</p>`,
-  L5_LANES.map((L,k)=>({label:opt(`<i class="lnd" style="--c:${L.c}"></i>${L.n}`,L.d,L.len+' tiles'),cls:'opt ln5',fn:()=>{
-   G.lane[g]=k;laneViz();hud();place();laneNote(`Gate ${g+1}: ${L.n}`);if(window.__RUN_LOG__)window.__RUN_LOG__.lanes.push({roll:G.used,gate:g+1,lane:L.n});
-   log(`${L.n}. ${L.len} tiles to Harbor Gate ${2-g}.`);next()}})));
+  rot.map((k,j)=>{const L=L5_LANES[k];return {label:opt(`<i class="lnd" style="--c:${L.c}"></i>Lane ${j+1}`,L.d,L.len+' tiles'),cls:'opt ln5',fn:()=>{
+   G.lane[g]=k;laneViz();hud();place();laneNote(`Fork ${f} -> Lane ${j+1} (${L.n})`);if(window.__RUN_LOG__)window.__RUN_LOG__.lanes.push({roll:G.used,gate:g+1,fork:f,slot:j+1,lane:L.n});
+   log(`Lane ${j+1}. ${L.len} tiles to Harbor Gate ${2-g}.`);next()}}}));
 }
 function addGold(v){v=gold(v);G.gold+=v;G.loot+=v;pop(tok,'+'+v+' gold','#e0bb5c');return v}
 function gainXP(v,next){G.xp+=v;G.xpAll+=v;lvlCheck(next)}
