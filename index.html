@@ -506,8 +506,10 @@ const seg5=i=>L5_SEG.find(s=>i>=s.from&&i<s.from+s.len); // the lane run holding
 const genL5=()=>['gate','gate',...L5_SEG.flatMap(s=>genBoard([{from:1,len:s.len,counts:L5_LANES[s.k].counts,fixed:{}}]).slice(1))];
 /* [row, col, span]: Gates span the full width at the top (Gate 1) and bottom (Gate 2) */
 const l5Cell=i=>{if(i<2)return [i?L5_ROWS+1:0,0,L5_COLS];const s=seg5(i),j=i-s.from,r=1+Math.round(j*(L5_ROWS-1)/(s.len-1));return s.h?[L5_ROWS+1-r,L5_COLS-1-s.k]:[r,s.k]};
-/* posName names the real route for logs. lanePlay names a spot for the player: Lane 1 to 3 as picked at the Gate, never the route. */
-const lanePlay=i=>{const s=seg5(i);if(!s)return `Harbor Gate ${i+1}`;return G.lane&&G.lane[s.h]==s.k&&G.slot[s.h]?`Lane ${G.slot[s.h]} ${i-s.from+1} / ${s.len}`:'Uncharted lane'};
+/* posName names the real route for logs. lanePlay names a spot for the player: Left, Ahead or Right as called at the Gate
+   plus the step into the lane, never the route or the lane's length. */
+const LANE_SH=['Left','Ahead','Right'];
+const lanePlay=i=>{const s=seg5(i);if(!s)return `Harbor Gate ${i+1}`;return G.lane&&G.lane[s.h]==s.k&&G.slot[s.h]?`${LANE_SH[G.slot[s.h]-1]} ${i-s.from+1}`:'Uncharted lane'};
 const posName=i=>{const s=seg5(i);return s?`${L5_LANES[s.k].n} ${i-s.from+1} / ${s.len}`:`Harbor Gate ${i+1}`};
 /* LEVEL 6: The Maelstrom. A one-way sprint of L6_LEN (360) tiles along a rounded Archimedean spiral (r = b x theta). Tile 0 (START)
    sits on the outer rim and the track winds counterclockwise inward for about L6_LOOPS loops to tile 359 (END), the Eye at the center.
@@ -812,7 +814,7 @@ function bossPill(){
  else{const who=LEVELS[G.lv||1].short,bn=FOES[bossKind()].n; // Level 1 and Level 3: rolls until the boss. The Level 3 ambush gets no badge.
   const sg=L5()&&seg5(G.pos),ln=L5()?L5_LANES[sg?sg.k:G.lane&&G.lane[G.pos]]:null; // Level 5: the lane the ship is on, or the one picked at this Gate
   $('#boss').classList.toggle('l5',!!ln);
-  $('#boss').innerHTML=`<span>${G.rolls>0?`${who} in <em>${G.rolls}</em>`:`${who} boards`}</span>`+(ln?L5()?(()=>{const h=sg?sg.h:G.pos,n=G.slot[h];return n?`<span class="b5" style="--c:#c9a45a">Lane ${n}</span>`:''})():`<span class="b5" style="--c:${ln.c}">${ln.sh}</span>`:'');
+  $('#boss').innerHTML=`<span>${G.rolls>0?`${who} in <em>${G.rolls}</em>`:`${who} boards`}</span>`+(ln?L5()?(()=>{const h=sg?sg.h:G.pos,n=G.slot[h];return n?`<span class="b5" style="--c:#c9a45a">${LANE_SH[n-1]}</span>`:''})():`<span class="b5" style="--c:${ln.c}">${ln.sh}</span>`:'');
   $('#boss').setAttribute('aria-label',(G.rolls>0?`${bn} boards in ${G.rolls} rolls`:`${bn} is here`)+(ln?`. Lane: ${ln.n}`:''))}
 }
 function hud(){
