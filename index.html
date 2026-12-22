@@ -484,7 +484,7 @@ const L4_ZONES=[{from:1,len:39,counts:{merchant:7,rival:5,myst:5,navy:4,cove:4,s
 const genL4=()=>genBoard(L4_ZONES);
 const L4_MUSTER=15, L4_TIGHTEN=[15,20,25], L4_PER=2;
 /* LEVEL 5: The Forked Straits. Two Harbor Gates split each lap into 2 halves: Gate 1 (tile 0, the start) leads to Gate 2 (tile 1),
-   and Gate 2 leads back to Gate 1. At each Gate the player picks 1 of 3 lanes for the next half (laneChoice()), so a lap is 32 to 40 tiles.
+   and Gate 2 leads back to Gate 1. At each Gate the player picks 1 of 3 lanes for the next half (laneChoice()), so a lap is 64 to 80 tiles.
    Gates are Ports: landing on one opens the shop, passing one mid-roll always stops for the lane choice (the shop only once per lap).
    Tiles: 0 and 1 are the Gates, then the lanes of half 0 (Gate 1 to Gate 2), then the lanes of half 1 (Gate 2 to Gate 1).
    L5_SEG lists every lane run: half h, lane k, first tile, length. G.lane[h] is the lane picked for half h, nextTile() walks it.
@@ -493,10 +493,10 @@ const L4_MUSTER=15, L4_TIGHTEN=[15,20,25], L4_PER=2;
    Layout: 7 columns. Half 0 runs down the left 3 columns, half 1 up the right 3, short lanes spread their tiles over the same
    L5_ROWS rows. An SVG layer under the tiles draws each lane: bright for the chosen lane, dim for the others. */
 const L5_LANES=[
- {n:'Merchant Shoals',sh:'Shoals',c:'#e0bb5c',len:19,to:'rival',d:'Busy waters where coin and rumor change hands.',counts:{merchant:6,calm:3,tavern:3,myst:3,rival:2,storm:1,navy:1}},
- {n:'Admiralty Channel',sh:'Channel',c:'#6f95d1',len:15,to:'navy',d:'A swift, straight crossing under watchful eyes.',counts:{navy:6,wind:3,merchant:2,rival:2,myst:1,cove:1}},
- {n:"Smuggler's Cut",sh:'Cut',c:'#b98be0',len:17,to:'cove',d:'Jagged rocks and wild weather guard hidden spoils.',counts:{wreck:4,storm:4,cove:3,rival:3,myst:1,tavern:1,calm:1}}];
-const L5_ROWS=19, L5_COLS=7, L5_MUSTER=15, L5_ESC=[15,20,25];
+ {n:'Merchant Shoals',sh:'Shoals',c:'#e0bb5c',len:38,to:'rival',d:'Busy waters where coin and rumor change hands.',counts:{merchant:12,calm:6,tavern:6,myst:6,rival:4,storm:2,navy:2}},
+ {n:'Admiralty Channel',sh:'Channel',c:'#6f95d1',len:30,to:'navy',d:'A swift, straight crossing under watchful eyes.',counts:{navy:12,wind:6,merchant:4,rival:4,myst:2,cove:2}},
+ {n:"Smuggler's Cut",sh:'Cut',c:'#b98be0',len:34,to:'cove',d:'Jagged rocks and wild weather guard hidden spoils.',counts:{wreck:8,storm:8,cove:6,rival:6,myst:2,tavern:2,calm:2}}];
+const L5_ROWS=38, L5_COLS=7, L5_MUSTER=15, L5_ESC=[15,20,25], L5_PER=2;
 const L5_SEG=[];{let i=2;for(let h=0;h<2;h++)for(let k=0;k<3;k++){L5_SEG.push({h,k,from:i,len:L5_LANES[k].len});i+=L5_LANES[k].len}}
 const seg5=i=>L5_SEG.find(s=>i>=s.from&&i<s.from+s.len); // the lane run holding tile i (none for a Gate)
 const genL5=()=>['gate','gate',...L5_SEG.flatMap(s=>genBoard([{from:1,len:s.len,counts:L5_LANES[s.k].counts,fixed:{}}]).slice(1))];
@@ -736,15 +736,15 @@ function blockade(){
  for(const i of got){note(`Roll ${G.used} blockade: ${TY[TILES[i]][0]} (tile ${i}) to Navy patrol`);setTile(i,'navy');const el=$('#t'+i);el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn')}
  if(got.length){toast('The blockade tightens','Navy patrols increased');log(`The blockade tightens. ${got.length} more tile${got.length>1?'s':''} turn into Navy patrols.`)}
 }
-/* Level 5 foul straits: after each roll in L5_ESC, 1 tile in every lane run turns into that lane's hazard (L5_LANES[k].to).
+/* Level 5 foul straits: after each roll in L5_ESC, L5_PER tiles in every lane run turns into that lane's hazard (L5_LANES[k].to).
    Picks prefer Calm seas, then Trade winds, Taverns, Merchant ships, Mysteries and Shipwrecks, and skip Gates and the ship's tile. */
 function foulStraits(){
  const got=[];
- for(const sg of L5_SEG){const to=L5_LANES[sg.k].to,ok=Array.from({length:sg.len},(_,j)=>sg.from+j).filter(i=>i!=G.pos&&TILES[i]!=to);
+ for(const sg of L5_SEG)for(let n=0;n<L5_PER;n++){const to=L5_LANES[sg.k].to,ok=Array.from({length:sg.len},(_,j)=>sg.from+j).filter(i=>i!=G.pos&&TILES[i]!=to&&!got.some(x=>x[0]==i));
   const pool=['calm','wind','tavern','merchant','myst','wreck'].map(t=>ok.filter(i=>TILES[i]==t)).find(a=>a.length)||ok;
   if(pool.length)got.push([pool[Math.floor(Math.random()*pool.length)],to])}
  for(const [i,to] of got){note(`Roll ${G.used} foul straits: ${posName(i)} ${TY[TILES[i]][0]} to ${TY[to][0]}`);setTile(i,to);const el=$('#t'+i);el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn')}
- if(got.length){toast('The straits turn foul','Every lane grows more dangerous');log(`The straits turn foul. ${got.length} tiles turn hostile: raiders in the Shoals, patrols in the Channel, the dead in the Cut.`)}
+ if(got.length){toast('The straits turn foul','Every lane grows more dangerous');log(`The straits turn foul. ${got.length} tiles turn hostile: raiders, patrols and the dead stir in every lane.`)}
 }
 /* Level 6 deepening: after each roll in L6_ESC, L6_PER tiles turn into that step's hazard (L6_TO). Picks prefer Calm seas,
    then Trade winds, Taverns, Merchant ships and Mysteries, and skip Ports, the ship's tile and tiles that already hold the hazard. */
