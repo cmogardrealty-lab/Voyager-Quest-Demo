@@ -1096,21 +1096,24 @@ function move(n,done){let s=0;const st=()=>{if(L2()){G.pos++;bossPill()}else{con
    return setTimeout(()=>shop(()=>{log(`Back under sail. ${left} tile${left>1?'s':''} to go.`);setTimeout(st,300)}),300)}
   setTimeout(st,170)}
  else setTimeout(done,220)};st()}
+/* A muster (Levels 3 to 6) is due once roll `at` is used or the boss countdown drops to 30 - at, whichever comes first.
+   The treasure map cuts the countdown without using rolls, so checking both keeps the muster ahead of the boss as the badge shows it. */
+const musterDue=at=>G.used>=at||G.rolls<=30-at;
 function endTurn(){
  hud();
  if(G.hp<=0)return over(false);
  /* Level 3 silent ambush: one toast just after roll 5, then nothing until roll 15, when the Dockside Executioner attacks.
     amb is set before the fight, so a drawn duel cannot start it again when endTurn runs once more. */
  if(L3()&&G.used==L3_WARN&&!G.warned){G.warned=true;note('Threat warning');toast('A threat is approaching',`${L3_AMBUSH-L3_WARN} rolls`)}
- if(L3()&&G.used>=L3_AMBUSH&&!G.amb){G.amb=true;note('Dockside Executioner ambush');log(`The ${FOES.muster3.n} drops onto your deck from the Bastion walls!`);return setTimeout(()=>fight('muster3',endTurn),500)}
+ if(L3()&&musterDue(L3_AMBUSH)&&!G.amb){G.amb=true;note('Dockside Executioner ambush');log(`The ${FOES.muster3.n} drops onto your deck from the Bastion walls!`);return setTimeout(()=>fight('muster3',endTurn),500)}
  /* Level 4: the Hunter's Lieutenant attacks after roll 15, then the blockade tightens after rolls 15, 20 and 25 (tight counts the ones done) */
- if(L4()&&G.used>=L4_MUSTER&&!G.amb){G.amb=true;note("Hunter's Lieutenant muster");log(`The ${FOES.muster4.n} musters the patrol boats and boards you!`);return setTimeout(()=>fight('muster4',endTurn),500)}
+ if(L4()&&musterDue(L4_MUSTER)&&!G.amb){G.amb=true;note("Hunter's Lieutenant muster");log(`The ${FOES.muster4.n} musters the patrol boats and boards you!`);return setTimeout(()=>fight('muster4',endTurn),500)}
  if(L4()&&G.tight<L4_TIGHTEN.length&&G.used>=L4_TIGHTEN[G.tight]){G.tight++;blockade()}
  /* Level 5: the Harbor Gatekeeper attacks after roll 15, then the straits turn foul after rolls 15, 20 and 25 */
- if(L5()&&G.used>=L5_MUSTER&&!G.amb){G.amb=true;note('Harbor Gatekeeper muster');log(`The ${FOES.muster5.n} seals the straits and boards you!`);return setTimeout(()=>fight('muster5',endTurn),500)}
+ if(L5()&&musterDue(L5_MUSTER)&&!G.amb){G.amb=true;note('Harbor Gatekeeper muster');log(`The ${FOES.muster5.n} seals the straits and boards you!`);return setTimeout(()=>fight('muster5',endTurn),500)}
  if(L5()&&G.tight<L5_ESC.length&&G.used>=L5_ESC[G.tight]){G.tight++;foulStraits()}
  /* Level 6: the Phantom Helmsman attacks after roll 15, then the Maelstrom deepens after rolls 15, 20 and 25 */
- if(L6()&&G.used>=L6_MUSTER&&!G.amb){G.amb=true;note('Phantom Helmsman muster');log(`The ${FOES.muster6.n} takes your wheel from the fog and draws steel!`);return setTimeout(()=>fight('muster6',endTurn),500)}
+ if(L6()&&musterDue(L6_MUSTER)&&!G.amb){G.amb=true;note('Phantom Helmsman muster');log(`The ${FOES.muster6.n} takes your wheel from the fog and draws steel!`);return setTimeout(()=>fight('muster6',endTurn),500)}
  if(L6()&&G.tight<L6_ESC.length&&G.used>=L6_ESC[G.tight]){G.tight++;deepen()}
  if(!L2()&&G.rolls<=0){turnEnd();const L=LEVELS[G.lv];return setTimeout(()=>{turnStart(L.short,null);if(TURN)TURN.tile=L.gate;log(L.arrive);const go=()=>fight(bossKind(),()=>over(G.hp>0));L5()?jackReveal(go):go()},500)}
  if(G.lv==1)escalate();turnEnd();
