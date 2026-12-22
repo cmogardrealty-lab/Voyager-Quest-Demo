@@ -1021,16 +1021,17 @@ function levelIntro(){
  modal(`<h2>${L.n}</h2><p style="text-align:center">${L.intro}</p><p style="text-align:center">${L6()?`<b>${FOES[L.boss].n}</b> waits in the Eye at tile ${L6_LEN}.`:`After <b>30 rolls</b>, <b>${FOES[L.boss].n}</b> boards your ship.`}</p>`,
   [{label:'Set sail',cls:'go',fn:L5()?()=>laneChoice(0,()=>{}):null}]);
 }
-/* Level 5 Harbor Gate: choose the lane for the next half. The options read Lane 1 to 3 with length and flavor hook, never the
-   route name or tile breakdown. Each fork rotates which route sits behind each lane (FORK_ROT), cycling every 3 forks. */
-const FORK_ROT=[[0,1,2],[1,2,0],[2,0,1]];
+/* Level 5 Harbor Gate: choose the lane for the next half. The options are captain calls in fixed screen order (LANE_CALL),
+   with no route name, length or hook. Each fork rotates which route sits behind each slot (FORK_ROT), cycling every 3 forks.
+   Logs keep the slot number and the real route: Fork 2 -> Lane 1 (Admiralty Channel). */
+const FORK_ROT=[[0,1,2],[1,2,0],[2,0,1]], LANE_CALL=['Veer Left','Straight Ahead','Veer Right'];
 function laneChoice(g,next){
  G.lane[g]=null;G.slot[g]=null;laneViz();hud();
  const f=++G.fork,rot=FORK_ROT[(f-1)%3];
  modal(`<h2>Harbor Gate ${g+1}</h2><p style="text-align:center">The straits fork. Choose your lane to <b>Harbor Gate ${2-g}</b>.</p>`,
-  rot.map((k,j)=>{const L=L5_LANES[k];return {label:opt(`<i class="lnd"></i>Lane ${j+1}`,L.d,L.len+' tiles'),cls:'opt ln5',fn:()=>{
+  rot.map((k,j)=>{const L=L5_LANES[k];return {label:opt(`<i class="lnd"></i>${LANE_CALL[j]}`),cls:'opt ln5',fn:()=>{
    G.lane[g]=k;G.slot[g]=j+1;laneViz();hud();place();laneNote(`Fork ${f} -> Lane ${j+1} (${L.n})`);if(window.__RUN_LOG__)window.__RUN_LOG__.lanes.push({roll:G.used,gate:g+1,fork:f,slot:j+1,lane:L.n});
-   log(`Lane ${j+1}. ${L.len} tiles to Harbor Gate ${2-g}.`);next()}}}));
+   log(`${LANE_CALL[j]}! On to Harbor Gate ${2-g}.`);next()}}}));
 }
 function addGold(v){v=gold(v);G.gold+=v;G.loot+=v;pop(tok,'+'+v+' gold','#e0bb5c');return v}
 function gainXP(v,next){G.xp+=v;G.xpAll+=v;lvlCheck(next)}
