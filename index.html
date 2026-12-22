@@ -158,7 +158,7 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .t.r2{background:linear-gradient(#123042,#081620);box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--c) 45%,#0000),0 0 10px #5fb3c455}
 .boss .b5{padding:1px 6px;border-radius:4px;border:1px solid var(--c);color:var(--c);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
 .tip .tl5{display:block;font-style:normal;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;opacity:.7;margin-bottom:2px}
-.lnd{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);border:1.5px solid #2a2118;margin-right:6px;vertical-align:0}
+.lnd{display:inline-block;width:11px;height:11px;border-radius:50%;background:#b08a3e;border:1.5px solid #2a2118;margin-right:6px;vertical-align:0}
 .jrev{position:relative;height:180px;display:grid;place-items:center;perspective:500px}
 .jrev .jsail{position:absolute;width:170px;height:170px;opacity:.9;animation:jspin 1.6s cubic-bezier(.2,.7,.3,1) both}
 .jrev .fig{position:relative;width:96px;animation:jrise 1.6s ease-out both}
@@ -493,15 +493,17 @@ const L4_MUSTER=15, L4_TIGHTEN=[15,20,25], L4_PER=2;
    Layout: 7 columns. Half 0 runs down the left 3 columns, half 1 up the right 3, short lanes spread their tiles over the same
    L5_ROWS rows. An SVG layer under the tiles draws each lane: bright for the chosen lane, dim for the others. */
 const L5_LANES=[
- {n:'Merchant Shoals',sh:'Shoals',c:'#e0bb5c',len:19,to:'rival',d:'Fat merchant sails and rich rumors, for those who linger.',counts:{merchant:6,calm:3,tavern:3,myst:3,rival:2,storm:1,navy:1}},
- {n:'Admiralty Channel',sh:'Channel',c:'#6f95d1',len:15,to:'navy',d:'The swift road home, if the Navy lets you pass.',counts:{navy:6,wind:3,merchant:2,rival:2,myst:1,cove:1}},
- {n:"Smuggler's Cut",sh:'Cut',c:'#b98be0',len:17,to:'cove',d:"Broken hulls and foul weather hide a smuggler's fortune.",counts:{wreck:4,storm:4,cove:3,rival:3,myst:1,tavern:1,calm:1}}];
+ {n:'Merchant Shoals',sh:'Shoals',c:'#e0bb5c',len:19,to:'rival',d:'Busy waters where coin and rumor change hands.',counts:{merchant:6,calm:3,tavern:3,myst:3,rival:2,storm:1,navy:1}},
+ {n:'Admiralty Channel',sh:'Channel',c:'#6f95d1',len:15,to:'navy',d:'A swift, straight crossing under watchful eyes.',counts:{navy:6,wind:3,merchant:2,rival:2,myst:1,cove:1}},
+ {n:"Smuggler's Cut",sh:'Cut',c:'#b98be0',len:17,to:'cove',d:'Jagged rocks and wild weather guard hidden spoils.',counts:{wreck:4,storm:4,cove:3,rival:3,myst:1,tavern:1,calm:1}}];
 const L5_ROWS=19, L5_COLS=7, L5_MUSTER=15, L5_ESC=[15,20,25];
 const L5_SEG=[];{let i=2;for(let h=0;h<2;h++)for(let k=0;k<3;k++){L5_SEG.push({h,k,from:i,len:L5_LANES[k].len});i+=L5_LANES[k].len}}
 const seg5=i=>L5_SEG.find(s=>i>=s.from&&i<s.from+s.len); // the lane run holding tile i (none for a Gate)
 const genL5=()=>['gate','gate',...L5_SEG.flatMap(s=>genBoard([{from:1,len:s.len,counts:L5_LANES[s.k].counts,fixed:{}}]).slice(1))];
 /* [row, col, span]: Gates span the full width at the top (Gate 1) and bottom (Gate 2) */
 const l5Cell=i=>{if(i<2)return [i?L5_ROWS+1:0,0,L5_COLS];const s=seg5(i),j=i-s.from,r=1+Math.round(j*(L5_ROWS-1)/(s.len-1));return s.h?[L5_ROWS+1-r,L5_COLS-1-s.k]:[r,s.k]};
+/* posName names the real route for logs. lanePlay names a spot for the player: Lane 1 to 3 as picked at the Gate, never the route. */
+const lanePlay=i=>{const s=seg5(i);if(!s)return `Harbor Gate ${i+1}`;return G.lane&&G.lane[s.h]==s.k&&G.slot[s.h]?`Lane ${G.slot[s.h]} ${i-s.from+1} / ${s.len}`:'Uncharted lane'};
 const posName=i=>{const s=seg5(i);return s?`${L5_LANES[s.k].n} ${i-s.from+1} / ${s.len}`:`Harbor Gate ${i+1}`};
 /* LEVEL 6: The Maelstrom. A square spiral that fills a 7 x 6 grid: 42 tiles in 3 rings that wind inward, the outer ring
    (tiles 0 to 21), the middle ring (22 to 35) and the Eye (36 to 41). The Eye's last tile leads back to tile 0, so a lap is 42 tiles.
@@ -650,7 +652,7 @@ const sk=id=>G.skills[id]||0, picks=id=>G.picks[id]||0, F=()=>{const u=prog();re
 const board=$('#board');
 const MID=`<div class="mid"><svg class="rh" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[0,22.5,45,67.5,90,112.5,135,157.5].map(a=>`<line x1="50" y1="50" x2="${50+80*Math.cos(a*Math.PI/180)}" y2="${50+80*Math.sin(a*Math.PI/180)}" stroke="#94a3b8" stroke-opacity=".12" stroke-width=".3"/><line x1="50" y1="50" x2="${50-80*Math.cos(a*Math.PI/180)}" y2="${50-80*Math.sin(a*Math.PI/180)}" stroke="#94a3b8" stroke-opacity=".12" stroke-width=".3"/>`).join('')}</svg><svg class="cmp" aria-hidden="true"><use href="#compass"/></svg></div>`;
 const tile=(t,i,r,c,lv,span)=>{const no=lv==2&&i&&(i%10==0||t=='port'||t=='muster'||t=='boss2');
- return `<div class="t${t=='muster'||t=='boss2'?' lm':''}${t=='gate'?' gt':''}${lv==6&&ring6(i)?' r'+ring6(i):''}" id="t${i}" data-i="${i}" role="button" tabindex="0" aria-label="${lv==5?posName(i)+', '+TY[t][0]:lv==6?posName6(i)+', '+TY[t][0]:TY[t][0]}${lv==2?', tile '+i:''}" style="grid-area:${r+1}/${c+1}${span?'/span 1/span '+span:''};--c:${TY[t][1]}"><svg><use href="#i-${t}"/></svg>${no?`<i class="tno">${i}</i>`:''}${t=='gate'?`<i class="gl">Harbor Gate ${i+1}</i>`:''}</div>`};
+ return `<div class="t${t=='muster'||t=='boss2'?' lm':''}${t=='gate'?' gt':''}${lv==6&&ring6(i)?' r'+ring6(i):''}" id="t${i}" data-i="${i}" role="button" tabindex="0" aria-label="${lv==5?lanePlay(i)+', '+TY[t][0]:lv==6?posName6(i)+', '+TY[t][0]:TY[t][0]}${lv==2?', tile '+i:''}" style="grid-area:${r+1}/${c+1}${span?'/span 1/span '+span:''};--c:${TY[t][1]}"><svg><use href="#i-${t}"/></svg>${no?`<i class="tno">${i}</i>`:''}${t=='gate'?`<i class="gl">Harbor Gate ${i+1}</i>`:''}</div>`};
 /* buildBoard: draws this run's TILES. Level 1 is the 11x11 ring around the compass, Level 2 the serpentine, Level 5 the forked straits,
    Level 6 the 7 x 6 spiral.
    The ship token is kept and re-added. */
@@ -684,7 +686,7 @@ function drawSpiral(){
 function laneViz(){
  if(!L5()||!G.lane)return;
  L5_SEG.forEach((sg,n)=>{const st=G.lane[sg.h]==null?'und':G.lane[sg.h]==sg.k?'on':'off';
-  for(let i=sg.from;i<sg.from+sg.len;i++){const el=$('#t'+i);el.classList.toggle('off',st=='off');el.classList.toggle('und',st=='und')}
+  for(let i=sg.from;i<sg.from+sg.len;i++){const el=$('#t'+i);el.classList.toggle('off',st=='off');el.classList.toggle('und',st=='und');el.setAttribute('aria-label',lanePlay(i)+', '+TY[TILES[i]][0])}
   const ln=board.querySelector(`.l5l[data-s="${n}"]`);if(ln)ln.setAttribute('class','l5l '+st)});
 }
 const tok=document.createElement('div');tok.className='tok';tok.id='tok';tok.innerHTML='<svg><use href="#ship"/></svg>';
@@ -713,7 +715,7 @@ function toast(head,sub,ms){toastEl.innerHTML=`<b></b><span></span>`;toastEl.que
 const toastOff=()=>{clearTimeout(toastT);toastEl.classList.remove('on')};
 function showTip(i,ms){
  const t=TILES[i],el=$('#t'+i);hideTip();tipAt=i;el.classList.add('sel');
- tip.innerHTML=`<b style="color:${TY[t][1]}">${TY[t][0]}</b>${L5()&&seg5(i)?`<i class="tl5">${posName(i)}</i>`:L6()?`<i class="tl5">${posName6(i)}</i>`:''}${tileInfo(t)}`;tip.style.setProperty('--c',TY[t][1]);tip.classList.add('on');
+ tip.innerHTML=`<b style="color:${TY[t][1]}">${TY[t][0]}</b>${L5()&&seg5(i)?`<i class="tl5">${lanePlay(i)}</i>`:L6()?`<i class="tl5">${posName6(i)}</i>`:''}${tileInfo(t)}`;tip.style.setProperty('--c',TY[t][1]);tip.classList.add('on');
  // tile position in the viewport, from the camera's target (not mid-pan), then clamp the label inside the viewport
  const W=bw.clientWidth,H=bw.clientHeight,w=tip.offsetWidth,h=tip.offsetHeight;
  const x=CAM.x+board.offsetLeft+el.offsetLeft,y=CAM.y+board.offsetTop+el.offsetTop,cx=x+el.offsetWidth/2;
@@ -722,7 +724,7 @@ function showTip(i,ms){
  tip.style.top=Math.max(6,Math.min(H-h-6,(y+el.offsetHeight/2<H/2?below:above)))+'px';
  clearTimeout(tipT);tipT=setTimeout(hideTip,ms||3500);
 }
-function setTile(i,t){TILES[i]=t;const el=$('#t'+i);el.style.setProperty('--c',TY[t][1]);el.setAttribute('aria-label',L5()?posName(i)+', '+TY[t][0]:L6()?posName6(i)+', '+TY[t][0]:TY[t][0]);el.querySelector('use').setAttribute('href','#i-'+t)}
+function setTile(i,t){TILES[i]=t;const el=$('#t'+i);el.style.setProperty('--c',TY[t][1]);el.setAttribute('aria-label',L5()?lanePlay(i)+', '+TY[t][0]:L6()?posName6(i)+', '+TY[t][0]:TY[t][0]);el.querySelector('use').setAttribute('href','#i-'+t)}
 /* Level 4 blockade: L4_PER tiles become Navy patrols. Each pick prefers Calm seas, then Merchant ships, then any other tile,
    and skips Ports, Navy patrols and the ship's own tile. */
 function blockade(){
@@ -788,7 +790,7 @@ function bossPill(){
  else{const who=LEVELS[G.lv||1].short,bn=FOES[bossKind()].n; // Level 1 and Level 3: rolls until the boss. The Level 3 ambush gets no badge.
   const sg=L5()&&seg5(G.pos),ln=L5()?L5_LANES[sg?sg.k:G.lane&&G.lane[G.pos]]:L6()?L6_RINGS[ring6(G.pos)]:null; // Level 5: the lane the ship is on, or the one picked at this Gate. Level 6: the ring.
   $('#boss').classList.toggle('l5',!!ln);
-  $('#boss').innerHTML=`<span>${G.rolls>0?`${who} in <em>${G.rolls}</em>`:`${who} boards`}</span>`+(ln?`<span class="b5" style="--c:${ln.c}">${ln.sh}</span>`:'');
+  $('#boss').innerHTML=`<span>${G.rolls>0?`${who} in <em>${G.rolls}</em>`:`${who} boards`}</span>`+(ln?L5()?(()=>{const h=sg?sg.h:G.pos,n=G.slot[h];return n?`<span class="b5" style="--c:#c9a45a">Lane ${n}</span>`:''})():`<span class="b5" style="--c:${ln.c}">${ln.sh}</span>`:'');
   $('#boss').setAttribute('aria-label',(G.rolls>0?`${bn} boards in ${G.rolls} rolls`:`${bn} is here`)+(ln?`. ${L6()?'Ring':'Lane'}: ${ln.n}`:''))}
 }
 function hud(){
@@ -985,7 +987,7 @@ if(window.__TESTER_MODE__)window.__PD__={G:()=>G,tiles:()=>TILES,genL2,foeStats:
 function newRun(){
  const mh=120+META.hp*15; // keep in step with TRACK.stats per-rank values
  G={hp:mh,maxHp:mh,atk:12+META.atk*2,armor:2+META.arm,crit:.05+(perk('crit')?.05:0),gold:perk('purse')?30:0,reroll:perk('reroll')?1:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{},cleared:false,kills:0,loot:0,esc:0,xpAll:0,
-  lv:lvOpen(META.sel)?META.sel:1,muster:false,warned:false,amb:false,tight:0,lane:[null,null],fork:0,pend:[]};
+  lv:lvOpen(META.sel)?META.sel:1,muster:false,warned:false,amb:false,tight:0,lane:[null,null],slot:[null,null],fork:0,pend:[]};
  if(G.lv==2)G.rolls=Infinity; // Level 2 has no roll limit: the run ends at the Harbor Guard Captain on tile 300
  TILES=({2:genL2,3:genL3,4:genL4,5:genL5,6:genL6}[G.lv]||(()=>[...BOARD]))();buildBoard(G.lv);
  hud();place();dieHide();toastOff();log(G.lv==1?'Roll the d20 to set sail.':LEVELS[G.lv].n+'. Roll the d20 to set sail.');busy=false;$('#roll').disabled=false;logStart();
@@ -1001,11 +1003,11 @@ function levelIntro(){
    route name or tile breakdown. Each fork rotates which route sits behind each lane (FORK_ROT), cycling every 3 forks. */
 const FORK_ROT=[[0,1,2],[1,2,0],[2,0,1]];
 function laneChoice(g,next){
- G.lane[g]=null;laneViz();hud();
+ G.lane[g]=null;G.slot[g]=null;laneViz();hud();
  const f=++G.fork,rot=FORK_ROT[(f-1)%3];
  modal(`<h2>Harbor Gate ${g+1}</h2><p style="text-align:center">The straits fork. Choose your lane to <b>Harbor Gate ${2-g}</b>.</p>`,
-  rot.map((k,j)=>{const L=L5_LANES[k];return {label:opt(`<i class="lnd" style="--c:${L.c}"></i>Lane ${j+1}`,L.d,L.len+' tiles'),cls:'opt ln5',fn:()=>{
-   G.lane[g]=k;laneViz();hud();place();laneNote(`Fork ${f} -> Lane ${j+1} (${L.n})`);if(window.__RUN_LOG__)window.__RUN_LOG__.lanes.push({roll:G.used,gate:g+1,fork:f,slot:j+1,lane:L.n});
+  rot.map((k,j)=>{const L=L5_LANES[k];return {label:opt(`<i class="lnd"></i>Lane ${j+1}`,L.d,L.len+' tiles'),cls:'opt ln5',fn:()=>{
+   G.lane[g]=k;G.slot[g]=j+1;laneViz();hud();place();laneNote(`Fork ${f} -> Lane ${j+1} (${L.n})`);if(window.__RUN_LOG__)window.__RUN_LOG__.lanes.push({roll:G.used,gate:g+1,fork:f,slot:j+1,lane:L.n});
    log(`Lane ${j+1}. ${L.len} tiles to Harbor Gate ${2-g}.`);next()}}}));
 }
 function addGold(v){v=gold(v);G.gold+=v;G.loot+=v;pop(tok,'+'+v+' gold','#e0bb5c');return v}
