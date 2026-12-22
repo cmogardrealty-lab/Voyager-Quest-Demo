@@ -39,6 +39,7 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
   <symbol id="i-muster" viewBox="0 0 24 24"><path d="M5 21V3M5 4h13l-3.5 4.5L18 13H5M3 21h6"/></symbol>
   <symbol id="i-gate" viewBox="0 0 24 24"><path d="M3 21V7l4-3 5 2 5-2 4 3v14M7 21V11h10v10M10 11v10M14 11v10M7 15h10"/></symbol>
   <symbol id="i-wreck" viewBox="0 0 24 24"><path d="M2 15l5 4h9l4-6H9zM11 13V4l-4 6M11 7l5 3M3 22c2-1 3 1 5 0s3 1 5 0 3 1 5 0"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M12 12a1.5 1.5 0 113 0 4 4 0 01-7 1.5 6.5 6.5 0 0110-6 9 9 0 01-6.5 13.5A11 11 0 011.5 11"/></symbol>
   <symbol id="i-boss2" viewBox="0 0 24 24"><path d="M5 21V9h14v12M5 9V4h3v2.5h2.5V4h3v2.5H16V4h3v5M10 21v-5a2 2 0 014 0v5M3 21h18"/></symbol>
   <symbol id="compass" viewBox="0 0 100 100">
    <circle cx="50" cy="50" r="46" fill="none" stroke="#94a3b8" stroke-opacity=".35" stroke-width="1"/>
@@ -152,10 +153,14 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 .mid5 svg.cmp{width:100%;aspect-ratio:1;opacity:.7}
 .boss.l5{flex-direction:column;align-items:flex-start;gap:3px}
 .l6s{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.l6s .sp{fill:none;stroke:#5fb3c4;stroke-width:10;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
+.l6s .sp{fill:none;stroke:#2f6f86;stroke-width:12;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
+.l6s .th{fill:none;stroke:#b98be0;stroke-width:5;stroke-linecap:round;stroke-dasharray:3 10;opacity:.45}
+.l6s .ar{fill:none;stroke:#9fe0ee;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
 .l6s .ey{fill:url(#l6g)}
-.t.r1{background:linear-gradient(#18263c,#0c1424)}
-.t.r2{background:linear-gradient(#123042,#081620);box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--c) 45%,#0000),0 0 10px #5fb3c455}
+.board.l6{display:block}
+.t.c6{position:absolute;width:var(--ts);height:var(--ts);border-radius:50%}
+.t.c6 .tno{left:50%;top:auto;bottom:3px;transform:translateX(-50%)}
+.t.eye6{width:calc(var(--ts)*1.6);height:calc(var(--ts)*1.6)}
 .boss .b5{padding:1px 6px;border-radius:4px;border:1px solid var(--c);color:var(--c);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
 .tip .tl5{display:block;font-style:normal;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;opacity:.7;margin-bottom:2px}
 .lnd{display:inline-block;width:11px;height:11px;border-radius:50%;background:#b08a3e;border:1.5px solid #2a2118;margin-right:6px;vertical-align:0}
@@ -418,7 +423,7 @@ h1,h2,.pir{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.5px;li
 {
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.random()*(b-a), d6=()=>1+Math.floor(Math.random()*6), d4=()=>1+Math.floor(Math.random()*4);
-const TY={port:['Port','#7fb08f'],merchant:['Merchant ship','#c9a24a'],rival:['Rival pirate','#d0564f'],storm:['Storm','#9aa6b6'],myst:['Mystery','#a993cf'],tavern:['Tavern','#d08a4a'],navy:['Navy patrol','#6f95d1'],cove:['Cursed cove','#a8bb93'],calm:['Calm seas','#6aa3bf'],wind:['Trade wind','#79bfa4'],muster:['Watch Captain muster','#e8c35a'],boss2:['Harbor Guard Captain','#ff6a55'],gate:['Harbor Gate','#7fb08f'],wreck:['Shipwreck','#c08a5a']};
+const TY={port:['Port','#7fb08f'],merchant:['Merchant ship','#c9a24a'],rival:['Rival pirate','#d0564f'],storm:['Storm','#9aa6b6'],myst:['Mystery','#a993cf'],tavern:['Tavern','#d08a4a'],navy:['Navy patrol','#6f95d1'],cove:['Cursed cove','#a8bb93'],calm:['Calm seas','#6aa3bf'],wind:['Trade wind','#79bfa4'],muster:['Watch Captain muster','#e8c35a'],boss2:['Harbor Guard Captain','#ff6a55'],gate:['Harbor Gate','#7fb08f'],wreck:['Shipwreck','#c08a5a'],eye:['The Eye','#b98be0']};
 /* LEVELS: Level 1 is the 40-tile ring (30 rolls, then the Admiral). Beating a level's boss unlocks the next one.
    s: short label under the Level Select tile, boss: FOES key of the level boss, short: its name on the countdown badge,
    bounty: doubloons for a win (on top of banked gold), lock: how to unlock it. */
@@ -439,10 +444,9 @@ const LEVELS={
   lock:'Defeat Captain Chaloner Ogle on Level 4 to unlock.',won:'Calico Jack defeated!',vic:"Calico Jack's colors come down over the Harbor Gates. His stolen gold and every lane of the straits are yours.",
   gate:"Calico Jack's sloop",arrive:"A calico-sailed sloop slips through the Harbor Gate. Calico Jack boards!",
   intro:'The straits fork at every <b>Harbor Gate</b>. Choose 1 of 3 unmarked lanes each time: some run long and rich, some short and dangerous, and the lanes shift between forks. Read the waters as you sail. After roll 15 the <b>Harbor Gatekeeper</b> attacks, and every lane turns more dangerous after rolls 15, 20 and 25.'},
- 6:{n:'The Maelstrom',s:'Maelstrom',boss:'boss6',short:'Draug',bounty:160,d:'A whirlpool of 3 rings spiraling inward. The Eye flings you back out. 30 rolls, then The Draug.',
+ 6:{n:'The Maelstrom',s:'Maelstrom',boss:'boss6',short:'Draug',bounty:160,d:'A 360-tile sprint spiraling into the Eye of a whirlpool. Phantom Helmsman at tile 180, The Draug in the Eye.',
   lock:'Defeat Calico Jack on Level 5 to unlock.',won:'The Draug defeated!',vic:'The Draug sinks back into the deep and the Maelstrom falls quiet. Every sea on the chart is yours.',
-  gate:'The Eye of the Maelstrom',arrive:'The Eye of the Maelstrom opens. The Draug rises from the deep and boards!',
-  intro:'The sea spirals down into a <b>whirlpool of 3 rings</b>. Each lap pulls you from the <b>outer ring</b> through the <b>middle ring</b> into the <b>Eye</b>, which flings you back out. Ports wait at the start of the outer and middle rings. After roll 15 the <b>Phantom Helmsman</b> attacks, and the Maelstrom deepens after rolls 15, 20 and 25: more <b>Storms</b> and <b>Cursed coves</b>.'}};
+  intro:'The sea spirals down into a whirlpool. Sail <b>360 tiles</b> from the outer rim to the <b>Eye</b> at its center, with no roll limit. <b>Ports</b> wait at tiles 90, 180 and 270, and passing one stops you to shop. The <b>Phantom Helmsman</b> attacks once you reach tile 180, and the Maelstrom deepens at tiles 180, 240 and 300: more <b>Storms</b> and <b>Cursed coves</b> on the way ahead.'}};
 const LV_MAX=6, LV_SOON=0; // playable levels, then locked "Uncharted" placeholder tiles on the Level Select grid (none: Level 6 ends the first batch)
 /* LEVEL 2: a 300-tile one-way run in 4 zones of 75 tiles. Each zone's counts are shuffled with weights (remaining count),
    never 3 of one type in a row. fixed: tile number -> type. Tile 0 is the starting dock and is never landed on. */
@@ -505,26 +509,39 @@ const l5Cell=i=>{if(i<2)return [i?L5_ROWS+1:0,0,L5_COLS];const s=seg5(i),j=i-s.f
 /* posName names the real route for logs. lanePlay names a spot for the player: Lane 1 to 3 as picked at the Gate, never the route. */
 const lanePlay=i=>{const s=seg5(i);if(!s)return `Harbor Gate ${i+1}`;return G.lane&&G.lane[s.h]==s.k&&G.slot[s.h]?`Lane ${G.slot[s.h]} ${i-s.from+1} / ${s.len}`:'Uncharted lane'};
 const posName=i=>{const s=seg5(i);return s?`${L5_LANES[s.k].n} ${i-s.from+1} / ${s.len}`:`Harbor Gate ${i+1}`};
-/* LEVEL 6: The Maelstrom. A square spiral that fills a 7 x 6 grid: 42 tiles in 3 rings that wind inward, the outer ring
-   (tiles 0 to 21), the middle ring (22 to 35) and the Eye (36 to 41). The Eye's last tile leads back to tile 0, so a lap is 42 tiles.
-   Ports sit at 0 and 22, the first tile of the outer and middle rings. Each ring is shuffled from its own counts with the
-   no-3-in-a-row rule, rougher toward the Eye. After roll L6_MUSTER the Phantom Helmsman (muster6) attacks. After each roll in L6_ESC,
-   deepen() turns L6_PER tiles into the next hazard of that step (Storm, Cursed cove, Storm), never a Port or the ship's tile.
-   An SVG layer under the tiles draws the spiral current, which shows through the gaps between linked tiles. */
-const L6_W=7, L6_H=6, L6_MUSTER=15, L6_ESC=[15,20,25], L6_PER=2, L6_TO=['storm','cove','storm'];
-const L6_RINGS=[{n:'Outer ring',sh:'Outer',c:'#7fb3c9',from:0,len:22},{n:'Middle ring',sh:'Middle',c:'#5fa3d6',from:22,len:14},{n:'The Eye',sh:'Eye',c:'#b98be0',from:36,len:6}];
+/* LEVEL 6: The Maelstrom. A one-way sprint of L6_LEN (360) tiles along a rounded Archimedean spiral (r = b x theta). Tile 0 (START)
+   sits on the outer rim and the track winds counterclockwise inward for about L6_LOOPS loops to tile 359 (END), the Eye at the center.
+   No roll limit and no laps: like Level 2, foes scale with tile progress (prog() is G.pos / 12, so the Eye equals roll 30) and every
+   Port passed mid-roll stops you once. Ports at 25%, 50% and 75% (tiles 90, 180 and 270, indexes 89, 179 and 269) split the sprint into
+   4 bands, each shuffled from L6_ZONES with the no-3-in-a-row rule, rougher toward the Eye. The Eye is a hard stop: The Draug waits there.
+   The Phantom Helmsman (muster6) attacks at the end of the first turn that reaches index L6_MUSTER (a threshold with a once-per-run flag,
+   so a long roll cannot skip him). At each index in L6_ESC deepen() turns L6_PER tiles ahead of the ship into that step's hazard (L6_TO). */
+const L6_LEN=360, L6_END=359, L6_MUSTER=179, L6_ESC=[179,239,299], L6_PER=6, L6_TO=['storm','cove','storm'];
+const L6_PORTS=[89,179,269], L6_LOOPS=6, L6_GAP=14, L6_GUT=58; // tile spacing along the track and gutter between loops, in px beyond the tile size
 const L6_ZONES=[
- {from:1, len:21,counts:{merchant:5,calm:3,myst:3,wind:2,tavern:2,rival:2,storm:2,navy:1,cove:1},fixed:{}},
- {from:22,len:14,counts:{rival:2,navy:2,cove:2,storm:2,myst:2,merchant:2,wreck:1},fixed:{22:'port'}},
- {from:36,len:6, counts:{cove:2,storm:2,rival:1,wreck:1},fixed:{}}];
+ {from:1,  len:88,counts:{merchant:18,calm:12,wind:8,myst:9,tavern:7,rival:10,navy:6, cove:6, storm:8, wreck:4},fixed:{}},
+ {from:89, len:90,counts:{merchant:14,calm:9, wind:6,myst:9,tavern:6,rival:13,navy:9, cove:9, storm:9, wreck:5},fixed:{89:'port'}},
+ {from:179,len:90,counts:{merchant:10,calm:6, wind:5,myst:8,tavern:5,rival:15,navy:12,cove:12,storm:11,wreck:5},fixed:{179:'port'}},
+ {from:269,len:91,counts:{merchant:7, calm:4, wind:4,myst:8,tavern:4,rival:16,navy:13,cove:17,storm:12,wreck:4},fixed:{269:'port',359:'eye'}}];
 const genL6=()=>genBoard(L6_ZONES);
-/* [row, col] of each spiral tile: right, down, left, up, each run 1 shorter as the spiral closes in */
-const L6_CELLS=[];{let r=0,c=0,dr=0,dc=1,t=0,b=L6_H-1,l=0,rt=L6_W-1;
- for(let i=0;i<L6_W*L6_H;i++){L6_CELLS.push([r,c]);
-  if(dc==1&&c==rt){dr=1;dc=0;t++}else if(dr==1&&r==b){dr=0;dc=-1;rt--}else if(dc==-1&&c==l){dr=-1;dc=0;b--}else if(dr==-1&&r==t){dr=0;dc=1;l++}
-  r+=dr;c+=dc}}
-const ring6=i=>L6_RINGS.findIndex(R=>i>=R.from&&i<R.from+R.len);
-const posName6=i=>{const R=L6_RINGS[ring6(i)];return `${R.n} ${i-R.from+1} / ${R.len}`};
+const tno6=i=>i+1; // tiles are numbered 1 to 360 for players and logs
+/* l6Layout(ts): tile centers along the spiral with constant arc-length spacing (ts + L6_GAP), loops ts + L6_GUT apart.
+   The inner radius is solved so the 359 track tiles make about L6_LOOPS loops; the track then keeps spiraling into the Eye at the center.
+   Returns pts (center of each tile), the theta range, b, the board size and the offset that maps spiral coordinates onto the board. */
+let L6P=null;
+function l6Layout(ts){
+ if(L6P&&L6P.ts==ts)return L6P;
+ const S=ts+L6_GAP,p=ts+L6_GUT,b=p/(2*Math.PI),L=(L6_END-1)*S;
+ const rin=Math.max(2.2*ts,(L/(Math.PI*L6_LOOPS)-L6_LOOPS*p)/2),tin=rin/b;
+ const th=[tin];let t=tin,acc=0;const dt=.002;
+ while(th.length<L6_END){const r=b*t,ds=Math.sqrt(r*r+b*b)*dt;if(acc+ds>=S){t+=dt*(S-acc)/ds;th.push(t);acc=0}else{acc+=ds;t+=dt}}
+ th.reverse(); // index 0 on the outer rim
+ const tmax=th[0],P0=Math.PI/2+tmax; // START at the top of the rim; phi = P0 - theta grows as theta shrinks: counterclockwise
+ const xy=t=>{const r=b*t,ph=P0-t;return [r*Math.cos(ph),-r*Math.sin(ph)]};
+ const raw=[...th.map(xy),[0,0]],R=b*tmax+ts,off=R+ts*.2;
+ L6P={ts,b,tmax,tin,P0,xy,off,size:2*off,pts:raw.map(([x,y])=>[x+off,y+off])};
+ return L6P;
+}
 /* serpentine layout: runs of L2_W tiles, joined by one connector tile at each turn, so tile i sits at [row, col] */
 const L2_W=5;
 const l2Cell=i=>{const p=Math.floor(i/(L2_W+1)),j=i%(L2_W+1),odd=p%2;return j<L2_W?[2*p,odd?L2_W-1-j:j]:[2*p+1,odd?0:L2_W-1]};
@@ -542,7 +559,8 @@ let TILES=[...BOARD];
 /* tile info: name and what it does, with the exact numbers for the current roll */
 function tileInfo(t){
  const f=F(), foe=k=>{const e=foeStats(k);return `${e.tier} foe. Duel a <b>${e.n}</b>: ${e.max} HP, ${e.atk} Attack, ${e.ar} Armor. Win <b>${gold(e.g)} gold</b> and <b>${e.xp} XP</b>.`};
- return {port:`Shop for healing, <b>max HP</b>, <b>Attack</b>, <b>Armor</b> and <b>upgrades</b>. Sailing past stops here${L2()?'':' <b>once per lap</b>'}.`,
+ return {port:`Shop for healing, <b>max HP</b>, <b>Attack</b>, <b>Armor</b> and <b>upgrades</b>. Sailing past stops here${sprint()?'':' <b>once per lap</b>'}.`,
+  eye:'The center of the Maelstrom. Hard stop. '+foe('boss6'),
   muster:G.muster?'The Watch Captain is beaten. Sail on.':'Hard stop. '+foe('muster2'),boss2:'Hard stop. '+foe('boss2'),
   merchant:foe('merchant'),rival:foe('rival'),cove:foe('cove'),navy:foe('navy'),
   storm:`Lose <b>${stormDmg()} HP</b>.`,
@@ -644,22 +662,24 @@ function confirmReset(){
 save();
 let G,busy=false,SPEED=1;
 /* prog(): how far into the run you are, in rolls. Level 2 counts tile progress instead (tile 300 = roll 30), so lucky rolls cannot skip the curve. */
-const L2=()=>G&&G.lv==2, L3=()=>G&&G.lv==3, L4=()=>G&&G.lv==4, L5=()=>G&&G.lv==5, L6=()=>G&&G.lv==6, prog=()=>L2()?G.pos/10:G.used;
+const L2=()=>G&&G.lv==2, L3=()=>G&&G.lv==3, L4=()=>G&&G.lv==4, L5=()=>G&&G.lv==5, L6=()=>G&&G.lv==6, sprint=()=>L2()||L6(), prog=()=>L2()?G.pos/10:L6()?G.pos/12:G.used; // sprint: one-way levels with no roll limit
 const sk=id=>G.skills[id]||0, picks=id=>G.picks[id]||0, F=()=>{const u=prog();return 1+u*0.03+u*u*0.0009+0.01*Math.max(0,u-20)}, // enemy strength: x1.39 at roll 10, x1.96 at roll 20, x2.81 at roll 30 (extra ramp after roll 20)
   gold=v=>Math.round(v*(1+sk('plunder')));
 
 /* board */
 const board=$('#board');
 const MID=`<div class="mid"><svg class="rh" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[0,22.5,45,67.5,90,112.5,135,157.5].map(a=>`<line x1="50" y1="50" x2="${50+80*Math.cos(a*Math.PI/180)}" y2="${50+80*Math.sin(a*Math.PI/180)}" stroke="#94a3b8" stroke-opacity=".12" stroke-width=".3"/><line x1="50" y1="50" x2="${50-80*Math.cos(a*Math.PI/180)}" y2="${50-80*Math.sin(a*Math.PI/180)}" stroke="#94a3b8" stroke-opacity=".12" stroke-width=".3"/>`).join('')}</svg><svg class="cmp" aria-hidden="true"><use href="#compass"/></svg></div>`;
-const tile=(t,i,r,c,lv,span)=>{const no=lv==2&&i&&(i%10==0||t=='port'||t=='muster'||t=='boss2');
- return `<div class="t${t=='muster'||t=='boss2'?' lm':''}${t=='gate'?' gt':''}${lv==6&&ring6(i)?' r'+ring6(i):''}" id="t${i}" data-i="${i}" role="button" tabindex="0" aria-label="${lv==5?lanePlay(i)+', '+TY[t][0]:lv==6?posName6(i)+', '+TY[t][0]:TY[t][0]}${lv==2?', tile '+i:''}" style="grid-area:${r+1}/${c+1}${span?'/span 1/span '+span:''};--c:${TY[t][1]}"><svg><use href="#i-${t}"/></svg>${no?`<i class="tno">${i}</i>`:''}${t=='gate'?`<i class="gl">Harbor Gate ${i+1}</i>`:''}</div>`};
+const tile=(t,i,r,c,lv,span)=>{const no=lv==2&&i&&(i%10==0||t=='port'||t=='muster'||t=='boss2')||lv==6&&(tno6(i)%10==0||t=='port'||!i),P=lv==6&&L6P&&L6P.pts[i],w6=t=='eye'?1.6:1;
+ return `<div class="t${t=='muster'||t=='boss2'||t=='eye'?' lm':''}${t=='gate'?' gt':''}${P?' c6':''}${t=='eye'?' eye6':''}" id="t${i}" data-i="${i}" role="button" tabindex="0" aria-label="${lv==5?lanePlay(i)+', '+TY[t][0]:TY[t][0]}${lv==2?', tile '+i:lv==6?', tile '+tno6(i):''}" style="${P?`left:${P[0]-L6P.ts*w6/2}px;top:${P[1]-L6P.ts*w6/2}px`:`grid-area:${r+1}/${c+1}${span?'/span 1/span '+span:''}`};--c:${TY[t][1]}"><svg><use href="#i-${t}"/></svg>${no?`<i class="tno">${lv==6?tno6(i):i}</i>`:''}${t=='gate'?`<i class="gl">Harbor Gate ${i+1}</i>`:''}</div>`};
 /* buildBoard: draws this run's TILES. Level 1 is the 11x11 ring around the compass, Level 2 the serpentine, Level 5 the forked straits,
-   Level 6 the 7 x 6 spiral.
+   Level 6 the round spiral: tiles placed absolutely from l6Layout(), not on the grid.
    The ship token is kept and re-added. */
 const MID5=`<div class="mid5"><svg class="cmp" aria-hidden="true"><use href="#compass"/></svg></div>`;
 function buildBoard(lv){
- const cells=lv==2?TILES.map((_,i)=>l2Cell(i)):lv==5?TILES.map((_,i)=>l5Cell(i)):lv==6?L6_CELLS:CELLS, rows=lv==2?Math.max(...cells.map(x=>x[0]))+1:lv==5?L5_ROWS+2:lv==6?L6_H:SIDE, cols=lv==2?L2_W:lv==5?L5_COLS:lv==6?L6_W:SIDE;
- board.style.gridTemplateColumns=`repeat(${cols},var(--ts))`;board.style.gridTemplateRows=`repeat(${rows},var(--ts))`;
+ const L6B=lv==6?l6Layout(parseFloat(getComputedStyle(bw).getPropertyValue('--ts'))||62):null;
+ const cells=lv==2?TILES.map((_,i)=>l2Cell(i)):lv==5?TILES.map((_,i)=>l5Cell(i)):lv==6?TILES.map(()=>[0,0]):CELLS, rows=lv==2?Math.max(...cells.map(x=>x[0]))+1:lv==5?L5_ROWS+2:SIDE, cols=lv==2?L2_W:lv==5?L5_COLS:SIDE;
+ board.classList.toggle('l6',lv==6);board.style.width=board.style.height=L6B?L6B.size+'px':'';
+ board.style.gridTemplateColumns=L6B?'':`repeat(${cols},var(--ts))`;board.style.gridTemplateRows=L6B?'':`repeat(${rows},var(--ts))`;
  board.innerHTML=(lv==5?'<svg class="l5s" aria-hidden="true"></svg>':lv==6?'<svg class="l6s" aria-hidden="true"></svg>':'')+TILES.map((t,i)=>tile(t,i,cells[i][0],cells[i][1],lv,cells[i][2])).join('')+(lv==2||lv==6?'':lv==5?MID5:MID);board.appendChild(tok);
  if(lv==5)drawLanes();if(lv==6)drawSpiral();
 }
@@ -673,15 +693,17 @@ function drawLanes(){
   return `<line class="l5l" data-s="${n}" x1="${x}" y1="${y0}" x2="${x}" y2="${y1}" stroke="#b08a3e"/>`}).join('');
  laneViz();
 }
-/* Level 6 spiral current: one line through every tile center in sailing order, under the tiles, so it shows only in the gaps
-   between linked tiles (never between rings). A soft glow sits under the Eye. */
+/* Level 6 track: the spiral drawn as one smooth curve under the tiles, from the outer rim to the last track tile, then a dashed
+   throat that keeps winding into the Eye. Small chevrons in the gaps between tiles point the way inward. */
 function drawSpiral(){
- const sv=board.querySelector('.l6s');if(!sv)return;
- const ctr=i=>{const el=$('#t'+i);return [el.offsetLeft+el.offsetWidth/2,el.offsetTop+el.offsetHeight/2]};
- const eye=L6_RINGS[2],pts=TILES.map((_,i)=>ctr(i)),ex=pts.slice(eye.from).reduce((a,p)=>[a[0]+p[0]/eye.len,a[1]+p[1]/eye.len],[0,0]);
- sv.setAttribute('viewBox',`0 0 ${board.offsetWidth} ${board.offsetHeight}`);
- sv.innerHTML=`<defs><radialGradient id="l6g"><stop offset="0" stop-color="#b98be0" stop-opacity=".55"/><stop offset="1" stop-color="#b98be0" stop-opacity="0"/></radialGradient></defs>`
-  +`<ellipse class="ey" cx="${ex[0]}" cy="${ex[1]}" rx="${board.offsetWidth*.32}" ry="${board.offsetHeight*.32}"/><polyline class="sp" points="${pts.map(p=>p.join(',')).join(' ')}"/>`;
+ const sv=board.querySelector('.l6s'),P=L6P;if(!sv||!P)return;
+ const at=t=>{const [x,y]=P.xy(t);return (x+P.off).toFixed(1)+','+(y+P.off).toFixed(1)};
+ const curve=(t0,t1)=>{const pts=[];for(let t=t0;t>t1;t-=.03)pts.push(at(t));pts.push(at(t1));return 'M'+pts.join('L')};
+ let ar='';for(let i=1;i<L6_END-1;i+=3){const [x0,y0]=P.pts[i],[x1,y1]=P.pts[i+1],a=Math.atan2(y1-y0,x1-x0)*180/Math.PI;
+  ar+=`<path class="ar" d="M-3,-4.5L2.5,0L-3,4.5" transform="translate(${((x0+x1)/2).toFixed(1)},${((y0+y1)/2).toFixed(1)}) rotate(${a.toFixed(1)})"/>`}
+ sv.setAttribute('viewBox',`0 0 ${P.size} ${P.size}`);
+ sv.innerHTML=`<defs><radialGradient id="l6g"><stop offset="0" stop-color="#b98be0" stop-opacity=".5"/><stop offset="1" stop-color="#b98be0" stop-opacity="0"/></radialGradient></defs>`
+  +`<circle class="ey" cx="${P.off}" cy="${P.off}" r="${P.b*P.tin*1.1}"/><path class="th" d="${curve(P.tin,.4)}"/><path class="sp" d="${curve(P.tmax,P.tin)}"/>${ar}`;
 }
 function laneViz(){
  if(!L5()||!G.lane)return;
@@ -700,7 +722,7 @@ function place(){const el=$('#t'+G.pos),gx=L5()&&G.pos<2?gateX():null,cx=gx??el.
  tok.style.left=(cx-tok.offsetWidth/2)+'px';tok.style.top=(cy-tok.offsetHeight*.62)+'px';
  const l2=L2();CAM.x=Math.round(bw.clientWidth/2-(board.offsetLeft+(l2?board.offsetWidth/2:cx)));CAM.y=Math.round(bw.clientHeight*(l2?.4:.5)-(board.offsetTop+cy));
  cam.style.transform=`translate(${CAM.x}px,${CAM.y}px)`}
-const ro=new ResizeObserver(()=>{if(!G)return;if(L5())drawLanes();if(L6())drawSpiral();place()});ro.observe(bw);
+const ro=new ResizeObserver(()=>{if(!G)return;if(L5())drawLanes();place()});ro.observe(bw);
 const log=t=>{$('#log').textContent=t};
 // the roll shows on the die over the map, so the event line clears for the turn's own news
 const logRoll=n=>{$('#log').textContent='';$('#dsr').textContent='You rolled '+n};
@@ -715,7 +737,7 @@ function toast(head,sub,ms){toastEl.innerHTML=`<b></b><span></span>`;toastEl.que
 const toastOff=()=>{clearTimeout(toastT);toastEl.classList.remove('on')};
 function showTip(i,ms){
  const t=TILES[i],el=$('#t'+i);hideTip();tipAt=i;el.classList.add('sel');
- tip.innerHTML=`<b style="color:${TY[t][1]}">${TY[t][0]}</b>${L5()&&seg5(i)?`<i class="tl5">${lanePlay(i)}</i>`:L6()?`<i class="tl5">${posName6(i)}</i>`:''}${tileInfo(t)}`;tip.style.setProperty('--c',TY[t][1]);tip.classList.add('on');
+ tip.innerHTML=`<b style="color:${TY[t][1]}">${TY[t][0]}</b>${L5()&&seg5(i)?`<i class="tl5">${lanePlay(i)}</i>`:L6()?`<i class="tl5">Tile ${tno6(i)} / ${L6_LEN}</i>`:''}${tileInfo(t)}`;tip.style.setProperty('--c',TY[t][1]);tip.classList.add('on');
  // tile position in the viewport, from the camera's target (not mid-pan), then clamp the label inside the viewport
  const W=bw.clientWidth,H=bw.clientHeight,w=tip.offsetWidth,h=tip.offsetHeight;
  const x=CAM.x+board.offsetLeft+el.offsetLeft,y=CAM.y+board.offsetTop+el.offsetTop,cx=x+el.offsetWidth/2;
@@ -724,7 +746,7 @@ function showTip(i,ms){
  tip.style.top=Math.max(6,Math.min(H-h-6,(y+el.offsetHeight/2<H/2?below:above)))+'px';
  clearTimeout(tipT);tipT=setTimeout(hideTip,ms||3500);
 }
-function setTile(i,t){TILES[i]=t;const el=$('#t'+i);el.style.setProperty('--c',TY[t][1]);el.setAttribute('aria-label',L5()?lanePlay(i)+', '+TY[t][0]:L6()?posName6(i)+', '+TY[t][0]:TY[t][0]);el.querySelector('use').setAttribute('href','#i-'+t)}
+function setTile(i,t){TILES[i]=t;const el=$('#t'+i);el.style.setProperty('--c',TY[t][1]);el.setAttribute('aria-label',L5()?lanePlay(i)+', '+TY[t][0]:TY[t][0]+(L6()?', tile '+tno6(i):''));el.querySelector('use').setAttribute('href','#i-'+t)}
 /* Level 4 blockade: L4_PER tiles become Navy patrols. Each pick prefers Calm seas, then Merchant ships, then any other tile,
    and skips Ports, Navy patrols and the ship's own tile. */
 function blockade(){
@@ -746,16 +768,16 @@ function foulStraits(){
  for(const [i,to] of got){note(`Roll ${G.used} foul straits: ${posName(i)} ${TY[TILES[i]][0]} to ${TY[to][0]}`);setTile(i,to);const el=$('#t'+i);el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn')}
  if(got.length){toast('The straits turn foul','Every lane grows more dangerous');log(`The straits turn foul. ${got.length} tiles turn hostile: raiders, patrols and the dead stir in every lane.`)}
 }
-/* Level 6 deepening: after each roll in L6_ESC, L6_PER tiles turn into that step's hazard (L6_TO). Picks prefer Calm seas,
-   then Trade winds, Taverns, Merchant ships and Mysteries, and skip Ports, the ship's tile and tiles that already hold the hazard. */
+/* Level 6 deepening: at each tile index in L6_ESC, L6_PER tiles ahead of the ship turn into that step's hazard (L6_TO). Picks prefer
+   Calm seas, then Trade winds, Taverns, Merchant ships and Mysteries, and skip Ports, the Eye and tiles that already hold the hazard. */
 function deepen(){
  const to=L6_TO[G.tight-1],got=[];
  for(let n=0;n<L6_PER;n++){
-  const ok=TILES.map((t,i)=>i).filter(i=>TILES[i]!='port'&&TILES[i]!=to&&i!=G.pos&&!got.includes(i));
+  const ok=TILES.map((t,i)=>i).filter(i=>i>G.pos&&i<L6_END&&TILES[i]!='port'&&TILES[i]!=to&&!got.includes(i));
   const pool=['calm','wind','tavern','merchant','myst'].map(t=>ok.filter(i=>TILES[i]==t)).find(a=>a.length)||ok;
   if(!pool.length)break;got.push(pool[Math.floor(Math.random()*pool.length)])}
- for(const i of got){note(`Roll ${G.used} maelstrom: ${posName6(i)} ${TY[TILES[i]][0]} to ${TY[to][0]}`);setTile(i,to);const el=$('#t'+i);el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn')}
- if(got.length){toast('The Maelstrom deepens',to=='storm'?'Storms spread':'Drowned crews rise');log(`The Maelstrom deepens. ${got.length} tile${got.length>1?'s':''} turn into ${TY[to][0]}s.`)}
+ for(const i of got){note(`Tile ${tno6(G.pos)} maelstrom: tile ${tno6(i)} ${TY[TILES[i]][0]} to ${TY[to][0]}`);setTile(i,to);const el=$('#t'+i);el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn')}
+ if(got.length){toast('The Maelstrom deepens',to=='storm'?'Storms spread ahead':'Drowned crews rise ahead');log(`The Maelstrom deepens. ${got.length} tile${got.length>1?'s':''} ahead turn into ${TY[to][0]}s.`)}
 }
 function escalate(){
  for(const w of ESCALATE)if(G.used>=w.at&&G.esc<ESCALATE.indexOf(w)+1){G.esc=ESCALATE.indexOf(w)+1;
@@ -784,14 +806,14 @@ function dieHide(){clearTimeout(dieT);$('#die').classList.remove('on','roll','se
 const PU_MAX=8; // power-up chips shown in the top bar before the rest fold into +N
 /* top-left badge: boss countdown in rolls on Levels 1 and 3, tiles to the next landmark on Level 2 (updates as the ship sails) */
 function bossPill(){
- if(L2()){const who=G.muster?'Boss':'Muster',left=(G.muster?L2_BOSS:L2_MUSTER)-G.pos;
-  $('#boss').innerHTML=left>0?`${who} in <em>${left}</em> tiles`:`${who} here`;
-  $('#boss').setAttribute('aria-label',`Tile ${G.pos} of ${L2_LEN}. ${G.muster?'Harbor Guard Captain':'Watch Captain'} ${left>0?`in ${left} tiles`:'here'}`)}
+ if(sprint()){const l6=L6(),who=G.muster?(l6?'Draug':'Boss'):(l6?'Helmsman':'Muster'),left=(G.muster?(l6?L6_END:L2_BOSS):(l6?L6_MUSTER:L2_MUSTER))-G.pos;
+  $('#boss').classList.remove('l5');$('#boss').innerHTML=left>0?`${who} in <em>${left}</em> tiles`:`${who} here`;
+  $('#boss').setAttribute('aria-label',`Tile ${l6?tno6(G.pos):G.pos} of ${l6?L6_LEN:L2_LEN}. ${FOES[G.muster?bossKind():l6?'muster6':'muster2'].n} ${left>0?`in ${left} tiles`:'here'}`)}
  else{const who=LEVELS[G.lv||1].short,bn=FOES[bossKind()].n; // Level 1 and Level 3: rolls until the boss. The Level 3 ambush gets no badge.
-  const sg=L5()&&seg5(G.pos),ln=L5()?L5_LANES[sg?sg.k:G.lane&&G.lane[G.pos]]:L6()?L6_RINGS[ring6(G.pos)]:null; // Level 5: the lane the ship is on, or the one picked at this Gate. Level 6: the ring.
+  const sg=L5()&&seg5(G.pos),ln=L5()?L5_LANES[sg?sg.k:G.lane&&G.lane[G.pos]]:null; // Level 5: the lane the ship is on, or the one picked at this Gate
   $('#boss').classList.toggle('l5',!!ln);
   $('#boss').innerHTML=`<span>${G.rolls>0?`${who} in <em>${G.rolls}</em>`:`${who} boards`}</span>`+(ln?L5()?(()=>{const h=sg?sg.h:G.pos,n=G.slot[h];return n?`<span class="b5" style="--c:#c9a45a">Lane ${n}</span>`:''})():`<span class="b5" style="--c:${ln.c}">${ln.sh}</span>`:'');
-  $('#boss').setAttribute('aria-label',(G.rolls>0?`${bn} boards in ${G.rolls} rolls`:`${bn} is here`)+(ln?`. ${L6()?'Ring':'Lane'}: ${ln.n}`:''))}
+  $('#boss').setAttribute('aria-label',(G.rolls>0?`${bn} boards in ${G.rolls} rolls`:`${bn} is here`)+(ln?`. Lane: ${ln.n}`:''))}
 }
 function hud(){
  const hp=Math.max(0,G.hp),st=(ic,v,l,c)=>`<div class="st${c||''}"><b><svg aria-hidden="true"><use href="#c-${ic}"/></svg>${v}</b><small>${l}</small></div>`;
@@ -870,7 +892,7 @@ function logFinish(win,earned){
  turnEnd();
  Object.assign(L,{result:win?'WIN':'LOSS',finalRoll:G.used,finalTile:G.pos,reachedBoss:L.turns.some(x=>x.boss),pageErrors:pageErrs,
   endingStats:{hp:Math.max(0,G.hp),maxHp:G.maxHp,atk:G.atk,arm:G.armor,gold:G.gold,level:G.lvl},doubloons:+earned||0});
- if(L5())L.finalSpot=posName(G.pos);if(L6())L.finalSpot=posName6(G.pos);
+ if(L5())L.finalSpot=posName(G.pos);
  assessRun(L);
  try{const all=getRunLogs();all.push(L);localStorage.setItem(LOGS_KEY,JSON.stringify(all.slice(-LOGS_MAX)))}catch(e){}
  telSend(L);
@@ -904,7 +926,7 @@ function runLogRows(L){
  const lv=L.level||1;
  const summary={'Run ID':L.runId,'Timestamp':L.timestamp,'Tester':L.tester,'Build':L.commit,'Level':lv,'Level Name':(LEVELS[lv]||{n:'Unknown'}).n,'Captain Rank':L.captainRank,
   'Talents':`HP ${t.hp||0}, ATK ${t.atk||0}, ARM ${t.arm||0}${t.perks&&t.perks.length?'; '+t.perks.join(', '):''}`,
-  'Final Roll':L.finalRoll,'Final Tile':lv==2?`${L.finalTile||0} / ${L2_LEN}`:lv==5||lv==6?L.finalSpot||'':L.result&&L.finalTile!=null?String(L.finalTile):'','Reached Boss':L.reachedBoss?'yes':'no','Result':L.result||'UNFINISHED','Ending HP':S.hp!=null?`${S.hp} / ${S.maxHp}`:'','Ending ATK':S.atk??'',
+  'Final Roll':L.finalRoll,'Final Tile':lv==2?`${L.finalTile||0} / ${L2_LEN}`:lv==6?`${(L.finalTile||0)+1} / ${L6_LEN}`:lv==5?L.finalSpot||'':L.result&&L.finalTile!=null?String(L.finalTile):'','Reached Boss':L.reachedBoss?'yes':'no','Result':L.result||'UNFINISHED','Ending HP':S.hp!=null?`${S.hp} / ${S.maxHp}`:'','Ending ATK':S.atk??'',
   'Ending ARM':S.arm??'','Ending Gold':S.gold??'','Ending Level':S.level??'','Page Errors':L.pageErrors,
   'Auto Strengths':(L.strengths||[]).join('; '),'Auto Shortcomings':(L.shortcomings||[]).join('; '),
   'Killer':L.result=='LOSS'?runKiller(L):'','Doubloons Earned':L.result=='WIN'||L.result=='LOSS'?L.doubloons??'':''};
@@ -966,7 +988,7 @@ function telAbandon(){
  const L=window.__RUN_LOG__;if(!L||L.result||L.tester=='ai'||!L.turns.length)return null;
  const A=JSON.parse(JSON.stringify(L));Object.assign(A,{result:'ABANDONED',finalRoll:G.used,finalTile:G.pos,reachedBoss:A.turns.some(x=>x.boss),
   endingStats:{hp:Math.max(0,G.hp),maxHp:G.maxHp,atk:G.atk,arm:G.armor,gold:G.gold,level:G.lvl}});
- if(L5())A.finalSpot=posName(G.pos);if(L6())A.finalSpot=posName6(G.pos);
+ if(L5())A.finalSpot=posName(G.pos);
  const P=telPayload(A);return telEnqueue(P)?P:null;
 }
 document.addEventListener('visibilitychange',()=>{try{
@@ -988,7 +1010,7 @@ function newRun(){
  const mh=120+META.hp*15; // keep in step with TRACK.stats per-rank values
  G={hp:mh,maxHp:mh,atk:12+META.atk*2,armor:2+META.arm,crit:.05+(perk('crit')?.05:0),gold:perk('purse')?30:0,reroll:perk('reroll')?1:0,xp:0,lvl:1,pos:0,lap:0,portLap:-1,rolls:30,used:0,skills:{},picks:{},tiers:{},ports:0,buys:{},cleared:false,kills:0,loot:0,esc:0,xpAll:0,
   lv:lvOpen(META.sel)?META.sel:1,muster:false,warned:false,amb:false,tight:0,lane:[null,null],slot:[null,null],fork:0,pend:[]};
- if(G.lv==2)G.rolls=Infinity; // Level 2 has no roll limit: the run ends at the Harbor Guard Captain on tile 300
+ if(G.lv==2||G.lv==6)G.rolls=Infinity; // Levels 2 and 6 have no roll limit: the run ends at the boss tile (300 on Level 2, the Eye on Level 6)
  TILES=({2:genL2,3:genL3,4:genL4,5:genL5,6:genL6}[G.lv]||(()=>[...BOARD]))();buildBoard(G.lv);
  hud();place();dieHide();toastOff();log(G.lv==1?'Roll the d20 to set sail.':LEVELS[G.lv].n+'. Roll the d20 to set sail.');busy=false;$('#roll').disabled=false;logStart();
  if(LEVELS[G.lv].intro)levelIntro();
@@ -996,7 +1018,7 @@ function newRun(){
 /* level intro (Levels 3 to 6): shown each time one of their voyages starts. On Level 5 the first lane choice follows. */
 function levelIntro(){
  const L=LEVELS[G.lv];
- modal(`<h2>${L.n}</h2><p style="text-align:center">${L.intro}</p><p style="text-align:center">After <b>30 rolls</b>, <b>${FOES[L.boss].n}</b> boards your ship.</p>`,
+ modal(`<h2>${L.n}</h2><p style="text-align:center">${L.intro}</p><p style="text-align:center">${L6()?`<b>${FOES[L.boss].n}</b> waits in the Eye at tile ${L6_LEN}.`:`After <b>30 rolls</b>, <b>${FOES[L.boss].n}</b> boards your ship.`}</p>`,
   [{label:'Set sail',cls:'go',fn:L5()?()=>laneChoice(0,()=>{}):null}]);
 }
 /* Level 5 Harbor Gate: choose the lane for the next half. The options read Lane 1 to 3 with length and flavor hook, never the
@@ -1073,17 +1095,17 @@ function learn(id,t,mode){
 $('#roll').onclick=()=>{
  if(busy||!G||G.rolls<=0)return;busy=true;$('#roll').disabled=true;
  const n=d20();dieRoll();hideTip();
- let k=0;const sp=setInterval(()=>{showD20(d20());if(++k>6){clearInterval(sp);showD20(n);dieSettle();turnStart(G.used+1,n);logRoll(n);if(!L2())G.rolls--;G.used++;hud();move(n,()=>land(endTurn))}},75);
+ let k=0;const sp=setInterval(()=>{showD20(d20());if(++k>6){clearInterval(sp);showD20(n);dieSettle();turnStart(G.used+1,n);logRoll(n);if(!sprint())G.rolls--;G.used++;hud();move(n,()=>land(endTurn))}},75);
 };
 /* move n tiles. Once per lap (a lap starts each time you sail onto tile 0), sailing past a Port mid-roll
    stops there for a shop visit, then the remaining tiles resume. Landing on a Port is a normal stop and does not use it.
    Level 2 is one way with no laps: every Port passed mid-roll stops you, and the Watch Captain (tile 150, until beaten)
    and the Harbor Guard Captain (tile 300) are hard stops: the ship halts there and the rest of the roll is lost. */
-const hardStop=i=>L2()&&(i==L2_BOSS||(i==L2_MUSTER&&!G.muster));
+const hardStop=i=>L2()&&(i==L2_BOSS||(i==L2_MUSTER&&!G.muster))||L6()&&i==L6_END; // Level 6: the Eye ends the sprint, no wrap-around
 /* the next tile along the route. Level 5: a Gate leads into the lane picked there, the end of a lane leads to the other Gate. */
 const nextTile=i=>{if(!L5())return (i+1)%TILES.length;const sg=seg5(i);if(!sg)return L5_SEG.find(x=>x.h==i&&x.k==(G.lane[i]??0)).from;return i<sg.from+sg.len-1?i+1:(sg.h?0:1)};
-function move(n,done){let s=0;const st=()=>{if(L2()){G.pos++;bossPill()}else{const was=seg5(G.pos);G.pos=nextTile(G.pos);if(G.pos==0)G.lap++;if(L5()&&was&&G.pos<2)G.gseg=L5_SEG.indexOf(was);if(L5()||L6())bossPill()}place();
- if(++s<n&&hardStop(G.pos)){const left=n-s;log(`${TY[TILES[G.pos]][0]} blocks the way. ${left} tile${left>1?'s':''} lost.`);note('Hard stop at tile '+G.pos);return setTimeout(done,220)}
+function move(n,done){let s=0;const st=()=>{if(sprint()){G.pos++;bossPill()}else{const was=seg5(G.pos);G.pos=nextTile(G.pos);if(G.pos==0)G.lap++;if(L5()&&was&&G.pos<2)G.gseg=L5_SEG.indexOf(was);if(L5())bossPill()}place();
+ if(++s<n&&hardStop(G.pos)){const left=n-s;log(`${TY[TILES[G.pos]][0]} blocks the way. ${left} tile${left>1?'s':''} lost.`);note('Hard stop at tile '+(L6()?tno6(G.pos):G.pos));return setTimeout(done,220)}
  if(s<n){
   /* Level 5: passing a Harbor Gate always stops for the lane choice. Its shop opens mid-roll once per lap, like a Port. */
   if(TILES[G.pos]=='gate'){const left=n-s,g=G.pos,shopOk=G.portLap!==G.lap,el=$('#t'+g);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');
@@ -1091,7 +1113,7 @@ function move(n,done){let s=0;const st=()=>{if(L2()){G.pos++;bossPill()}else{con
    log(`You reach Harbor Gate ${g+1}. ${left} tile${left>1?'s':''} still to sail.`);
    const go=()=>laneChoice(g,()=>{log(`Back under sail. ${left} tile${left>1?'s':''} to go.`);setTimeout(st,300)});
    return setTimeout(()=>shopOk?shop(go):go(),300)}
-  if(TILES[G.pos]=='port'&&(L2()||G.portLap!==G.lap)){G.portLap=G.lap;if(TURN)TURN.midRollPortStop=true;const left=n-s,el=$('#t'+G.pos);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');
+  if(TILES[G.pos]=='port'&&(sprint()||G.portLap!==G.lap)){G.portLap=G.lap;if(TURN)TURN.midRollPortStop=true;const left=n-s,el=$('#t'+G.pos);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');
    log(`You pass a port and drop anchor. ${left} tile${left>1?'s':''} still to sail.`);
    return setTimeout(()=>shop(()=>{log(`Back under sail. ${left} tile${left>1?'s':''} to go.`);setTimeout(st,300)}),300)}
   setTimeout(st,170)}
@@ -1112,10 +1134,11 @@ function endTurn(){
  /* Level 5: the Harbor Gatekeeper attacks after roll 15, then the straits turn foul after rolls 15, 20 and 25 */
  if(L5()&&musterDue(L5_MUSTER)&&!G.amb){G.amb=true;note('Harbor Gatekeeper muster');log(`The ${FOES.muster5.n} seals the straits and boards you!`);return setTimeout(()=>fight('muster5',endTurn),500)}
  if(L5()&&G.tight<L5_ESC.length&&G.used>=L5_ESC[G.tight]){G.tight++;foulStraits()}
- /* Level 6: the Phantom Helmsman attacks after roll 15, then the Maelstrom deepens after rolls 15, 20 and 25 */
- if(L6()&&musterDue(L6_MUSTER)&&!G.amb){G.amb=true;note('Phantom Helmsman muster');log(`The ${FOES.muster6.n} takes your wheel from the fog and draws steel!`);return setTimeout(()=>fight('muster6',endTurn),500)}
- if(L6()&&G.tight<L6_ESC.length&&G.used>=L6_ESC[G.tight]){G.tight++;deepen()}
- if(!L2()&&G.rolls<=0){turnEnd();const L=LEVELS[G.lv];return setTimeout(()=>{turnStart(L.short,null);if(TURN)TURN.tile=L.gate;log(L.arrive);const go=()=>fight(bossKind(),()=>over(G.hp>0));L5()?jackReveal(go):go()},500)}
+ /* Level 6: the Phantom Helmsman attacks at the end of the first turn at or past tile index L6_MUSTER (once per run, so a long roll
+    cannot skip him), then the Maelstrom deepens at tile indexes L6_ESC */
+ if(L6()&&G.pos>=L6_MUSTER&&!G.amb){G.amb=true;note('Phantom Helmsman muster');log(`The ${FOES.muster6.n} takes your wheel from the fog and draws steel!`);return setTimeout(()=>fight('muster6',endTurn),500)}
+ if(L6()&&G.tight<L6_ESC.length&&G.pos>=L6_ESC[G.tight]){G.tight++;deepen()}
+ if(!sprint()&&G.rolls<=0){turnEnd();const L=LEVELS[G.lv];return setTimeout(()=>{turnStart(L.short,null);if(TURN)TURN.tile=L.gate;log(L.arrive);const go=()=>fight(bossKind(),()=>over(G.hp>0));L5()?jackReveal(go):go()},500)}
  if(G.lv==1)escalate();turnEnd();
  busy=false;$('#roll').disabled=false;
 }
@@ -1133,6 +1156,7 @@ function land(done,noWind){
  if(t=='gate'){const g=G.pos;log(`You make port at Harbor Gate ${g+1}.`);return shop(()=>laneChoice(g,done))}
  if(t=='wreck')return wreck(done);
  if(t=='muster'&&!G.muster){log('The Watch Captain musters the dock guard. Draw steel!');return fight('muster2',done)}
+ if(t=='eye'){log('The Eye of the Maelstrom opens. The Draug rises from the deep!');return fight('boss6',()=>{hud();over(G.hp>0)})}
  if(t=='boss2'){log('The Harbor Guard Captain bars the harbor mouth!');return fight('boss2',()=>{hud();over(G.hp>0)})}
  if(t=='tavern'){log('A dockside tavern. The bones are rolling.');return tavern(done)}
  if(t=='myst')return mystery(done);
@@ -1293,7 +1317,7 @@ function mystery(done){
     [opt('Search the wreck',odds([[.6,`Find <b>${gold(40*f)} gold</b>.`],[.4,`A hidden reef deals <b>${Math.round(12*f)} damage</b>.`]])),()=>{if(Math.random()<.6){const g=addGold(40*f);log(`Gold in the hold! +${g} gold.`)}else{const d=Math.round(12*f);G.hp-=d;pop(tok,'-'+d,'#ff8a73');log(`You slip on the reef and lose ${d} HP.`)}}],
     [opt('Sail on','Nothing happens.'),()=>log('You leave the wreck to the gulls.')]]],
   ()=>['Message in a bottle','A treasure map, if you take the long way round.',[
-    [opt('Follow the map',L2()?`Gain an <b>upgrade</b>. The detour costs <b>${Math.round(G.maxHp*.15)} HP</b>.`:`Gain an <b>upgrade</b>. ${G.lv==1?'The Admiral':FOES[bossKind()].n} comes <b>2 rolls sooner</b>.`),null,'map'],
+    [opt('Follow the map',sprint()?`Gain an <b>upgrade</b>. The detour costs <b>${Math.round(G.maxHp*.15)} HP</b>.`:`Gain an <b>upgrade</b>. ${G.lv==1?'The Admiral':FOES[bossKind()].n} comes <b>2 rolls sooner</b>.`),null,'map'],
     [opt('Toss it back','Nothing happens.'),()=>log('Back into the sea it goes.')]]],
   ()=>['A cursed idol','Jade eyes, warm to the touch. Your crew mutters.',[
     [opt('Take it','<b>+6 Attack</b> and <b>-20 max HP</b>.'),()=>{G.atk+=6;G.maxHp=Math.max(30,G.maxHp-20);G.hp=Math.min(G.hp,G.maxHp);log('The idol hums. Your blade feels hungry.')}],
@@ -1314,7 +1338,7 @@ function mystery(done){
  const [t,txt,os]=e;
  log(t+'!');
  modal(`<h2>${t}</h2><p style="text-align:center">${txt}</p>`,os.map(([l,fn,sp,off])=>({label:l,off,fn:()=>{
-  if(sp=='map'){if(L2()){const d=Math.min(G.hp-1,Math.round(G.maxHp*.15));G.hp-=d;pop(tok,'-'+d,'#ff8a73')}else G.rolls=Math.max(1,G.rolls-2);hud();return pickSkill('X marks the spot','You dig up a chest and a new talent:',done)}
+  if(sp=='map'){if(sprint()){const d=Math.min(G.hp-1,Math.round(G.maxHp*.15));G.hp-=d;pop(tok,'-'+d,'#ff8a73')}else G.rolls=Math.max(1,G.rolls-2);hud();return pickSkill('X marks the spot','You dig up a chest and a new talent:',done)}
   if(sp=='blood'){const hp=Math.round(G.maxHp*.25);G.maxHp-=hp;G.hp=Math.min(G.hp,G.maxHp);log(`You sign in blood. -${hp} max HP.`);hud();return pickSkill("Davy Jones's Ledger",'The deep pays in kind. Choose 1:',done,'l')}
   if(sp=='goldsign'){const c=Math.round(120*f);G.gold-=c;log(`You sign in gold. -${c} gold.`);hud();return pickSkill("Davy Jones's Ledger",'The deep pays in kind. Choose 1:',done,'l')}
   if(sp=='sail'){
@@ -1351,19 +1375,19 @@ function spoils(done){
 /* run end and meta */
 function over(win){
  busy=true;$('#roll').disabled=true;
- const lv=G.lv, l2=lv==2, Lv=LEVELS[lv], banked=Math.round(G.gold/5), bonus=win?Lv.bounty:G.used, earned=banked+bonus;
+ const lv=G.lv, l2=lv==2||lv==6, LEN=lv==6?L6_LEN:L2_LEN, tn=lv==6?tno6(G.pos):G.pos, Lv=LEVELS[lv], banked=Math.round(G.gold/5), bonus=win?Lv.bounty:G.used, earned=banked+bonus;
  logFinish(win,earned); // level clear (boss beaten) or death: the final run goes to the queue and is sent right away
  const unlock=win&&lv<LV_MAX&&!lvOpen(lv+1)?lv+1:0; // first boss win on a level unlocks the next one and makes it the next voyage
- META.d+=earned;if(win)META.clr[lv]++;META.best[lv]=Math.max(META.best[lv],l2?G.pos:G.used);
+ META.d+=earned;if(win)META.clr[lv]++;META.best[lv]=Math.max(META.best[lv],l2?tn:G.used);
  if(unlock){META['u'+unlock]=1;META.sel=unlock}save();
  const ups=Object.values(G.picks).reduce((a,b)=>a+b,0);
  const row=(k,v)=>`<li><span>${k}</span><i></i><b>${v}</b></li>`;
  modal(`<div class="ribbon">Captain's Log</div>
   <svg class="crest" aria-hidden="true"><use href="#${win?'i-rival':'i-cove'}"/></svg>
   <h2>${win?Lv.won:'Lost at sea'}</h2>
-  <p class="verdict">${win?Lv.vic:`Your Captain went down fighting on roll ${G.used}${l2?`, tile ${G.pos} of ${L2_LEN}`:''}. The crew will drink to your name tonight.`}</p>
+  <p class="verdict">${win?Lv.vic:`Your Captain went down fighting on roll ${G.used}${l2?`, tile ${tn} of ${LEN}`:''}. The crew will drink to your name tonight.`}</p>
   ${unlock?`<p class="unl">Level ${unlock} unlocked: <b>${LEVELS[unlock].n}</b></p>`:''}
-  <ul class="ledger">${l2?row('Tiles sailed',G.pos+' of '+L2_LEN)+row('Rolls used',G.used):row('Rolls sailed',G.used+' of 30')}${row('Rank reached','Level '+G.lvl)}${row('Foes defeated',G.kills)}${row('XP earned',G.xpAll)}${row('Gold plundered',G.loot)}${row('Upgrades drafted',ups)}</ul>
+  <ul class="ledger">${l2?row('Tiles sailed',tn+' of '+LEN)+row('Rolls used',G.used):row('Rolls sailed',G.used+' of 30')}${row('Rank reached','Level '+G.lvl)}${row('Foes defeated',G.kills)}${row('XP earned',G.xpAll)}${row('Gold plundered',G.loot)}${row('Upgrades drafted',ups)}</ul>
   <ul class="ledger sum">${row('Gold in the hold, '+G.gold+' / 5',banked)}${row(win?'Victory bounty':'Rolls survived',bonus)}${row('Doubloons earned','+'+earned)}</ul>`,
   [{label:"Open the Captain's chest",cls:'go',fn:()=>chest(earned)},{label:opt('Save run log','Download this run as a CSV file to send back.'),cls:'opt dl',keep:true,fn:saveRunLog}],o=>o.querySelector('.md').classList.add('endlog',win?'won':'lost'));
 }
@@ -1381,8 +1405,8 @@ const CHEST_SVG=`<svg class="chest" viewBox="0 0 120 92" aria-hidden="true">
 /* Level Select: a grid of numbered level tiles (playable levels, then locked "Uncharted" placeholders).
    Tapping an unlocked tile makes it the next voyage (saved at once). A locked tile only previews its unlock rule.
    back() redraws the screen it was opened from. */
-const lvStat=k=>!lvOpen(k)?'Locked':META.clr[k]?(META.clr[k]>1?`Cleared x${META.clr[k]}`:'Cleared'):META.best[k]?(k==2?`Best tile ${META.best[k]}`:`Best roll ${META.best[k]}`):'New';
-const lvRecord=k=>META.clr[k]?`Cleared ${META.clr[k]} time${META.clr[k]>1?'s':''}.`:META.best[k]?(k==2?`Best: tile ${META.best[k]} of ${L2_LEN}.`:`Best: roll ${META.best[k]} of 30.`):'Not sailed yet.';
+const lvStat=k=>!lvOpen(k)?'Locked':META.clr[k]?(META.clr[k]>1?`Cleared x${META.clr[k]}`:'Cleared'):META.best[k]?(k==2||k==6?`Best tile ${META.best[k]}`:`Best roll ${META.best[k]}`):'New';
+const lvRecord=k=>META.clr[k]?`Cleared ${META.clr[k]} time${META.clr[k]>1?'s':''}.`:META.best[k]?(k==2||k==6?`Best: tile ${META.best[k]} of ${k==6?L6_LEN:L2_LEN}.`:`Best: roll ${META.best[k]} of 30.`):'Not sailed yet.';
 const lvOpt=()=>({label:opt('Level select',`Level ${META.sel}: ${LEVELS[META.sel].n}. ${lvOpen(2)?'Switch levels any time.':'More levels unlock as you win.'}`),cls:'opt lvo'});
 function levelSelect(back){
  let view=META.sel;
@@ -1443,29 +1467,30 @@ G={lv:1,hp:120,maxHp:120,atk:12,armor:2,crit:.05,gold:0,xp:0,lvl:1,pos:0,lap:0,p
 const helpSec=(t,b)=>`<h3 class="hs">${t}</h3><p class="hp">${b}</p>`;
 function howTo(back){
  modal(`<h2>How to play</h2>
-  ${helpSec('The voyage',`Tap <b>Roll</b> to throw the d20 and sail 1 to 20 tiles around the chart. You have <b>30 rolls</b>, then the <b>Navy Admiral</b> boards your ship: the badge in the map corner counts them down. Once per lap, sailing past a <b>Port</b> stops you there to shop before the rest of the roll. Tap any tile to read it. Beat the Admiral to unlock <b>Level 2: ${LEVELS[2].n}</b>, a one-way run of <b>${L2_LEN} tiles</b>: the <b>Watch Captain</b> stops you at tile ${L2_MUSTER} and the <b>Harbor Guard Captain</b> waits at tile ${L2_BOSS}. There, foes grow with the distance you sail. Beat the Harbor Guard Captain to unlock <b>Level 3: ${LEVELS[3].n}</b>, a ring crawling with <b>Navy patrols</b> where <b>${FOES.boss3.n}</b> boards after 30 rolls. Beat the Warden to unlock <b>Level 4: ${LEVELS[4].n}</b>: after roll 15, ${FOES.muster4.n} attacks and every 5 rolls more tiles turn into <b>Navy patrols</b>, until <b>${FOES.boss4.n}</b> boards after roll 30. Beat Ogle to unlock <b>Level 5: ${LEVELS[5].n}</b>: at each of 2 <b>Harbor Gates</b> you choose 1 of 3 unmarked lanes, Lane 1 to 3. Each shows its length and a hint of its waters, and which water lies behind each lane changes from fork to fork. After roll 15, ${FOES.muster5.n} attacks and every lane turns more dangerous after rolls 15, 20 and 25, until <b>${FOES.boss5.n}</b> boards after roll 30. Beat Jack to unlock <b>Level 6: ${LEVELS[6].n}</b>, a whirlpool of <b>3 rings</b> that spirals inward to the <b>Eye</b>, which flings you back out. After roll 15, the ${FOES.muster6.n} attacks and more <b>Storms</b> and <b>Cursed coves</b> appear after rolls 15, 20 and 25, until <b>${FOES.boss6.n}</b> boards after roll 30. Its <b>crits</b> trigger the <b>Undertow</b> for up to <b>${UNDER_CAP}</b> bonus damage. Switch between unlocked levels from <b>Level select</b>.`)}
+  ${helpSec('The voyage',`Tap <b>Roll</b> to throw the d20 and sail 1 to 20 tiles around the chart. You have <b>30 rolls</b>, then the <b>Navy Admiral</b> boards your ship: the badge in the map corner counts them down. Once per lap, sailing past a <b>Port</b> stops you there to shop before the rest of the roll. Tap any tile to read it. Beat the Admiral to unlock <b>Level 2: ${LEVELS[2].n}</b>, a one-way run of <b>${L2_LEN} tiles</b>: the <b>Watch Captain</b> stops you at tile ${L2_MUSTER} and the <b>Harbor Guard Captain</b> waits at tile ${L2_BOSS}. There, foes grow with the distance you sail. Beat the Harbor Guard Captain to unlock <b>Level 3: ${LEVELS[3].n}</b>, a ring crawling with <b>Navy patrols</b> where <b>${FOES.boss3.n}</b> boards after 30 rolls. Beat the Warden to unlock <b>Level 4: ${LEVELS[4].n}</b>: after roll 15, ${FOES.muster4.n} attacks and every 5 rolls more tiles turn into <b>Navy patrols</b>, until <b>${FOES.boss4.n}</b> boards after roll 30. Beat Ogle to unlock <b>Level 5: ${LEVELS[5].n}</b>: at each of 2 <b>Harbor Gates</b> you choose 1 of 3 unmarked lanes, Lane 1 to 3. Each shows its length and a hint of its waters, and which water lies behind each lane changes from fork to fork. After roll 15, ${FOES.muster5.n} attacks and every lane turns more dangerous after rolls 15, 20 and 25, until <b>${FOES.boss5.n}</b> boards after roll 30. Beat Jack to unlock <b>Level 6: ${LEVELS[6].n}</b>, a one-way sprint of <b>${L6_LEN} tiles</b> spiraling into the <b>Eye</b> of a whirlpool, with Ports at tiles 90, 180 and 270. The ${FOES.muster6.n} attacks once you reach tile 180, more <b>Storms</b> and <b>Cursed coves</b> appear ahead at tiles 180, 240 and 300, and <b>${FOES.boss6.n}</b> waits in the Eye. Its <b>crits</b> trigger the <b>Undertow</b> for up to <b>${UNDER_CAP}</b> bonus damage. Switch between unlocked levels from <b>Level select</b>.`)}
   ${helpSec('Combat and stats',`Fights play out on their own. <b>Attack</b> sets your strike damage, rolled on 2d6. <b>Crit</b> is the chance a strike deals double. <b>Armor</b> blocks damage from each enemy hit, but every hit still deals at least <b>${pct(ARMOR_FLOOR)}</b> of its damage. At <b>0 HP</b> the run ends.`)}
   ${helpSec('Leveling and ports',`Winning fights earns XP. Each level up heals <b>10% max HP</b> and lets you choose <b>a combat upgrade</b>. A <b>Fencing master</b> at a Port sells one too. Tap <b>Power-ups</b> at the top to see what yours do. At a Port, buy each item once per visit, but hire the <b>Ship surgeon</b> as often as you can pay.`)}
   ${helpSec("Captain's chest",`When a run ends, your gold becomes <b>doubloons</b>, won or lost. Spend them in the <b>Captain's chest</b> on permanent talents: max HP, Attack and Armor. Every talent rank raises your <b>Captain's Rank</b>, which unlocks perks for every future run.`)}`,
   [{label:'Got it',cls:'go',fn:()=>back&&back()}],o=>o.querySelector('.md').classList.add('help'));
 }
-const legend=()=>{const l2=L2(),l3=L3(),l4=L4(),l5=L5(),l6=L6(),deep=`More appear after rolls ${L6_ESC.join(', ').replace(/, (\d+)$/,' and $1')}.`,foul=k=>`Spreads through the straits after rolls ${L5_ESC.join(', ').replace(/, (\d+)$/,' and $1')}.`;return [
- l5?['gate','Shop, then choose 1 of 3 lanes to the next Gate. Passing one always stops you to choose.']:['port',`Shop for healing, stats and upgrades. Passing one mid-roll stops you${l2?'':' once per lap'}.${l6?' One opens each of the outer and middle rings.':''}`],
+const legend=()=>{const l2=L2(),l3=L3(),l4=L4(),l5=L5(),l6=L6(),deep=`More appear ahead at tiles ${L6_ESC.map(tno6).join(', ').replace(/, (\d+)$/,' and $1')}.`,foul=k=>`Spreads through the straits after rolls ${L5_ESC.join(', ').replace(/, (\d+)$/,' and $1')}.`;return [
+ l5?['gate','Shop, then choose 1 of 3 lanes to the next Gate. Passing one always stops you to choose.']:['port',`Shop for healing, stats and upgrades. Passing one mid-roll stops you${l2||l6?'':' once per lap'}.${l6?' At tiles 90, 180 and 270.':''}`],
  ['merchant','Basic fight. Easy gold and XP.'],
  ['rival',l2?'Fighter duel. More of them deeper in the docks.':l5?'Fighter duel. '+foul(0):l3||l4?'Fighter duel.':`Fighter duel. Calm seas turn into Rival pirates at roll ${ESCALATE[0].at}.`],
  ['navy',l2?'Fighter duel. The last stretch is crawling with them.':l5?'Fighter duel. '+foul(1):l3?'Fighter duel. The Bastion garrison patrols every channel.':l4?`Fighter duel. The blockade adds ${L4_PER} more after rolls ${L4_TIGHTEN.join(', ').replace(/, (\d+)$/,' and $1')}.`:`Fighter duel. Trade winds turn into Navy patrols at roll ${ESCALATE[1].at}.`],
- ['cove','Elite duel with a Cursed skeleton. The most XP.'+(l5?' '+foul(2):l6?' Thickest in the Eye. '+deep:'')],
+ ['cove','Elite duel with a Cursed skeleton. The most XP.'+(l5?' '+foul(2):l6?' Thicker near the Eye. '+deep:'')],
  ...(l5||l6?[['wreck',"Search a broken smuggler's sloop for gold, or risk the rocks."]]:[]),
  ['myst','A random event. Take a risk or walk away.'],
  ['storm','Lose 10% of your max HP.'+(l6?' '+deep:'')],
  ['tavern','Dice game. Push your luck for gold.'],
  ['wind','Sail 3 more tiles.'],
  ['calm','Your crew finds a little gold.'],
+ ...(l6?[['eye',`Tile ${L6_LEN}, the center. Hard stop: ${FOES.boss6.n}, ${FOES.boss6.hp} HP.`]]:[]),
  ...(l2?[['muster',`Tile ${L2_MUSTER}. Hard stop: duel the Watch Captain, ${FOES.muster2.hp} HP.`],['boss2',`Tile ${L2_BOSS}. Hard stop: the boss, ${FOES.boss2.hp} HP.`]]:[])]};
 function mapKey(){
  const row=(icon,c,n,d)=>`<div class="lgr"><span class="lgt" style="--c:${c}">${icon}</span><span><b>${n}</b><small>${d}</small></span></div>`;
  modal(`<h2>Map key</h2>${legend().map(([k,d])=>row(`<svg><use href="#i-${k}"/></svg>`,TY[k][1],TY[k][0],d)).join('')}
-  ${L2()?'':row('<b class="lgn">30</b>','#d0564f',FOES[bossKind()].n,'The boss. Boards your ship after your 30th roll.')}`,
+  ${sprint()?'':row('<b class="lgn">30</b>','#d0564f',FOES[bossKind()].n,'The boss. Boards your ship after your 30th roll.')}`,
   [{label:'Close',cls:'go'}],o=>o.querySelector('.md').classList.add('help'));
 }
 $('#howb').onclick=()=>howTo();$('#keyb').onclick=mapKey;$('#pups').onclick=()=>{if(!busy)powerUps()};
@@ -1476,7 +1501,7 @@ function startScreen(){
   3:`<b>${LEVELS[3].n}</b>: Navy patrols guard every channel. After <b>30 rolls</b> ${FOES.boss3.n} boards your ship.`,
   4:`<b>${LEVELS[4].n}</b>: the Navy tightens its net as the hunt drags on. After <b>30 rolls</b> ${FOES.boss4.n} boards your ship.`,
   5:`<b>${LEVELS[5].n}</b>: choose your lane at every Harbor Gate. After <b>30 rolls</b> ${FOES.boss5.n} boards your ship.`,
-  6:`<b>${LEVELS[6].n}</b>: ride the whirlpool from the outer ring to the Eye and back. After <b>30 rolls</b> ${FOES.boss6.n} boards your ship.`}[lv];
+  6:`<b>${LEVELS[6].n}</b>: sprint <b>${L6_LEN} tiles</b> down the whirlpool. Beat the ${FOES.muster6.n} at tile 180, then ${FOES.boss6.n} in the Eye.`}[lv];
  modal(`<h2>Pirate Dice</h2><p class="demo">Playable Gameplay Demo</p><p>Roll to sail the ${{1:'ring',2:'docks',3:'Bastion channel',4:'blockaded channel',5:'forked straits',6:'Maelstrom'}[lv]}. Board ships and raid coves, where your Captain duels whoever stands on deck. Shop at ports, gamble in taverns, and pick a combat upgrade every level.</p><p>${goal}</p>`,
   [{label:'Set sail: '+LEVELS[lv].n,cls:'go',fn:newRun},{...lvOpt(),fn:()=>levelSelect(startScreen)},{label:opt('How to play','The voyage, fights, ports and the chest in 1 minute.'),fn:()=>howTo(startScreen)},{label:opt("Captain's chest",`Talent Track. ${META.d} doubloons, Captain's Rank ${capRank()}.`),fn:()=>chest(0)}]);
 }

@@ -8,7 +8,7 @@ Usage: python tools/autoplay.py index.html [runs] [--meta hp=3,atk=3,arm=2] [--l
   --level 4  unlock and play Level 4 (The Hunter's Blockade, 40-tile ring, Lieutenant after roll 15, Navy patrols spread).
   --level 5  unlock and play Level 5 (The Forked Straits, 3 lanes between 2 Harbor Gates, Gatekeeper after roll 15).
              At each Harbor Gate the bot picks a random lane, so every lane gets played.
-  --level 6  unlock and play Level 6 (The Maelstrom, 42-tile spiral of 3 rings, Phantom Helmsman after roll 15, The Draug after 30).
+  --level 6  unlock and play Level 6 (The Maelstrom, 360-tile spiral sprint, Phantom Helmsman at tile 180, The Draug in the Eye at 360).
   --logs  write the log files to DIR instead of logs/ (useful when batches run side by side).
 Plays full runs by clicking the roll button and the first sensible option
 in every overlay. Prints how each run ended and any page errors.
@@ -253,8 +253,8 @@ def write_report(logged, runs, build, meta=None, level=1):
         f"- Page errors: {errs}",
         f"- Reached {the_boss}: {boss} of {n}",
         f"- Beat {the_boss}: {wins} of {n}",
-        f"- Average final roll: {avg('Final Roll')}" + ("" if level == 2 else " of 30"),
-        *([f"- Average final tile: {round(sum(int(str(s['Final Tile']).split(' ')[0] or 0) for s in S) / n, 1) if n else 0} of 300"] if level == 2 else []),
+        f"- Average final roll: {avg('Final Roll')}" + ("" if level in (2, 6) else " of 30"),
+        *([f"- Average final tile: {round(sum(int(str(s['Final Tile']).split(' ')[0] or 0) for s in S) / n, 1) if n else 0} of {360 if level == 6 else 300}"] if level in (2, 6) else []),
         f"- Average ending level: {avg('Ending Level')}",
         "",
         "## Where the engine ran well",
