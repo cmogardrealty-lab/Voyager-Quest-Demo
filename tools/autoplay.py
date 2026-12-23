@@ -32,10 +32,8 @@ from collections import Counter
 from playwright.sync_api import Error as PWError, sync_playwright
 
 ROLL = "#roll"          # roll button
-OVERLAY_TITLE = ".ov h2"  # title of the open overlay
 OVERLAY_BTNS = ".ov button:not([disabled])"
 END_TITLES = ("Lost at sea", "Admiral defeated!", "Harbor Guard Captain defeated!", "Warden Halberd defeated!", "Captain Chaloner Ogle defeated!", "Calico Jack defeated!", "The Draug defeated!")  # update if end screens are renamed
-TIER_LABELS = ".ov .cd .tier"  # rarity band on each draft card
 TIERS = ("Common", "Uncommon", "Rare", "Legendary", "Mythic")
 BOSS_TITLES = ("Navy Admiral", "Harbor Guard Captain", "Warden Halberd", "Captain Chaloner Ogle", "Calico Jack", "The Draug")  # combat titles of the level bosses
 SURGEON_BELOW = 0.6  # the bot hires the Ship surgeon only below this share of max HP
@@ -93,23 +91,31 @@ def play(browser, url, build, meta=None, level=1):
             break
         page.wait_for_timeout(50)
         try:  # an overlay can close between reading it and acting on it: just look again next tick
-            title_el = page.query_selector(OVERLAY_TITLE)
+            # read the title and the buttons from the same overlay (the topmost one). Reading them with separate page-wide
+            # queries let a duel's title pair with the end screen's buttons when the game swapped them in between, so the bot
+            # tapped through "Lost at sea", bought talents in the chest and sailed a second voyage in the same page.
+            ovs = page.query_selector_all(".ov")
+            ov = ovs[-1] if ovs else None
+            title_el = ov.query_selector("h2") if ov else None
             if title_el:
                 title = title_el.inner_text()
                 boss = boss or title in BOSS_TITLES
                 if title in END_TITLES:
                     result = title + " | " + page.inner_text("#hud").replace("\n", " ")
                     break
-                btns = page.query_selector_all(OVERLAY_BTNS)
+                if title == "Captain's chest":  # only reachable past an end screen: never buy talents or start a second voyage
+                    result = "missed the end screen | " + page.inner_text("#hud").replace("\n", " ")
+                    break
+                btns = ov.query_selector_all("button:not([disabled])")
                 if not btns:
                     continue
-                for label in page.query_selector_all(TIER_LABELS):
+                for label in ov.query_selector_all(".cd .tier"):
                     name = label.inner_text().strip().title()
                     if name in seen:
                         seen[name] += 1
                 if title == "Port":
                     # Ship surgeon can be hired again and again, so only heal while below SURGEON_BELOW of max HP
-                    hp = re.search(r"HP (\d+) / (\d+)", page.inner_text(".ov .md"))
+                    hp = re.search(r"HP (\d+) / (\d+)", ov.inner_text())
                     hurt = hp and int(hp.group(1)) < SURGEON_BELOW * int(hp.group(2))
                     buys = [b for b in btns if "Weigh" not in b.inner_text() and (hurt or "Ship surgeon" not in b.inner_text())]
                     tap(buys[0] if buys else btns[-1])
